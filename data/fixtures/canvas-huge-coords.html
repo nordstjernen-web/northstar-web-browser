@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Canvas huge coordinates</title>
+<canvas id="c" width="64" height="64"></canvas>
+<pre id="out"></pre>
+<script>
+/* Path points ten million pixels away overflow Cairo's fixed-point path
+ * coordinates, and filling such a path used to crash the browser. Each case
+ * draws one, directly, under a large transform or through a Path2D, and the
+ * filled ones read a pixel back. The CI smoke step greps the result lines;
+ * the last one is only written if the page got that far. */
+var out = document.getElementById("out");
+function log(s) { out.textContent += s + "\n"; }
+var ctx = document.getElementById("c").getContext("2d");
+var V = 1e7;
+/* The triangle (-V,0) (V,100) (0,100) covers the canvas below y = 50. */
+function triangle(c, s) {
+  c.moveTo(-V / s, 0);
+  c.lineTo(V / s, 100 / s);
+  c.lineTo(0, 100 / s);
+  c.closePath();
+}
+function pixel(x, y) {
+  var d = ctx.getImageData(x, y, 1, 1).data;
+  return d[0] + "," + d[1] + "," + d[2] + "," + d[3];
+}
+function run(name, draw) {
+  ctx.save();
+  ctx.clearRect(0, 0, 64, 64);
+  ctx.fillStyle = "rgb(255,0,0)";
+  ctx.strokeStyle = "rgb(0,0,255)";
+  ctx.beginPath();
+  draw();
+  ctx.restore();
+  log(name + " below=" + pixel(32, 60) + " above=" + pixel(32, 40));
+}
+run("fill", function () { triangle(ctx, 1); ctx.fill(); });
+run("stroke", function () { triangle(ctx, 1); ctx.lineWidth = 3; ctx.stroke(); });
+run("clip", function () { triangle(ctx, 1); ctx.clip(); ctx.fillRect(0, 0, 64, 64); });
+run("scaled-fill", function () {
+  ctx.setTransform(1000, 0, 0, 1000, 0, 0);
+  triangle(ctx, 1000);
+  ctx.fill();
+});
+run("scaled-clip", function () {
+  ctx.setTransform(1000, 0, 0, 1000, 0, 0);
+  triangle(ctx, 1000);
+  ctx.clip();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillRect(0, 0, 64, 64);
+});
+run("curves", function () {
+  ctx.moveTo(-V, 0);
+  ctx.bezierCurveTo(-V, 50, V, 50, V, 100);
+  ctx.quadraticCurveTo(V, -V, 0, 100);
+  ctx.arcTo(-V, 100, -V, -V, 10);
+  ctx.fill();
+  ctx.stroke();
+});
+run("path2d-fill", function () {
+  var p = new Path2D();
+  triangle(p, 1);
+  ctx.fill(p);
+  ctx.stroke(p);
+});
+run("path2d-svg", function () {
+  ctx.fill(new Path2D("M -10000000 0 L 10000000 100 L 0 100 Z"));
+});
+run("path2d-scaled", function () {
+  /* Within range for the Path2D, ten million pixels out once drawn. */
+  var p = new Path2D();
+  triangle(p, 1000);
+  ctx.setTransform(1000, 0, 0, 1000, 0, 0);
+  ctx.fill(p);
+  ctx.clip(p);
+  ctx.fillRect(-1, -1, 2, 2);
+});
+run("path2d-addpath", function () {
+  var p = new Path2D(), q = new Path2D();
+  triangle(q, 1000);
+  p.addPath(q, { a: 1000, b: 0, c: 0, d: 1000, e: 0, f: 0 });
+  ctx.fill(p);
+});
+log("canvas-huge-coords PASS");
+</script>

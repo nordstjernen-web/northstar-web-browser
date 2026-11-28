@@ -176,6 +176,21 @@ jobs:
           grep -qx 'webgl1 unavailable' webgl-off.txt
           grep -qx 'webgl2 unavailable' webgl-off.txt
 
+      - name: Headless canvas smoke (path points far outside Cairo's range)
+        shell: bash
+        run: |
+          set -o pipefail
+          # Each case fills, strokes or clips a path with points ten million
+          # pixels out, which crashed inside Cairo before they were bounded.
+          ./builddir/src/gtk/northstar --headless --dump=text --settle-ms=300 \
+            data/fixtures/canvas-huge-coords.html > canvas.txt
+          cat canvas.txt
+          for c in fill clip scaled-fill scaled-clip path2d-fill path2d-svg \
+                   path2d-scaled path2d-addpath; do
+            grep -qx "$c below=255,0,0,255 above=0,0,0,0" canvas.txt
+          done
+          grep -qx 'canvas-huge-coords PASS' canvas.txt
+
       - name: Headless baseline smoke (./scripts/dev.sh smoke)
         run: ./scripts/dev.sh smoke
 

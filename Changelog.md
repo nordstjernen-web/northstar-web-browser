@@ -4,6 +4,13 @@ Significant changes in each release:
 
 1.0.27:
 =======
+* Security: a canvas path with points millions of pixels away no longer
+  crashes the browser. Cairo stores path points in 24.8 fixed point, which
+  wraps beyond about 2^23 pixels, so filling, stroking or clipping such a
+  path (`ctx.moveTo(-1e7, 0); ctx.lineTo(1e7, 100); ...; ctx.fill()`)
+  crashed inside Cairo. Points from `moveTo`, `lineTo`, the curve and
+  `arcTo` methods, SVG path data and `Path2D` are now held within 2^21
+  pixels in device space, under the current transform.
 * Dependencies: lexbor moves to master `b2ca101` (still no release after
   v3.0.1). Unicode normalization, which the URL parser and IDNA use, no
   longer reads stale or uninitialized memory for a UTF-8 sequence split

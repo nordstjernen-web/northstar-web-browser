@@ -5538,16 +5538,31 @@ build_block_impl(const ns_node *n, GHashTable *styles)
 
 /* New Pango layout on a shared cached context with the style's inline font; caller unrefs. */
 static NsPangoLayout *
-make_pango_layout(const ns_style *parent_style)
+make_pango_layout_dir(const ns_style *parent_style, NsPangoDirection dir)
 {
-    static NsPangoContext *cached_ctx;
-    if (!cached_ctx) {
+    static NsPangoContext *contexts[3];
+    int slot = ns_paint_base_dir_slot(dir);
+    if (!contexts[slot]) {
         NsPangoFontMap *fm = ns_pango_cairo_font_map_get_default();
-        cached_ctx = ns_pango_font_map_create_context(fm);
+        contexts[slot] = ns_pango_font_map_create_context(fm);
+        if (slot) ns_pango_context_set_base_dir(contexts[slot], dir);
     }
-    NsPangoLayout *layout = ns_pango_layout_new(cached_ctx);
+    NsPangoLayout *layout = ns_pango_layout_new(contexts[slot]);
     ns_paint_apply_inline_font(layout, parent_style);
     return layout;
+}
+
+static NsPangoLayout *
+make_pango_layout(const ns_style *parent_style)
+{
+    return make_pango_layout_dir(parent_style, NS_PANGO_DIRECTION_NEUTRAL);
+}
+
+/* A layout for a box's own text, on the context of the box's direction. */
+static NsPangoLayout *
+make_box_pango_layout(const ns_box *box, const ns_style *parent_style)
+{
+    return make_pango_layout_dir(parent_style, ns_paint_box_base_dir(box));
 }
 
 /* Adds px letter-spacing and word-spacing spanning the whole text to the attribute list. */
@@ -6043,7 +6058,7 @@ ns_vertical_measure(ns_box *box, const ns_style *ps,
                     double *thickness, double *length)
 {
     int orient = ns_css_text_orientation(ps);
-    NsPangoLayout *layout = make_pango_layout(ps);
+    NsPangoLayout *layout = make_box_pango_layout(box, ps);
     int pw = 0, ph = 0;
     if (orient == 1) {
         char *stacked = ns_vertical_stack_text(box->text);
@@ -6381,7 +6396,7 @@ inline_layout(ns_box *box, double content_width, const ns_style *parent_style)
     }
 
     box->content_width = content_width;
-    NsPangoLayout *layout = make_pango_layout(parent_style);
+    NsPangoLayout *layout = make_box_pango_layout(box, parent_style);
     gboolean ws_nowrap = keyword_is(
         parent_style ? parent_style->values[NS_CSS_WHITE_SPACE] : NULL, "nowrap") ||
         keyword_is(parent_style ? parent_style->values[NS_CSS_WHITE_SPACE] : NULL, "pre");
@@ -6594,7 +6609,7 @@ inline_box_form_hit(const ns_box *box, double local_x, double local_y,
         (!box->inline_atomics || box->inline_atomics->len == 0))
         return NULL;
     if (!box->text || !*box->text) return NULL;
-    NsPangoLayout *layout = make_pango_layout(parent_style);
+    NsPangoLayout *layout = make_box_pango_layout(box, parent_style);
     ns_pango_layout_set_width(layout, (int)(box->content_width * NS_PANGO_SCALE));
     ns_pango_layout_set_wrap(layout, ns_paint_wrap_mode_for(parent_style));
     if (!(box->inline_atomics && box->inline_atomics->len > 0))
@@ -6791,7 +6806,7 @@ static NsPangoLayout *
 inline_box_fragment_layout(const ns_box *box, double content_width,
                            const ns_style *parent_style)
 {
-    NsPangoLayout *layout = make_pango_layout(parent_style);
+    NsPangoLayout *layout = make_box_pango_layout(box, parent_style);
     ns_pango_layout_set_width(layout, (int)(content_width * NS_PANGO_SCALE));
     ns_pango_layout_set_wrap(layout, ns_paint_wrap_mode_for(parent_style));
     if (!(box->inline_atomics && box->inline_atomics->len > 0))
@@ -8145,7 +8160,7 @@ measure_natural_width(ns_box *box, const ns_style *parent_style)
             g_bytes_unref(measure_key);
             return box->inline_natural_cache_width;
         }
-        NsPangoLayout *layout = make_pango_layout(parent_style);
+        NsPangoLayout *layout = make_box_pango_layout(box, parent_style);
         ns_pango_layout_set_width(layout, -1);
         inline_layout_atomics_prepare(box, parent_style);
         ns_pango_layout_set_text(layout, box->text, -1);
@@ -8350,7 +8365,7 @@ measure_min_width(ns_box *box, const ns_style *parent_style)
             g_bytes_unref(measure_key);
             return box->inline_min_cache_width;
         }
-        NsPangoLayout *layout = make_pango_layout(parent_style);
+        NsPangoLayout *layout = make_box_pango_layout(box, parent_style);
         ns_pango_layout_set_width(layout, 1);
         ns_pango_layout_set_wrap(layout, NS_PANGO_WRAP_WORD);
         inline_layout_atomics_prepare(box, parent_style);

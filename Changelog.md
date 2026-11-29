@@ -4,6 +4,11 @@ Significant changes in each release:
 
 1.0.27:
 =======
+* Text direction: an element with `dir="rtl"` or `direction: rtl` no longer
+  changes the direction of text elsewhere on the page. After one such
+  paragraph, a line holding only a button, an image, an `<svg>` or a
+  `<canvas>` was laid out right to left and drawn outside its box, and table
+  cells and list markers of left-to-right content moved to the right.
 * `northstar --help` (or `-h`) prints the command-line options and exits.
   It used to open a browser window, as any unknown option does.
 * Security: a canvas path with points millions of pixels away no longer

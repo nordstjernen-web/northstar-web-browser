@@ -56,7 +56,11 @@ wamr_srcs = files(
 )
 
 if host_system == 'windows'
+  # PE has no symbol visibility, so WAMR's default export attribute means
+  # nothing here, and GCC warns of it for each exported function when it
+  # compiles the LTO bytecode at link time, where -w no longer applies.
   wamr_c_args += [
+    '-DWASM_RUNTIME_API_EXTERN=',
     '-DBH_PLATFORM_WINDOWS',
     '-DHAVE_STRUCT_TIMESPEC',
     '-D_WINSOCK_DEPRECATED_NO_WARNINGS',

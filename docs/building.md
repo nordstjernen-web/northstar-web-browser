@@ -418,6 +418,7 @@ is the manual page.
 | Option | Effect |
 |--------|--------|
 | `--version` | Print the version and exit. |
+| `--help`, `-h` | Print the command-line options and exit. |
 | `--private` | Keep history, cookies, cache and site storage off disk for this session. |
 | `--proxy=URL` | Use an HTTP(S) proxy. |
 | `--ignore-certificate-errors` | Open pages with a self-signed or otherwise untrusted TLS certificate, such as home lab servers, after a warning dialog. The page is marked not secure; its own subresources, `fetch()` calls and WebSockets to the same host load too, and other hosts stay fully verified. See [security-model.md](security-model.md#network). |

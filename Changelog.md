@@ -4,6 +4,8 @@ Significant changes in each release:
 
 1.0.27:
 =======
+* `northstar --help` (or `-h`) prints the command-line options and exits.
+  It used to open a browser window, as any unknown option does.
 * Security: a canvas path with points millions of pixels away no longer
   crashes the browser. Cairo stores path points in 24.8 fixed point, which
   wraps beyond about 2^23 pixels, so filling, stroking or clipping such a

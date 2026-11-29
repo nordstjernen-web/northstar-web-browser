@@ -66,14 +66,31 @@ ns_paint_set_caret_visible(gboolean visible)
 static cairo_surface_t *texture_surface_cached(ns_texture *tex,
                                                const char *filter_kw);
 
-/* Creates a layout on a shared cached context with grayscale antialiasing font options. */
-static NsPangoLayout *
-paint_create_layout(void)
+/* The slot of a base direction among the cached contexts: one for text
+ * that takes its direction from its own characters, one each for boxes
+ * with dir or direction set. */
+int
+ns_paint_base_dir_slot(NsPangoDirection dir)
 {
-    static NsPangoContext *cached_ctx;
+    return dir == NS_PANGO_DIRECTION_RTL ? 2
+         : dir == NS_PANGO_DIRECTION_LTR ? 1 : 0;
+}
+
+/* Creates a layout on the cached context of a base direction, with
+ * grayscale antialiasing font options. A context's direction is set once
+ * and never changed: changing it would relayout every layout made on it,
+ * in the direction of whichever box came last. */
+static NsPangoLayout *
+paint_create_layout_dir(NsPangoDirection dir)
+{
+    static NsPangoContext *contexts[3];
+    int slot = ns_paint_base_dir_slot(dir);
+    NsPangoContext *cached_ctx = contexts[slot];
     if (!cached_ctx) {
         NsPangoFontMap *fm = ns_pango_cairo_font_map_get_default();
         cached_ctx = ns_pango_font_map_create_context(fm);
+        if (slot) ns_pango_context_set_base_dir(cached_ctx, dir);
+        contexts[slot] = cached_ctx;
         cairo_font_options_t *fo = cairo_font_options_create();
         const cairo_font_options_t *base =
             ns_pango_cairo_context_get_font_options(cached_ctx);
@@ -84,6 +101,12 @@ paint_create_layout(void)
         cairo_font_options_destroy(fo);
     }
     return ns_pango_layout_new(cached_ctx);
+}
+
+static NsPangoLayout *
+paint_create_layout(void)
+{
+    return paint_create_layout_dir(NS_PANGO_DIRECTION_NEUTRAL);
 }
 
 /* Maps a CSS numeric font-weight onto the nearest Pango weight bucket. */
@@ -2086,7 +2109,32 @@ ns_paint_apply_css_line_spacing(NsPangoLayout *layout, const ns_style *s)
     ns_pango_layout_set_line_spacing(layout, (float)(lh_px / natural));
 }
 
-/* Applies hyphens, lang/xml:lang and dir/direction from the box or ancestors to a layout. */
+/* The base direction a box's text is laid out in: RTL or LTR from the
+ * nearest dir attribute, else RTL from the direction property, else
+ * NEUTRAL, where the text's own characters decide. */
+NsPangoDirection
+ns_paint_box_base_dir(const ns_box *b)
+{
+    if (!b) return NS_PANGO_DIRECTION_NEUTRAL;
+    const ns_node  *dn = b->dom;
+    const ns_style *st = b->style;
+    for (const ns_box *p = b->parent; (!dn || !st) && p; p = p->parent) {
+        if (!dn && p->dom)   dn = p->dom;
+        if (!st && p->style) st = p->style;
+    }
+    const char *dir = dn ? nearest_node_attr(dn, "dir") : NULL;
+    if (dir) {
+        if (g_ascii_strcasecmp(dir, "rtl") == 0) return NS_PANGO_DIRECTION_RTL;
+        if (g_ascii_strcasecmp(dir, "ltr") == 0) return NS_PANGO_DIRECTION_LTR;
+    }
+    if (st && keyword_is(st->values[NS_CSS_DIRECTION], "rtl"))
+        return NS_PANGO_DIRECTION_RTL;
+    return NS_PANGO_DIRECTION_NEUTRAL;
+}
+
+/* Applies hyphens, lang/xml:lang and dir/direction from the box or
+ * ancestors to a layout. The layout must have been made for the box
+ * (on the context of ns_paint_box_base_dir) for its direction to hold. */
 void
 ns_paint_apply_i18n(NsPangoLayout *layout, NsPangoAttrList *attrs,
                     const ns_box *b)
@@ -2116,19 +2164,10 @@ ns_paint_apply_i18n(NsPangoLayout *layout, NsPangoAttrList *attrs,
         a->end_index   = G_MAXUINT;
         ns_pango_attr_list_insert(attrs, a);
     }
-    const char *dir = dn ? nearest_node_attr(dn, "dir") : NULL;
-    NsPangoDirection bd = NS_PANGO_DIRECTION_NEUTRAL;
-    if (dir) {
-        if (g_ascii_strcasecmp(dir, "rtl") == 0) bd = NS_PANGO_DIRECTION_RTL;
-        else if (g_ascii_strcasecmp(dir, "ltr") == 0) bd = NS_PANGO_DIRECTION_LTR;
-    }
-    if (bd == NS_PANGO_DIRECTION_NEUTRAL && st &&
-        keyword_is(st->values[NS_CSS_DIRECTION], "rtl"))
-        bd = NS_PANGO_DIRECTION_RTL;
-    if (bd != NS_PANGO_DIRECTION_NEUTRAL && layout) {
+    NsPangoDirection bd = ns_paint_box_base_dir(b);
+    if (bd != NS_PANGO_DIRECTION_NEUTRAL && layout &&
+        ns_pango_context_get_base_dir(ns_pango_layout_get_context(layout)) == bd)
         ns_pango_layout_set_auto_dir(layout, FALSE);
-        ns_pango_context_set_base_dir(ns_pango_layout_get_context(layout), bd);
-    }
 }
 
 static void
@@ -3137,7 +3176,7 @@ static NsPangoLayout *
 paint_inline_layout_new(const ns_box *b, const ns_style *s,
                         NsPangoAttrList **attrs_out)
 {
-    NsPangoLayout *layout = paint_create_layout();
+    NsPangoLayout *layout = paint_create_layout_dir(ns_paint_box_base_dir(b));
     ns_paint_apply_inline_font(layout, s);
     if (ns_style_is_nowrap(s) &&
         !keyword_is(s ? s->values[NS_CSS_TEXT_OVERFLOW] : NULL, "ellipsis"))

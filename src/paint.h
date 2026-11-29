@@ -59,6 +59,8 @@ int ns_paint_pango_font_size(double size_px);
 void ns_paint_apply_text_align(NsPangoLayout *layout, const ns_style *style);
 void ns_paint_start_align_overflowing_lines(NsPangoLayout *layout);
 
+NsPangoDirection ns_paint_box_base_dir(const ns_box *b);
+int ns_paint_base_dir_slot(NsPangoDirection dir);
 void ns_paint_apply_i18n(NsPangoLayout *layout, NsPangoAttrList *attrs,
                          const ns_box *box);
 void ns_paint_apply_font_features(NsPangoAttrList *attrs, const ns_style *style,

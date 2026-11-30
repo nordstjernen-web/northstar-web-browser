@@ -1,6 +1,6 @@
 [wrap-git]
 url = https://github.com/bellard/quickjs.git
-revision = e585640ffa2cf88ce7c2d587583c6fe15928ec2f
+revision = 1febd3c32a91a246a452428b33020a4a5ebc2c21
 depth = 1
 patch_directory = quickjs
 diff_files = quickjs-external-buffer-transfer.patch, quickjs-cross-realm-compile-check.patch, quickjs-caller-realm-outside.patch, quickjs-pending-job-context.patch

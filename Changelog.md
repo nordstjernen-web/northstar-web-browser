@@ -2,6 +2,26 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.28:
+=======
+* Dependencies: quickjs-ng moves to master `19e32e1` (25 commits after
+  `dce8c0b`). Strings, atoms, shapes and `Map`/`Set` keys are hashed with
+  a key seeded from OS entropy, so a page cannot build keys that all land
+  in one bucket, and `Math.random` is seeded the same way. `Map` and
+  `Set` lookups from another context find their keys, a destructured rest
+  parameter no longer counts toward a function's `length`,
+  `Function.prototype.toString` on a revoked proxy throws instead of
+  crashing, and `ArrayBuffer.prototype.transfer` throws `RangeError` for
+  a length beyond `maxByteLength`.
+* Dependencies: the original QuickJS (`-Djs_engine=quickjs`) moves to
+  master `1febd3c` (39 commits after `e585640`): overflow checks on array
+  allocations, stack checks in the iterator fast path and in `instanceof`
+  on bound functions, interrupt polling in array functions and `with`
+  branches, a use-after-free of a message port, and a simpler `Map`/`Set`
+  implementation.
+* Dependencies: minimp3 is the upstream head again (the
+  `-Wstringop-overflow` guard now starts at GCC 8).
+
 1.0.27:
 =======
 * Text direction: an element with `dir="rtl"` or `direction: rtl` no longer

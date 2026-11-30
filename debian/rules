@@ -16,6 +16,9 @@ BUILD_DATE := $(shell date -u -d "@$(SOURCE_DATE_EPOCH)" +%Y-%m-%d)
 # The optional codecs are required explicitly so a missing build dependency
 # fails the build instead of silently dropping a feature. H.264 stays off:
 # only Cisco's prebuilt OpenH264 binaries carry its patent licence.
+# debhelper turns every auto feature on, so the two that cannot build here
+# are switched off: Media Foundation is Windows only, and PDF.js is a wrap
+# that meson would have to download.
 override_dh_auto_configure:
 	dh_auto_configure -- \
 		-Dbuild_date=$(BUILD_DATE) \
@@ -23,7 +26,9 @@ override_dh_auto_configure:
 		-Davif=enabled \
 		-Dav1=enabled \
 		-Dvp9=enabled \
-		-Dh264=disabled
+		-Dh264=disabled \
+		-Dmediafoundation=disabled \
+		-Dpdfjs=disabled
 
 # quickjs-ng's own test suite expects upstream error messages and bytecode
 # version, which the patches in subprojects/packagefiles/ change.

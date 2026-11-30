@@ -4,6 +4,11 @@ Significant changes in each release:
 
 1.0.28:
 =======
+* Debian: the package configures again. debhelper enables every optional
+  feature, which asked a Linux build for the Windows Media Foundation
+  library and for the PDF.js wrap that an offline build cannot download;
+  `debian/rules` now disables both. 1.0.27+ds-1 was uploaded to
+  mentors.debian.net with this change.
 * Dependencies: quickjs-ng moves to master `19e32e1` (25 commits after
   `dce8c0b`). Strings, atoms, shapes and `Map`/`Set` keys are hashed with
   a key seeded from OS entropy, so a page cannot build keys that all land

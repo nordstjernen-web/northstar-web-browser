@@ -59,6 +59,18 @@
   </branding>
 
   <releases>
+    <release version="1.0.27" date="2026-11-30">
+      <description>
+        <p>Feature and bug fix release.</p>
+        <ul>
+          <li>Web Audio plays sound: the audio graph is rendered and AudioParam automation is applied.</li>
+          <li>WebAssembly exception handling and threads, with SharedArrayBuffer on cross-origin isolated pages, so Emscripten games such as Qwasm start and play.</li>
+          <li>CSS Typed OM, and --export=pdf:FILE writes a page as a paginated PDF with clickable links.</li>
+          <li>lichess.org lays out correctly and shows its chess pieces, and AltGr characters can be typed on Windows.</li>
+          <li>Security fixes: private browsing writes nothing to disk, WebGL and Web Audio no longer expose memory the page did not write, and two renderer crashes are fixed.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.26" date="2026-11-19">
       <description>
         <p>Feature and bug fix release.</p>

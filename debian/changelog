@@ -1,3 +1,12 @@
+northstar (1.0.27+ds-1) unstable; urgency=medium
+
+  * New upstream release: Web Audio plays sound; WebAssembly exception
+    handling and threads; CSS Typed OM; --export=pdf:FILE writes a
+    paginated PDF; private browsing writes nothing to disk; and WebGL and
+    Web Audio no longer expose memory the page did not write.
+
+ -- Andreas Røsdal <andreas.rosdal@gmail.com>  Mon, 30 Nov 2026 12:00:00 +0100
+
 northstar (1.0.26+ds-1) unstable; urgency=medium
 
   * New upstream release: WebGL 1 and WebGL 2, so the build now also

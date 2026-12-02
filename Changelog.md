@@ -4,6 +4,10 @@ Significant changes in each release:
 
 1.0.28:
 =======
+* Build: SDL3 (3.2 or newer) is now required. A machine without it used
+  to configure with audio quietly switched off, so every video and page
+  played without sound. `meson setup` now stops and names the package;
+  `-Daudio=disabled` still builds a silent browser on purpose.
 * Debian: the package configures again. debhelper enables every optional
   feature, which asked a Linux build for the Windows Media Foundation
   library and for the PDF.js wrap that an offline build cannot download;

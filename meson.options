@@ -14,8 +14,8 @@ option('mediafoundation', type: 'feature', value: 'auto',
        description: 'Decode <video> through Windows Media Foundation (on by default on Windows, where it is the default video backend: the system H.264 decoder and the AV1/VP9 Video Extensions; set NS_VIDEO_DECODER=native at run time to use the built-in AV1/VP9/H.264 backends instead).')
 option('avif', type: 'feature', value: 'auto',
        description: 'Decode AVIF images through libavif (on by default when libavif is present). AVIF is a rare format on the web and libavif pulls in a full AV1 decoder; disable to drop it.')
-option('audio', type: 'feature', value: 'auto',
-       description: 'Enable in-process audio playback (SDL3 output + minimp3/pl_mpeg decode). Auto-detects SDL3 3.2 or newer; disable to build without SDL.')
+option('audio', type: 'feature', value: 'enabled',
+       description: 'In-process audio playback (SDL3 output + minimp3/pl_mpeg decode). Requires SDL3 3.2 or newer; -Daudio=disabled builds a browser that plays no sound.')
 option('js_engine', type: 'combo', choices: ['quickjs-ng', 'quickjs'], value: 'quickjs-ng',
        description: 'JavaScript engine: quickjs-ng (default) or the original QuickJS by Fabrice Bellard, each built from its pinned subproject.')
 option('pdfjs', type: 'feature', value: 'auto',

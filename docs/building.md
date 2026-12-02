@@ -75,9 +75,10 @@ without them.
 
 ### Installing SDL3
 
-On distributions without SDL3 package available, such as Ubuntu 24 and
-Debian 12, it is possible to build without it and have no audio output;
-or, you can build it from source and install manually.
+SDL3 3.2 or newer is required for audio, and `meson setup` stops without
+it. On distributions without an SDL3 package, such as Ubuntu 24 and
+Debian 12, build it from source and install it as below, or pass
+`-Daudio=disabled` to build a browser that plays no sound.
 
 - Go to the [SDL3 releases page](https://github.com/libsdl-org/SDL/releases), download and extract source code
 - Compile the libraries using CMake

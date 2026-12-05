@@ -409,7 +409,10 @@ endif
 # vorbisfile and opusfile are the high-level decode APIs over libvorbis and
 # libopus + libogg, used by the in-process SDL3 audio mixer to decode
 # Ogg/Vorbis and Ogg/Opus natively.
-sdl3_dep = dependency('sdl3', version: '>=3.2.0', required: get_option('audio'))
+sdl3_dep = dependency('sdl3', version: '>=3.2.0', required: get_option('audio'),
+                      not_found_message: 'Northstar needs SDL3 3.2 or newer ' +
+                        'for audio (libsdl3-dev, SDL3-devel, sdl3-dev, sdl3). ' +
+                        'Pass -Daudio=disabled to build a browser that plays no sound.')
 libvorbisfile = dependency('vorbisfile', required: false)
 libopusfile = dependency('opusfile', required: false)
 libenchant = dependency('enchant-2', required: false)

@@ -4,6 +4,13 @@ Significant changes in each release:
 
 1.0.28:
 =======
+* Security: web-text-lib takes the fixes of upstream Pango 1.58.3. A
+  word, sentence or hyphenation attribute lying outside the text being
+  analysed no longer writes outside the break table, and a letter-spaced
+  run with many font features can no longer overflow the feature array.
+  Wrapping a long paragraph no longer sums the widths of the remaining
+  text again for every line and no longer shapes an item twice when it
+  fits.
 * Build: SDL3 (3.2 or newer) is now required. A machine without it used
   to configure with audio quietly switched off, so every video and page
   played without sound. `meson setup` now stops and names the package;

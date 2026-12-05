@@ -20,10 +20,13 @@ Significant changes in each release:
   always built from the pinned, patched subproject, never from a system
   copy. Compared with 1.0.27, pages lose what only the quickjs-ng build
   had: `Error.captureStackTrace` and `prepareStackTrace`,
-  `Array.fromAsync`, `using` declarations, `Iterator.zip`, the legacy
+  `Array.fromAsync`, `using` declarations and `Iterator.zip`. The
+  quickjs-ng patches pages depend on are ported to QuickJS: the legacy
   `RegExp.$1`…`$9` and `lastMatch` statics, a readable
-  `Function.prototype.caller`, and a `WebAssembly.Memory` buffer that
-  stays attached when a module imports it. IndexedDB data written by
+  `Function.prototype.caller`, a `WebAssembly.Memory` buffer that stays
+  attached when a module imports it, the release of a discarded frame's
+  global `let`, `const` and `class` bindings, and `Map`, `Set` and
+  `RegExp` values in messages to workers and in IndexedDB. IndexedDB data written by
   1.0.27 or earlier reads back as empty values, because the engines
   serialize values differently. The bytecode cache moves to
   `jsbc/quickjs-<version>/` and is rebuilt. The build no longer checks

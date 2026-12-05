@@ -36,24 +36,6 @@ JSContext *JS_GetFunctionRealm(JSContext *ctx, JSValueConst func_obj)
     return ctx;
 }
 
-/* QuickJS has no way to repoint an ArrayBuffer: always -1, and the caller
- * detaches the buffer instead. */
-int JS_RepointArrayBuffer(JSContext *ctx, JSValueConst obj, uint8_t *data,
-                          size_t byte_length)
-{
-    (void)ctx;
-    (void)obj;
-    (void)data;
-    (void)byte_length;
-    return -1;
-}
-
-/* QuickJS gives no access to the global lexical object. */
-void JS_ResetGlobalLexicals(JSContext *ctx)
-{
-    (void)ctx;
-}
-
 /* Error.prototype.stack setter: defines or sets an own stack property on the receiver. */
 static JSValue ns_quickjs_error_stack_set(JSContext *ctx, JSValueConst this_val,
                                           int argc, JSValueConst *argv,

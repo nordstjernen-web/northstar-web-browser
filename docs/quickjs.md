@@ -26,7 +26,7 @@ compiles the library objects the Makefile builds (`quickjs.c`, `dtoa.c`,
 on Windows) into a static library. Nothing is installed, and no `qjs` or
 `qjsc` is built.
 
-Four source patches ride on top, named by `diff_files`:
+Nine source patches ride on top, named by `diff_files`:
 
 - `quickjs-external-buffer-transfer.patch`:
   `ArrayBuffer.prototype.transfer()` refuses a buffer created without a
@@ -43,6 +43,28 @@ Four source patches ride on top, named by `diff_files`:
   the realm of the nearest caller outside a given one.
 - `quickjs-pending-job-context.patch`: adds `JS_GetPendingJobContext`, the
   realm of the next queued job.
+- `quickjs-repoint-arraybuffer.patch`: adds `JS_RepointArrayBuffer`, which
+  points an embedder-managed `ArrayBuffer` at another block and keeps its
+  typed arrays and DataViews valid. `WebAssembly.Memory` uses it when a
+  module imports a memory created in JavaScript, so views made before
+  instantiation stay valid.
+- `quickjs-reset-global-lexicals.patch`: adds `JS_ResetGlobalLexicals`,
+  which drops a realm's global `let`, `const` and `class` bindings. It
+  releases what the realm of a navigated or removed frame document held.
+- `quickjs-regexp-legacy-statics.patch`: the legacy `RegExp` statics every
+  browser engine has: `RegExp.$1`…`$9`, `lastMatch`, `lastParen`,
+  `leftContext`, `rightContext` and `input`, with their `$&`, `$+`,
+  `` $` ``, `$'` and `$_` aliases, recorded per realm on each successful
+  match.
+- `quickjs-function-caller.patch`: `Function.prototype.caller` returns the
+  sloppy function that called the receiver, or `null`, as in V8, instead of
+  throwing. Strict, built-in and non-plain functions are hidden, and so
+  are functions of another realm and source-stripped engine code.
+- `quickjs-serialize-map-set-regexp.patch`: `JS_WriteObject` and
+  `JS_ReadObject` carry `Map`, `Set` and `RegExp` values. Messages to a
+  worker and IndexedDB records go through them; PDF.js posts a `Map` to
+  its worker. A `RegExp` travels as source and flags and is compiled
+  again by the reader, so no regexp bytecode is taken from the input.
 
 The browser does not link without them, which is why a system QuickJS is
 never taken.
@@ -78,8 +100,6 @@ spelling of each engine call, and adds what the public QuickJS API lacks:
   `Error.prototype.stack` a V8-style getter and a setter that stores any
   value as an own data property, and prints native functions as
   `function f() { [native code] }`.
-- **Stubs.** `JS_RepointArrayBuffer` always fails and
-  `JS_ResetGlobalLexicals` does nothing; see the limits below.
 
 The bytecode cache lives in `~/.cache/northstar/jsbc/quickjs-<version>/`,
 so bytecode from another engine version is never read.
@@ -93,23 +113,6 @@ so bytecode from another engine version is never read.
   `windows`, `join` and `includes` iterator methods, and the
   immutable-`ArrayBuffer` methods. Northstar Web Browser's own code and polyfills
   use none of them.
-- **Legacy RegExp statics.** `RegExp.$1`…`$9`, `RegExp.lastMatch`,
-  `lastParen`, `leftContext`, `rightContext` and `input` (with their
-  `$&`, `$+`, `` $` ``, `$'` and `$_` aliases) are missing. Every browser
-  engine has them and older code still reads them: the WSL benchmark of
-  JetStream 2 lexes with `RegExp.lastMatch`.
-- **`Function.prototype.caller`.** Reading it throws a `TypeError`, as
-  the specification allows, where other browsers return the calling
-  sloppy function or `null`.
-- **WebAssembly memory created in JavaScript.** The `ArrayBuffer` of a
-  `WebAssembly.Memory` cannot be moved onto the instance's linear memory
-  when a module imports it. The buffer is detached at instantiation and
-  the page has to read `memory.buffer` again, which Emscripten output of
-  the era that creates its memory in JavaScript does not do.
-- **Memory of discarded frames.** When a frame navigates or is removed,
-  the realm of its old document is emptied so its heap can be collected.
-  Only the global object's properties are cleared; what the global `let`,
-  `const` and `class` bindings hold stays until the page is closed.
 - **Stored data from 1.0.27 and earlier.** quickjs-ng serialized values
   differently, so an IndexedDB database written by a quickjs-ng build
   reads back as empty values.

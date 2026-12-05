@@ -1,0 +1,198 @@
+diff --git a/quickjs.c b/quickjs.c
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -39017,6 +39017,9 @@
+     BC_TAG_DATE,
+     BC_TAG_OBJECT_VALUE,
+     BC_TAG_OBJECT_REFERENCE,
++    BC_TAG_REGEXP,
++    BC_TAG_MAP,
++    BC_TAG_SET,
+ } BCTagEnum;
+ 
+ #define BC_VERSION 5
+@@ -39062,6 +39065,9 @@
+     "Date",
+     "ObjectValue",
+     "ObjectReference",
++    "RegExp",
++    "Map",
++    "Set",
+ };
+ #endif
+ 
+@@ -39644,6 +39650,35 @@
+     return 0;
+ }
+ 
++/* a RegExp is written as its source and flags and compiled again by the
++   reader, so that no regexp bytecode is ever taken from the input */
++static void JS_WriteRegExp(BCWriterState *s, JSRegExp *re)
++{
++    JS_WriteString(s, re->pattern);
++    bc_put_leb128(s, lre_get_flags(re->bytecode->u.str8));
++}
++
++/* Map (magic = 0) or Set (magic = MAGIC_SET): the number of entries, then
++   each key, followed by its value for a Map */
++static int JS_WriteMapSet(BCWriterState *s, JSMapState *ms, BOOL is_set)
++{
++    int i;
++
++    bc_put_leb128(s, ms ? ms->record_total - ms->deleted_record_count : 0);
++    if (!ms)
++        return 0;
++    for(i = 0; i < ms->record_total; i++) {
++        JSMapRecord *mr = &ms->records[i];
++        if (JS_IsUninitialized(mr->key))
++            continue;
++        if (JS_WriteObjectRec(s, mr->key))
++            return -1;
++        if (!is_set && JS_WriteObjectRec(s, mr->value))
++            return -1;
++    }
++    return 0;
++}
++
+ static int JS_WriteObjectRec(BCWriterState *s, JSValueConst obj)
+ {
+     uint32_t tag;
+@@ -39749,6 +39784,19 @@
+                 bc_put_u8(s, BC_TAG_DATE);
+                 ret = JS_WriteObjectRec(s, p->u.object_data);
+                 break;
++            case JS_CLASS_REGEXP:
++                bc_put_u8(s, BC_TAG_REGEXP);
++                JS_WriteRegExp(s, &p->u.regexp);
++                ret = 0;
++                break;
++            case JS_CLASS_MAP:
++                bc_put_u8(s, BC_TAG_MAP);
++                ret = JS_WriteMapSet(s, p->u.map_state, FALSE);
++                break;
++            case JS_CLASS_SET:
++                bc_put_u8(s, BC_TAG_SET);
++                ret = JS_WriteMapSet(s, p->u.map_state, TRUE);
++                break;
+             case JS_CLASS_NUMBER:
+             case JS_CLASS_STRING:
+             case JS_CLASS_BOOLEAN:
+@@ -40802,6 +40850,102 @@
+     return JS_EXCEPTION;
+ }
+ 
++static JSValue JS_ReadRegExp(BCReaderState *s)
++{
++    JSContext *ctx = s->ctx;
++    static const struct { int mask; char c; } flag_chars[] = {
++        { LRE_FLAG_INDICES, 'd' }, { LRE_FLAG_GLOBAL, 'g' },
++        { LRE_FLAG_IGNORECASE, 'i' }, { LRE_FLAG_MULTILINE, 'm' },
++        { LRE_FLAG_DOTALL, 's' }, { LRE_FLAG_UNICODE, 'u' },
++        { LRE_FLAG_UNICODE_SETS, 'v' }, { LRE_FLAG_STICKY, 'y' },
++    };
++    JSString *p;
++    JSValue pattern, flags, bc, obj;
++    uint32_t re_flags;
++    char buf[countof(flag_chars) + 1];
++    int i, n;
++
++    p = JS_ReadString(s);
++    if (!p)
++        return JS_EXCEPTION;
++    pattern = JS_MKPTR(JS_TAG_STRING, p);
++    if (bc_get_leb128(s, &re_flags)) {
++        JS_FreeValue(ctx, pattern);
++        return JS_EXCEPTION;
++    }
++    n = 0;
++    for(i = 0; i < countof(flag_chars); i++) {
++        if (re_flags & flag_chars[i].mask)
++            buf[n++] = flag_chars[i].c;
++    }
++    flags = JS_NewStringLen(ctx, buf, n);
++    if (JS_IsException(flags)) {
++        JS_FreeValue(ctx, pattern);
++        return JS_EXCEPTION;
++    }
++    bc = js_compile_regexp(ctx, pattern, flags);
++    JS_FreeValue(ctx, flags);
++    if (JS_IsException(bc)) {
++        JS_FreeValue(ctx, pattern);
++        return JS_EXCEPTION;
++    }
++    obj = JS_NewRegexp(ctx, pattern, bc);
++    if (JS_IsException(obj))
++        return JS_EXCEPTION;
++    if (BC_add_object_ref(s, obj)) {
++        JS_FreeValue(ctx, obj);
++        return JS_EXCEPTION;
++    }
++    return obj;
++}
++
++static JSValue js_map_constructor(JSContext *ctx, JSValueConst new_target,
++                                  int argc, JSValueConst *argv, int magic);
++static JSValue js_map_set(JSContext *ctx, JSValueConst this_val,
++                          int argc, JSValueConst *argv, int magic);
++
++/* magic = 0 for a Map, 1 (MAGIC_SET) for a Set */
++static JSValue JS_ReadMapSet(BCReaderState *s, int magic)
++{
++    JSContext *ctx = s->ctx;
++    JSValue obj, rv, argv[2];
++    uint32_t i, count;
++
++    argv[0] = JS_UNDEFINED;
++    argv[1] = JS_UNDEFINED;
++    obj = js_map_constructor(ctx, JS_UNDEFINED, 0, NULL, magic);
++    if (JS_IsException(obj))
++        return JS_EXCEPTION;
++    if (BC_add_object_ref(s, obj))
++        goto fail;
++    if (bc_get_leb128(s, &count))
++        goto fail;
++    for(i = 0; i < count; i++) {
++        argv[0] = JS_ReadObjectRec(s);
++        if (JS_IsException(argv[0]))
++            goto fail;
++        if (!magic) {
++            argv[1] = JS_ReadObjectRec(s);
++            if (JS_IsException(argv[1]))
++                goto fail;
++        }
++        rv = js_map_set(ctx, obj, 2, (JSValueConst *)argv, magic);
++        if (JS_IsException(rv))
++            goto fail;
++        JS_FreeValue(ctx, rv);
++        JS_FreeValue(ctx, argv[0]);
++        JS_FreeValue(ctx, argv[1]);
++        argv[0] = JS_UNDEFINED;
++        argv[1] = JS_UNDEFINED;
++    }
++    return obj;
++ fail:
++    JS_FreeValue(ctx, obj);
++    JS_FreeValue(ctx, argv[0]);
++    JS_FreeValue(ctx, argv[1]);
++    return JS_EXCEPTION;
++}
++
+ static JSValue JS_ReadObjectValue(BCReaderState *s)
+ {
+     JSContext *ctx = s->ctx;
+@@ -40906,6 +41050,15 @@
+     case BC_TAG_DATE:
+         obj = JS_ReadDate(s);
+         break;
++    case BC_TAG_REGEXP:
++        obj = JS_ReadRegExp(s);
++        break;
++    case BC_TAG_MAP:
++        obj = JS_ReadMapSet(s, 0);
++        break;
++    case BC_TAG_SET:
++        obj = JS_ReadMapSet(s, 1);
++        break;
+     case BC_TAG_OBJECT_VALUE:
+         obj = JS_ReadObjectValue(s);
+         break;

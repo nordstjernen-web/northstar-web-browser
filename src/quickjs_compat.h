@@ -24,13 +24,13 @@ JSContext *JS_GetPendingJobContext(JSRuntime *rt);
 void JS_SetEvalStringCheck(int (*cb)(JSContext *ctx));
 
 /* Points an externally managed ArrayBuffer at another block, keeping the
- * object and its views; -1 when it cannot.  QuickJS has no way to do it, so
- * this always fails and the caller detaches the buffer instead. */
+ * object and its views; -1 when it cannot.  From
+ * quickjs-repoint-arraybuffer.patch. */
 int JS_RepointArrayBuffer(JSContext *ctx, JSValueConst obj, uint8_t *data,
                           size_t byte_length);
 
-/* Drops a realm's global let/const/class bindings.  QuickJS gives no access
- * to the global lexical object, so this does nothing. */
+/* Drops a realm's global let/const/class bindings.  From
+ * quickjs-reset-global-lexicals.patch. */
 void JS_ResetGlobalLexicals(JSContext *ctx);
 
 JSClassID ns_new_class_id(JSClassID *pclass_id);

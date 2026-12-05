@@ -364,6 +364,24 @@ and separable:
   given one.
 - `subprojects/packagefiles/quickjs-pending-job-context.patch` — adds
   `JS_GetPendingJobContext`, the realm of the next queued job.
+- `subprojects/packagefiles/quickjs-repoint-arraybuffer.patch` — adds
+  `JS_RepointArrayBuffer`, which points an embedder-managed `ArrayBuffer`
+  at another block and keeps its typed arrays valid; `WebAssembly.Memory`
+  uses it when a module adopts a memory created in JavaScript.
+- `subprojects/packagefiles/quickjs-reset-global-lexicals.patch` — adds
+  `JS_ResetGlobalLexicals`, which drops a realm's global `let`, `const`
+  and `class` bindings; used to release the realm of a frame document
+  that is gone.
+- `subprojects/packagefiles/quickjs-regexp-legacy-statics.patch` — adds
+  the legacy `RegExp` statics every browser engine has (`RegExp.$1` to
+  `$9`, `lastMatch`, `lastParen`, `leftContext`, `rightContext`,
+  `input`), recorded per realm on each successful match.
+- `subprojects/packagefiles/quickjs-function-caller.patch` — makes
+  `Function.prototype.caller` return the calling sloppy function of the
+  same realm, or `null`, instead of throwing.
+- `subprojects/packagefiles/quickjs-serialize-map-set-regexp.patch` —
+  `JS_WriteObject` and `JS_ReadObject` carry `Map`, `Set` and `RegExp`
+  values.
 
 Meson applies them to the fetched sources at `meson setup`; the wrap
 files name them under `diff_files`. QuickJS ships no meson

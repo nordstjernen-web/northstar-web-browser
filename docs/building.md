@@ -198,19 +198,16 @@ meson compile -C builddir
 ```
 
 `meson setup` resolves two upstream projects through
-`subprojects/*.wrap` — lexbor and the JavaScript engine (one of the two
-QuickJS rows below) — and exposes them as the `liblexbor` / `libquickjs`
+`subprojects/*.wrap` — lexbor and the QuickJS JavaScript engine — and exposes them as the `liblexbor` / `libquickjs`
 dependencies:
 
 | Dependency | Pinned to | Resolution |
 |------------|-----------|------------|
-| [lexbor](https://github.com/lexbor/lexbor) — HTML parser and WHATWG URL module | master commit `b2ca101` (after v3.0.1) | A system lexbor ≥ 3.0.0 is used when `pkg-config` finds one; otherwise the wrap is cloned and built as a static library by `subprojects/packagefiles/lexbor/meson.build`, which stands in for lexbor's CMake build. |
-| [quickjs-ng](https://github.com/quickjs-ng/quickjs) — JavaScript | master commit `147d01c` | A system quickjs-ng first, of any version; the wrap as fallback. |
-| [QuickJS](https://github.com/bellard/quickjs) — JavaScript, with `-Djs_engine=quickjs` | the `2026-06-04` release commit | Always the subproject, built by the meson file in `subprojects/packagefiles/quickjs/`; upstream ships none. See [quickjs.md](quickjs.md). |
+| [lexbor](https://github.com/lexbor/lexbor) — HTML parser and WHATWG URL module | master commit `7f9812f` (after v3.0.1) | A system lexbor ≥ 3.0.0 is used when `pkg-config` finds one; otherwise the wrap is cloned and built as a static library by `subprojects/packagefiles/lexbor/meson.build`, which stands in for lexbor's CMake build. |
+| [QuickJS](https://github.com/bellard/quickjs) — JavaScript | master commit `1febd3c` (after the `2026-06-04` release) | Always the subproject, built by the meson file in `subprojects/packagefiles/quickjs/`; upstream ships none. A system QuickJS is never used: it lacks the patches. See [quickjs.md](quickjs.md). |
 
-`-Djs_engine=quickjs` builds on Fabrice Bellard's original QuickJS instead
-of quickjs-ng; [quickjs.md](quickjs.md) covers how it is built, the adapter
-and the differences between the two.
+[quickjs.md](quickjs.md) covers how QuickJS is built and patched, and the
+adapter the engine code calls it through.
 
 WAMR, Wuffs, pl_mpeg, minimp3 and web-text-lib (`src/web-text-lib/`, the
 Pango fork the engine lays text out with, shared with Nordstjernen Sol)
@@ -219,16 +216,9 @@ the engine calls; a new caller may need a function restored from upstream
 Pango, renamed with `src/web-text-lib/ns-rename.py`.
 No in-tree fork of any browser engine is carried.
 
-So the first build needs network access for whichever of those two it
-cannot satisfy locally, unless the system supplies them. A tarball that must build offline has to embed them;
+So the first build needs network access for QuickJS, and for lexbor
+unless the system supplies it. A tarball that must build offline has to embed them;
 `debian/README.source` carries the recipe.
-
-A quickjs-ng build also compiles `data/js/polyfills.js` with quickjs-ng's
-`qjs` and `qjsc` (the subproject's, or the system's alongside a system
-quickjs-ng) as a syntax and sanity check (`scripts/verify-polyfills.js`).
-A `-Djs_engine=quickjs` build skips the check: that subproject builds no
-tools, and a `qjsc` from Bellard's QuickJS on the `PATH` takes different
-options.
 
 `./scripts/dev.sh build` runs `meson setup` (only when needed) and
 `meson compile -C builddir` in one step.
@@ -261,19 +251,16 @@ source this way, then builds and smoke-tests the browser with it.
 Where muon 0.7.1 differs from meson:
 
 - muon applies a wrap's `diff_files` only when the wrap also has a
-  `patch_directory`. `subprojects/quickjs-ng.wrap` names one,
-  `packagefiles/quickjs-ng/`, for that reason. A quickjs-ng checkout
-  muon made before that lacks every quickjs-ng patch, and the link fails
-  on `JS_GetCallerRealmOrNull` and other functions the patches add;
-  `scripts/check-subprojects.sh` names the missing patches. Delete
-  `subprojects/quickjs-ng/` and set up again.
+  `patch_directory`. `subprojects/quickjs.wrap` names one,
+  `packagefiles/quickjs/`, which holds its meson build file. A checkout
+  without the patches fails to link on `JS_GetCallerRealmOrNull` and
+  other functions they add; `scripts/check-subprojects.sh` names the
+  missing patches. Delete `subprojects/quickjs/` and set up again.
 - muon compiles the browser with `-fPIE` but links it without `-pie`, and
   links a GCC LTO build with a bare `-flto`, which runs the link-time
   partitions one at a time. The build files add `-pie` and `-flto=auto`
   to the browser's link themselves, so it is PIE and links in parallel,
-  as with meson. quickjs-ng's `qjs` and `qjsc`, built for the polyfill
-  check, still link one partition at a time, and GCC warns "using serial
-  compilation" for each.
+  as with meson.
 - A muon built with its libpkgconf backend can miss every system library
   on Debian and Ubuntu, because that backend does not search the
   multiarch `pkg-config` directory: `muon setup` then reports GLib, GTK
@@ -281,9 +268,9 @@ Where muon 0.7.1 differs from meson:
   with `-Dmuon.pkgconfig=exec`, or build muon with `-Dlibpkgconf=disabled`.
 - `muon install` has no `--skip-subprojects`; muon's meson command-line
   layer accepts the option and ignores it. A muon install therefore also
-  installs quickjs-ng's `qjs`, `qjsc`, static library, headers and
-  `pkg-config` file, which the distribution packages leave out. Delete
-  them from the staging directory, or package from a meson build.
+  installs whatever the subprojects install, which the distribution
+  packages leave out. Delete it from the staging directory, or package
+  from a meson build.
 
 ## Updating a pinned dependency
 
@@ -303,11 +290,10 @@ the shallow clones these wraps ask for, in either direction. Deleting
 
 Local patches ride on top of the fetched sources, named by
 `diff_files` in the wraps and living in `subprojects/packagefiles/`: a
-bounds check for lexbor, a Windows link fix for quickjs-ng, and, for the
-original QuickJS, a sort fix that makes `Array.prototype.sort` always call
-its comparator. Regenerate
-them against the new sources when a pin moves, or drop one upstream has
-taken. A system lexbor or quickjs-ng does not get them.
+the realm and `ArrayBuffer` hooks for QuickJS listed in
+[quickjs.md](quickjs.md), and the WAMR and Wuffs patches below. lexbor
+carries none. Regenerate them against the new sources when a pin moves,
+or drop one upstream has taken.
 
 WAMR and Wuffs are tag archives pinned by SHA-256 in `subprojects/wamr.wrap`
 and `subprojects/wuffs.wrap`. Meson extracts them, applies the patches in
@@ -359,7 +345,6 @@ once (`apt install ccache` / `dnf install ccache`). Optionally use the
 | Option | Default | Effect |
 |--------|---------|--------|
 | `wasm` | `auto` | Build the WebAssembly JS API over vendored WAMR. `auto` turns it off on 32-bit x86, which WAMR does not support; disable it on other platforms WAMR does not support. |
-| `js_engine` | `quickjs-ng` | JavaScript engine: `quickjs-ng`, or `quickjs` for Fabrice Bellard's original QuickJS. See [quickjs.md](quickjs.md). |
 | `av1`, `vp9`, `h264` | `auto` | The built-in AV1 (libdav1d), VP9 (libvpx) and H.264 (OpenH264) `<video>` decoders, each built when its library is present. They decode where GStreamer or Media Foundation is not built in or has no decoder for the codec, and with `NS_VIDEO_DECODER=native`. Only Cisco-built OpenH264 binaries are covered by the H.264 patent license Cisco pays for. |
 | `mediafoundation` | `auto` | Decode `<video>` through Windows Media Foundation, the Windows default. Not built elsewhere. |
 | `audio` | `auto` | Enable in-process audio playback (needs SDL3 3.2 or newer). |
@@ -554,7 +539,7 @@ verified by running the browser.
 | `render-screenshots.sh` | Render each URL listed in `data/screenshots/sites.txt` to a PNG beside it. |
 | `speedometer-bench.sh`, `speedometer4-bench.sh`, `sample-profile.sh` | Benchmarks and a sampling profiler. |
 | `gen-architecture.py`, `gen-badge.sh`, `gen-windows-icon.py` | Regenerate the architecture diagram, the badge and the Windows icon. |
-| `embed-text.py`, `verify-polyfills.js` | Build helpers: embed a file as a C array where the compiler lacks C23 `#embed` (before GCC 15 and Clang 19; newer compilers read the files directly through `src/embedded/embed.h.in`), and the polyfill smoke test meson runs under `qjs`. |
+| `embed-text.py` | Build helper: embeds a file as a C array where the compiler lacks C23 `#embed` (before GCC 15 and Clang 19; newer compilers read the files directly through `src/embedded/embed.h.in`). |
 
 ## Definition of done
 

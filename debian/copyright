@@ -11,7 +11,7 @@ Comment:
  project. The browser engine is original C; it is not
  a fork of Gecko, WebKit, or Blink.
  .
- The orig tarball is repacked (+ds): it adds the lexbor and quickjs-ng
+ The orig tarball is repacked (+ds): it adds the lexbor and QuickJS
  meson subprojects, which meson would otherwise download at configure time,
  and drops render-test fixtures copied from Wikipedia (the Wikipedia logos
  and stylesheets), which are not needed for the build and whose licensing
@@ -29,15 +29,12 @@ Files: subprojects/lexbor/*
 Copyright: 2018-2025 Alexander Borisov
 License: Apache-2.0
 
-Files: subprojects/quickjs-ng/*
+Files: subprojects/quickjs/*
 Copyright: 2017-2026 Fabrice Bellard
            2017-2026 Charlie Gordon
-           2023-2026 Ben Noordhuis
-           2023-2026 Saúl Ibarra Corretgé
-           2023-2026 quickjs-ng contributors
 License: Expat
 
-Files: subprojects/quickjs-ng/libunicode-table.h
+Files: subprojects/quickjs/libunicode-table.h
 Copyright: 1991-2026 Unicode, Inc.
 License: Unicode-3.0
 

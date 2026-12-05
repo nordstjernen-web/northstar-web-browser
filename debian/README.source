@@ -3,7 +3,7 @@ Building northstar for Debian
 
 The upstream build uses two meson wrap subprojects that `meson setup`
 normally downloads at configure time: lexbor (HTML/URL engine),
-quickjs-ng (JavaScript engine), WAMR (WebAssembly) and Wuffs (image
+QuickJS (JavaScript engine), WAMR (WebAssembly) and Wuffs (image
 decoders). Debian builds run without network
 access, and debhelper's meson buildsystem passes
 --wrap-mode=nodownload, so the orig tarball must already contain the
@@ -21,10 +21,10 @@ also leaves out the render-test fixtures copied from Wikipedia, listed
 under Files-Excluded in debian/copyright; nothing in the build uses
 them. To produce it from a checkout of the upstream release tag:
 
-    meson subprojects download lexbor quickjs-ng wamr wuffs
+    meson subprojects download lexbor quickjs wamr wuffs
     scripts/check-subprojects.sh
     tar --exclude-vcs --exclude='subprojects/*/.git' \
-        --exclude='builddir*' --exclude='subprojects/quickjs' \
+        --exclude='builddir*' \
         --exclude='data/render-tests/assets/wiki-*' \
         --exclude='data/render-tests/assets/wikipedia-*.css' \
         --exclude='data/render-tests/realworld-wikipedia*.html' \

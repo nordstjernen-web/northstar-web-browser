@@ -30,12 +30,7 @@ override_dh_auto_configure:
 		-Dmediafoundation=disabled \
 		-Dpdfjs=disabled
 
-# quickjs-ng's own test suite expects upstream error messages and bytecode
-# version, which the patches in subprojects/packagefiles/ change.
-override_dh_auto_test:
-	dh_auto_test -- --no-suite quickjs-ng
-
-# lexbor and quickjs-ng are linked statically from the bundled subprojects;
+# lexbor and QuickJS are linked statically from the bundled subprojects;
 # their headers and archives are not shipped.
 override_dh_auto_install:
 	dh_auto_install -- --skip-subprojects

@@ -28,7 +28,7 @@ namcap PKGBUILD *.pkg.tar.zst
 
 The package:
 
-- lists the lexbor and quickjs-ng checkouts the wraps pin as `git+` sources.
+- lists the lexbor and QuickJS checkouts the wraps pin as `git+` sources.
   `arch-meson` passes `--wrap-mode=nodownload`, so `prepare()` copies each
   checkout into `subprojects/` and applies the wrap's `diff_files`, as meson
   would when it downloads them. It fails if a wrap's `revision` no longer
@@ -37,7 +37,7 @@ The package:
   dependency fails the build instead of dropping a feature. H.264 stays off:
   only Cisco's prebuilt OpenH264 binaries carry its patent licence.
 - installs with `--skip-subprojects`, so the statically linked lexbor and
-  quickjs-ng headers and archives are not shipped.
+  QuickJS headers and archives are not shipped.
 - drops the `open-internet-browser` link, an alternatives name that the
   Debian and openSUSE packages register and that other browsers may claim.
 - links `LICENSE` into `/usr/share/licenses/northstar-browser/`.
@@ -60,8 +60,8 @@ git push
 ```
 
 For each release, set `pkgver`, reset `pkgrel=1`, copy the lexbor and
-quickjs-ng `revision`s from the wraps into `_lexbor_commit` and
-`_quickjs_ng_commit`, run `updpkgsums`, then
+quickjs `revision`s from the wraps into `_lexbor_commit` and
+`_quickjs_commit`, run `updpkgsums`, then
 `makepkg --printsrcinfo > .SRCINFO`, and commit both files here and in the
 AUR repository.
 

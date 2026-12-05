@@ -24232,7 +24232,7 @@ ns_worker_console_assert(JSContext *ctx, JSValueConst this_val,
 /* Logs unhandled promise rejections in a worker to its console. */
 static void
 ns_worker_promise_rejection_tracker(JSContext *ctx, JSValueConst promise,
-                                    JSValueConst reason, ns_js_bool is_handled,
+                                    JSValueConst reason, JS_BOOL is_handled,
                                     void *opaque)
 {
     (void)promise; (void)opaque;
@@ -50686,7 +50686,7 @@ ns_pending_rejection_free(gpointer data)
 /* QuickJS rejection tracker: records unhandled rejections, forgets ones later handled. */
 static void
 ns_js_promise_rejection_tracker(JSContext *ctx, JSValueConst promise,
-                                JSValueConst reason, ns_js_bool is_handled,
+                                JSValueConst reason, JS_BOOL is_handled,
                                 void *opaque)
 {
     (void)opaque;

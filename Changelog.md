@@ -9,16 +9,31 @@ Significant changes in each release:
   library and for the PDF.js wrap that an offline build cannot download;
   `debian/rules` now disables both. 1.0.27+ds-1 was uploaded to
   mentors.debian.net with this change.
-* Dependencies: quickjs-ng moves to master `19e32e1` (25 commits after
-  `dce8c0b`). Strings, atoms, shapes and `Map`/`Set` keys are hashed with
-  a key seeded from OS entropy, so a page cannot build keys that all land
-  in one bucket, and `Math.random` is seeded the same way. `Map` and
-  `Set` lookups from another context find their keys, a destructured rest
-  parameter no longer counts toward a function's `length`,
-  `Function.prototype.toString` on a revoked proxy throws instead of
-  crashing, and `ArrayBuffer.prototype.transfer` throws `RangeError` for
-  a length beyond `maxByteLength`.
-* Dependencies: the original QuickJS (`-Djs_engine=quickjs`) moves to
+* JavaScript: Fabrice Bellard's QuickJS is now the only JavaScript engine.
+  quickjs-ng, the default until 1.0.27, is removed together with the
+  `js_engine` build option, its wrap and its patches; a build that passes
+  `-Djs_engine=` fails at setup and should drop the option. QuickJS is
+  always built from the pinned, patched subproject, never from a system
+  copy. Compared with 1.0.27, pages lose what only the quickjs-ng build
+  had: `Error.captureStackTrace` and `prepareStackTrace`,
+  `Array.fromAsync`, `using` declarations, `Iterator.zip`, the legacy
+  `RegExp.$1`…`$9` and `lastMatch` statics, a readable
+  `Function.prototype.caller`, and a `WebAssembly.Memory` buffer that
+  stays attached when a module imports it. IndexedDB data written by
+  1.0.27 or earlier reads back as empty values, because the engines
+  serialize values differently. The bytecode cache moves to
+  `jsbc/quickjs-<version>/` and is rebuilt. The build no longer checks
+  `data/js/polyfills.js` with `qjs` and `qjsc`, which QuickJS's
+  subproject does not build. See `docs/quickjs.md`.
+* Dependencies: lexbor moves to master `7f9812f` (18 commits after
+  `b2ca101`, still no release after v3.0.1). The URL parser no longer
+  reads a freed value in the `search` and `hash` setters or keeps log
+  entries that point into freed host memory, IPv4 numbers above
+  `UINT32_MAX` are rejected, the `protocol` setter keeps port 0 of a
+  non-special URL, and array and object-pool sizes are checked for
+  integer overflow. The HTML tokenizer no longer frees tables it did not
+  create.
+* Dependencies: QuickJS moves to
   master `1febd3c` (39 commits after `e585640`): overflow checks on array
   allocations, stack checks in the iterator fast path and in `instanceof`
   on bound functions, interrupt polling in array functions and `with`

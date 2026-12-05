@@ -1,5 +1,11 @@
 # quickjs-ng vs QuickJS: measured comparison
 
+> **Historical.** Northstar Web Browser now builds on Fabrice Bellard's
+> QuickJS only; quickjs-ng and the `js_engine` option were removed in
+> 1.0.28 (see [quickjs.md](quickjs.md)). This report is kept as the record
+> of how the two engines compared on 2026-10-02. Its build commands and
+> its verdict no longer apply.
+
 Northstar Web Browser builds on either of two JavaScript engines (see
 [quickjs.md](quickjs.md)): **quickjs-ng 0.17.0**, the default
 (`subprojects/quickjs-ng.wrap`, tag `v0.17.0`), and Fabrice Bellard's

@@ -1,4 +1,4 @@
-/* Northstar Web Browser — shims that give quickjs-ng and the original QuickJS one API.
+/* Northstar Web Browser — helpers over the QuickJS API that the engine code is written against.
  * Adds V8-style Error.stack and native toString, plus source-less script compilation.
  * Copyright 2026 Andreas Røsdal
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -7,6 +7,7 @@
 #include "quickjs_compat.h"
 
 #include <glib.h>
+#include <stdarg.h>
 #include <string.h>
 
 /* Assigns a process-wide class id (from 192) to *pclass_id once, thread-safely. */
@@ -35,10 +36,8 @@ JSContext *JS_GetFunctionRealm(JSContext *ctx, JSValueConst func_obj)
     return ctx;
 }
 
-#ifdef NS_QUICKJS_ORIGINAL
-/* The original engine has no way to repoint an ArrayBuffer: always -1, and
- * the caller detaches the buffer instead.  quickjs-ng gets the real
- * function from quickjs-ng-repoint-arraybuffer.patch. */
+/* QuickJS has no way to repoint an ArrayBuffer: always -1, and the caller
+ * detaches the buffer instead. */
 int JS_RepointArrayBuffer(JSContext *ctx, JSValueConst obj, uint8_t *data,
                           size_t byte_length)
 {
@@ -49,12 +48,11 @@ int JS_RepointArrayBuffer(JSContext *ctx, JSValueConst obj, uint8_t *data,
     return -1;
 }
 
-/* No access to the global lexical object on the original engine. */
+/* QuickJS gives no access to the global lexical object. */
 void JS_ResetGlobalLexicals(JSContext *ctx)
 {
     (void)ctx;
 }
-#endif
 
 /* Error.prototype.stack setter: defines or sets an own stack property on the receiver. */
 static JSValue ns_quickjs_error_stack_set(JSContext *ctx, JSValueConst this_val,
@@ -270,18 +268,14 @@ static void ns_quickjs_print_natives_on_one_line(JSContext *ctx)
     JS_FreeValue(ctx, proto);
 }
 
-#ifdef NS_QUICKJS_ORIGINAL
 static void ns_quickjs_learn_class_ids_once(JSContext *ctx);
-#endif
 
 /* Creates a JS context with the browser's Error.stack and toString compatibility shims. */
 JSContext *ns_quickjs_new_context(JSRuntime *rt)
 {
     JSContext *ctx = (JS_NewContext)(rt);
     if (!ctx) return NULL;
-#ifdef NS_QUICKJS_ORIGINAL
     ns_quickjs_learn_class_ids_once(ctx);
-#endif
     ns_quickjs_accept_any_error_stack(ctx);
     ns_quickjs_print_natives_on_one_line(ctx);
     return ctx;
@@ -292,27 +286,12 @@ JSValue ns_js_compile_without_source(JSContext *ctx, const char *input, size_t i
                                      const char *filename)
 {
     int flags = JS_EVAL_TYPE_GLOBAL | JS_EVAL_FLAG_COMPILE_ONLY;
-#ifdef NS_QUICKJS_ORIGINAL
     JSRuntime *rt = JS_GetRuntime(ctx);
     int strip = JS_GetStripInfo(rt);
     JS_SetStripInfo(rt, strip | JS_STRIP_SOURCE);
     JSValue fn = JS_Eval(ctx, input, input_len, filename, flags);
     JS_SetStripInfo(rt, strip);
     return fn;
-#else
-    JSValue fn = JS_Eval(ctx, input, input_len, filename, flags);
-    if (JS_IsException(fn))
-        return fn;
-    size_t size = 0;
-    uint8_t *bytes = JS_WriteObject(ctx, &size, fn,
-                                    JS_WRITE_OBJ_BYTECODE | JS_WRITE_OBJ_STRIP_SOURCE);
-    JS_FreeValue(ctx, fn);
-    if (!bytes)
-        return JS_EXCEPTION;
-    fn = JS_ReadObject(ctx, bytes, size, JS_READ_OBJ_BYTECODE);
-    js_free(ctx, bytes);
-    return fn;
-#endif
 }
 
 /* Compiles a script without retaining source, then evaluates it. */
@@ -324,11 +303,6 @@ JSValue ns_js_eval_without_source(JSContext *ctx, const char *input, size_t inpu
         return fn;
     return JS_EvalFunction(ctx, fn);
 }
-
-#ifdef NS_QUICKJS_ORIGINAL
-
-#include <stdarg.h>
-#include <string.h>
 
 typedef struct ns_quickjs_class_ids {
     JSClassID array;
@@ -353,7 +327,7 @@ static JSClassID ns_quickjs_class_of(JSContext *ctx, JSValue val)
     return id;
 }
 
-/* Discovers original-QuickJS class ids for Array, Error and DataView. */
+/* Discovers the engine's class ids for Array, Error and DataView. */
 static void ns_quickjs_learn_class_ids(JSContext *ctx)
 {
     ns_quickjs_class_ids *ids = &ns_quickjs_classes;
@@ -403,7 +377,7 @@ static void ns_quickjs_array_buffer_free(JSRuntime *rt, void *opaque, void *ptr)
     g_free(owner);
 }
 
-/* quickjs-ng style external ArrayBuffer over original QuickJS; resizable is unsupported. */
+/* External ArrayBuffer released through a realloc-style callback; resizable is unsupported. */
 JSValue ns_quickjs_new_array_buffer(JSContext *ctx, uint8_t *buf, size_t len,
                                     size_t max_len,
                                     JSReallocArrayBufferDataFunc *realloc_func,
@@ -423,7 +397,7 @@ JSValue ns_quickjs_new_array_buffer(JSContext *ctx, uint8_t *buf, size_t len,
     return buffer;
 }
 
-/* Calls JS_NewTypedArray, padding argv to three arguments as original QuickJS needs. */
+/* Calls JS_NewTypedArray, padding argv to three arguments as QuickJS needs. */
 JSValue ns_quickjs_new_typed_array(JSContext *ctx, int argc, JSValueConst *argv,
                                    JSTypedArrayEnum type)
 {
@@ -519,8 +493,6 @@ JSValue JS_EvalThis2(JSContext *ctx, JSValueConst this_obj, const char *input,
     g_free(shifted);
     return result;
 }
-
-#endif
 
 /* Sets data/len to [offset, offset+length) of an ArrayBuffer if in bounds; else leaves them. */
 static gboolean

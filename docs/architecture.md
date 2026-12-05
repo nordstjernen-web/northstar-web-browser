@@ -185,7 +185,7 @@ run of table-internal siblings.
 | Area | File(s) |
 |------|---------|
 | QuickJS binding, DOM/JS bridge, events, CSSOM, fetch/XHR, storage, most Web APIs | `js.c`, `js_internal.h` |
-| Compatibility shims over the public QuickJS API, which also map the quickjs-ng API onto the original QuickJS | `quickjs_compat.c` |
+| Helpers and compatibility shims over the public QuickJS API | `quickjs_compat.c` |
 | Canvas 2D, `Path2D`, `ImageBitmap`, `DOMMatrix` | `js_canvas.c` |
 | WebGL 1 / 2, its offscreen GL context and shader validation (see [webgl.md](webgl.md)) | `webgl.c`, `glctx.c`, `glsl_validate.c` |
 | `Temporal` | `js_date.c`, `datetime.c` |
@@ -213,8 +213,7 @@ WebExtension host each run in a separate runtime.
 
 The DOM/JS bridge invalidates opaque node pointers on free and
 re-validates them on every call, so DOM mutation cannot dangle a
-JS-held handle. `data/js/polyfills.js` is embedded by `src/meson.build`
-(and, on quickjs-ng builds, syntax-checked at build time);
+JS-held handle. `data/js/polyfills.js` is embedded by `src/meson.build`;
 some page-facing surfaces are assembled there over native hooks rather
 than bound in C, which is why `navigator.mediaDevices.getUserMedia` is
 the polyfill's, not the native stub's. Video capture works on Linux only.
@@ -370,8 +369,7 @@ File* in the print dialog.
 ## Third-party components
 
 Fetched by `meson setup` as pinned subprojects: **lexbor** (HTML parsing
-and the WHATWG URL parser — CSS is the engine's own), **quickjs-ng** (JS;
-`-Djs_engine=quickjs` takes the original **QuickJS** instead). Vendored
+and the WHATWG URL parser — CSS is the engine's own), **QuickJS** (JS). Vendored
 in-tree: **web-text-lib** (text itemization, shaping and line breaking,
 `src/web-text-lib/`), **Wuffs** (images), **pl_mpeg** (MPEG-1 video and
 MP2 audio), **WAMR** (WebAssembly, `subprojects/wamr.wrap`) and **minimp3** (MP3,

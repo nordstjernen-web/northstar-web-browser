@@ -1,36 +1,5 @@
 python = import('python').find_installation()
 
-qjs_tools_found = false
-if js_engine == 'quickjs-ng' and not meson.is_cross_build()
-  qjsc_prog = find_program('qjsc', required: false)
-  qjs_prog  = find_program('qjs',  required: false)
-  qjs_tools_found = qjsc_prog.found() and qjs_prog.found()
-endif
-
-if qjs_tools_found
-  # Build-time check of data/js/polyfills.js: qjsc compiles it to catch syntax
-  # errors, then qjs loads it and runs scripts/verify-polyfills.js to catch a
-  # missing or broken API. Either failing fails the build; the outputs are
-  # stamps so the check reruns only when an input changes.
-  polyfills_syntax = custom_target(
-    'polyfills-syntax',
-    input: '../data/js/polyfills.js',
-    output: 'polyfills.qjsc.c',
-    command: [qjsc_prog, '-C', '-P', '-n', 'polyfills.js',
-              '-o', '@OUTPUT@', '@INPUT@'],
-    build_by_default: true,
-  )
-  polyfills_verify = custom_target(
-    'polyfills-verify',
-    input: ['../data/js/polyfills.js', '../scripts/verify-polyfills.js'],
-    output: 'polyfills.verified',
-    command: [qjs_prog, '-I', '@INPUT0@', '@INPUT1@'],
-    capture: true,
-    depends: polyfills_syntax,
-    build_by_default: true,
-  )
-endif
-
 # Files compiled into the binary, each as a NUL-terminated
 # `static const char <symbol>[]` in its own generated header:
 # [header, file, symbol].

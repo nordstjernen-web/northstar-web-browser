@@ -7,8 +7,6 @@ project(
   default_options: {
     'c_std': 'gnu2x,c2x,gnu11,c11',
     'warning_level': '2',
-    'quickjs-ng:warning_level': '0',
-    'quickjs-ng:default_library': 'static',
     'buildtype': 'release',
     'optimization': '3',
     'b_lto': true,
@@ -480,15 +478,11 @@ endif
 add_project_arguments('-DNS_BUILD_DATE="' + build_date + '"', language: 'c')
 add_project_arguments('-DNS_VERSION="' + meson.project_version() + '"', language: 'c')
 
-js_engine = get_option('js_engine')
-if js_engine == 'quickjs'
-  libquickjs = subproject('quickjs').get_variable('quickjs_dep')
-  add_project_arguments('-DNS_QUICKJS_ORIGINAL=1',
-                        '-DNS_QUICKJS_VERSION="' + libquickjs.version() + '"',
-                        language: 'c')
-else
-  libquickjs = dependency('quickjs-ng', fallback: ['quickjs-ng', 'qjs_dep'])
-endif
+# QuickJS is always the subproject pinned in subprojects/quickjs.wrap: it
+# carries patches the browser's security checks depend on.
+libquickjs = subproject('quickjs').get_variable('quickjs_dep')
+add_project_arguments('-DNS_QUICKJS_VERSION="' + libquickjs.version() + '"',
+                      language: 'c')
 
 # WAMR's call stubs cover x86-64 and 64-bit Arm (not Arm Windows).
 wasm_feature = get_option('wasm').require(
@@ -560,7 +554,7 @@ summary({
   'AVIF images (libavif)': have_avif,
   'WebGL 1 / 2 (libepoxy, glslang)': have_webgl,
   'Audio playback (SDL3)': sdl3_dep.found(),
-  'JavaScript engine': js_engine + ' ' + libquickjs.version(),
+  'JavaScript engine': 'QuickJS ' + libquickjs.version(),
 }, section: 'Features')
 
 # Text is shaped through web-text-lib (src/web-text-lib/), the in-tree Pango

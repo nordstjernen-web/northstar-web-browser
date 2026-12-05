@@ -35,11 +35,7 @@
 #define NS_BYTECODE_PRECOMPILE_MEMORY     ((size_t)1024 * 1024 * 1024)
 #define NS_BYTECODE_CACHE_FORMAT_VERSION  2026101701u
 
-#ifdef NS_QUICKJS_ORIGINAL
 #define NS_BYTECODE_CACHE_DIR "jsbc" G_DIR_SEPARATOR_S "quickjs-" NS_QUICKJS_VERSION
-#else
-#define NS_BYTECODE_CACHE_DIR "jsbc"
-#endif
 
 typedef struct ns_bytecode_cache_entry {
     guint8 *bytes;

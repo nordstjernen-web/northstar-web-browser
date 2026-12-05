@@ -95,8 +95,7 @@ through libavif when available, and SVG in the engine).
   cascade layers, `@scope`, `:has()`, nesting, `@property`, `oklch()`
   and `color-mix()` colours, and typed `calc()` math over lengths,
   angles, times and resolutions.
-- **JavaScript** on the quickjs-ng interpreter (or Fabrice Bellard's
-  original QuickJS) — DOM, Shadow DOM, Mutation/Intersection/Resize/
+- **JavaScript** on Fabrice Bellard's QuickJS interpreter — DOM, Shadow DOM, Mutation/Intersection/Resize/
   Performance observers, `Intl`, Canvas 2D (`Path2D`, `ImageBitmap`,
   `DOMMatrix`, `OffscreenCanvas`), WebCrypto (`crypto.subtle` over
   OpenSSL).
@@ -288,11 +287,10 @@ Meson feature options include `-Davif=disabled`, `-Daudio=disabled`, `-Dwebgl=di
 `-Dpdfjs=disabled`, `-Dwasm=disabled`, `-Dgstreamer=disabled`, `-Dmediafoundation=disabled`, `-Dav1=disabled`,
 `-Dvp9=disabled` and `-Dh264=disabled` for smaller builds; only Cisco's prebuilt OpenH264
 binaries carry Cisco's H.264 patent licence, so `-Dh264=disabled` drops
-it where that matters. `-Djs_engine=quickjs` builds on
-Fabrice Bellard's original QuickJS instead of the default quickjs-ng.
+it where that matters.
 
 WAMR, Wuffs, pl_mpeg, minimp3 and web-text-lib are vendored in-tree.
-lexbor and quickjs-ng are pinned upstream subprojects (see
+lexbor and QuickJS are pinned upstream subprojects (see
 `subprojects/*.wrap`) that `meson setup` fetches; see
 [docs/building.md](docs/building.md#updating-a-pinned-dependency) for how
 a pin is moved.
@@ -308,13 +306,12 @@ browser engine (no Gecko, WebKit, or Blink). It is the GPL edition of the
 
 | Component | Role |
 |-----------|------|
-| [lexbor](https://github.com/lexbor/lexbor) master commit `b2ca101` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
-| [quickjs-ng](https://github.com/quickjs-ng/quickjs) 0.18.0+ (master `19e32e1`) | JavaScript engine — no JIT |
-| [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `1febd3c`) | The original JavaScript engine, used instead of quickjs-ng with `-Djs_engine=quickjs` |
+| [lexbor](https://github.com/lexbor/lexbor) master commit `7f9812f` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
+| [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `1febd3c`) | JavaScript engine — no JIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 | Mozilla's PDF.js, embedded at build time for the PDF viewer (`-Dpdfjs`) |
 
-lexbor (3.0 or newer) and quickjs-ng take a system copy instead when the
-build finds one.
+lexbor (3.0 or newer) takes a system copy instead when the build finds
+one; QuickJS is always the patched subproject.
 
 **Vendored in-tree** (checked into this repository — under `src/`, or
 `subprojects/` for Wuffs and pl_mpeg — so no network or submodules):
@@ -377,7 +374,7 @@ License, version 3 or later** — see [LICENSE](LICENSE). Bundled and
 linked third-party components keep their own licences (web-text-lib is
 LGPL 2.1+; lexbor and Wuffs are Apache 2.0; WAMR, from the Bytecode
 Alliance, is Apache 2.0 with the LLVM exception, which only adds
-permissions; quickjs-ng, QuickJS and pl_mpeg are MIT; minimp3 is CC0); see
+permissions; QuickJS and pl_mpeg are MIT; minimp3 is CC0); see
 [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 Project home: <https://nordstjernen.org/northstar-browser/> · Copyright 2026 Andreas Røsdal.

@@ -1,5 +1,5 @@
-/* Northstar Web Browser — common QuickJS API over quickjs-ng or original QuickJS.
- * Engine is chosen at build time with NS_QUICKJS_ORIGINAL; declares the browser's patched hooks.
+/* Northstar Web Browser — the QuickJS API the engine code is written against.
+ * Adds helpers QuickJS lacks and declares the hooks the browser's patches add.
  * Copyright 2026 Andreas Røsdal
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -14,26 +14,23 @@
 
 JSContext *JS_GetCallerRealm(JSContext *ctx);
 JSContext *JS_GetFunctionRealm(JSContext *ctx, JSValueConst func_obj);
-/* From the cross-realm-compile-check patch applied to both engines. */
+/* From quickjs-cross-realm-compile-check.patch. */
 void JS_SetCrossRealmCompileCheck(int (*cb)(JSContext *target, JSContext *caller));
 JSContext *JS_GetCallerRealmOrNull(JSContext *ctx);
-/* From the caller-realm-outside patch applied to both engines. */
+/* From quickjs-caller-realm-outside.patch. */
 JSContext *JS_GetCallerRealmOutside(JSContext *ctx, JSContext *skip);
-#ifdef NS_QUICKJS_ORIGINAL
-/* From the pending-job-context patch; quickjs-ng has it upstream. */
+/* From quickjs-pending-job-context.patch. */
 JSContext *JS_GetPendingJobContext(JSRuntime *rt);
-#endif
 void JS_SetEvalStringCheck(int (*cb)(JSContext *ctx));
 
 /* Points an externally managed ArrayBuffer at another block, keeping the
- * object and its views; -1 when it cannot.  From the repoint-arraybuffer
- * patch on quickjs-ng; a stub that always fails on the original engine. */
+ * object and its views; -1 when it cannot.  QuickJS has no way to do it, so
+ * this always fails and the caller detaches the buffer instead. */
 int JS_RepointArrayBuffer(JSContext *ctx, JSValueConst obj, uint8_t *data,
                           size_t byte_length);
 
-/* Drops a realm's global let/const/class bindings.  From the
- * reset-global-lexicals patch on quickjs-ng; does nothing on the original
- * engine. */
+/* Drops a realm's global let/const/class bindings.  QuickJS gives no access
+ * to the global lexical object, so this does nothing. */
 void JS_ResetGlobalLexicals(JSContext *ctx);
 
 JSClassID ns_new_class_id(JSClassID *pclass_id);
@@ -62,11 +59,7 @@ JSContext *ns_quickjs_new_context(JSRuntime *rt);
                  default: (rt_cb)),                                    \
         (opaque))
 
-#ifdef NS_QUICKJS_ORIGINAL
-
 #define NS_QUICKJS_ENGINE_NAME "QuickJS"
-
-typedef JS_BOOL ns_js_bool;
 
 #define JS_EVAL_OPTIONS_VERSION 1
 
@@ -102,8 +95,7 @@ JS_IsStrictEqual(JSContext *ctx, JSValueConst op1, JSValueConst op2)
     return JS_StrictEq(ctx, op1, op2);
 }
 
-/* quickjs-ng's JS_GetPropertyInt64(); the original engine only has the
- * uint32 index form. */
+/* QuickJS only has the uint32 index form. */
 static inline JSValue
 JS_GetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx)
 {
@@ -119,15 +111,14 @@ JS_GetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx)
     return val;
 }
 
-/* quickjs-ng's table of the SharedArrayBuffer data blocks a serialization
- * referenced; the original engine returns the array and its length through
- * two separate out parameters. */
+/* The SharedArrayBuffer data blocks a serialization referenced; QuickJS
+ * returns the array and its length through two separate out parameters. */
 typedef struct JSSABTab {
     uint8_t **tab;
     size_t len;
 } JSSABTab;
 
-/* quickjs-ng's JS_WriteObject2(), over the original engine's form. */
+/* JS_WriteObject2() returning the SharedArrayBuffer table as one JSSABTab. */
 static inline uint8_t *
 ns_quickjs_write_object2(JSContext *ctx, size_t *psize, JSValueConst obj,
                          int flags, JSSABTab *psab_tab)
@@ -164,13 +155,5 @@ JSValue __js_printf_like(3, 4) JS_ThrowDOMException(JSContext *ctx,
                                                     const char *fmt, ...);
 JSValue JS_EvalThis2(JSContext *ctx, JSValueConst this_obj, const char *input,
                      size_t input_len, JSEvalOptions *options);
-
-#else
-
-#define NS_QUICKJS_ENGINE_NAME "quickjs-ng"
-
-typedef bool ns_js_bool;
-
-#endif
 
 #endif

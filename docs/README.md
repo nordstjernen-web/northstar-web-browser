@@ -23,11 +23,11 @@ libcurl, carrying no upstream browser engine.
 - **[compliance.md](compliance.md)** — where the engine stands against the
   HTML and CSS specifications, how to reproduce the web-platform-tests
   scores, and the known structural gaps.
-- **[quickjs.md](quickjs.md)** — the choice between quickjs-ng (the
-  default) and Fabrice Bellard's original QuickJS (`-Djs_engine=quickjs`):
-  how the original is built and patched, the API adapter, and what differs.
-- **[js-engine-comparison.md](js-engine-comparison.md)** — the two engine
-  builds measured side by side: build cost, startup, Octane, DOM and
+- **[quickjs.md](quickjs.md)** — the JavaScript engine, Fabrice Bellard's
+  QuickJS: how it is built and patched, the API adapter, and what it lacks.
+- **[js-engine-comparison.md](js-engine-comparison.md)** — historical:
+  quickjs-ng and QuickJS builds measured side by side before quickjs-ng was
+  removed: build cost, startup, Octane, DOM and
   built-in micro-benchmarks, Speedometer, web-platform-tests and language
   features.
 - **[cve-2026-85046.md](cve-2026-85046.md)** — why the actively exploited

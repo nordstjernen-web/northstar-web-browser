@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a source RPM (.src.rpm) of Northstar Web Browser. The SRPM contains a
 # clean source tarball plus the meson wrap packagecache. lexbor and
-# quickjs-ng are git wraps, which the packagecache does not hold, so
+# QuickJS are git wraps, which the packagecache does not hold, so
 # `rpmbuild --rebuild` still needs network access to fetch them.
 set -euo pipefail
 

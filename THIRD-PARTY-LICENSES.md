@@ -73,14 +73,13 @@ library and rebuild the binary against it.
 Licensed under the Apache License, Version 2.0. See the lexbor section
 above for the license text (same license).
 
-### quickjs-ng — MIT License
+### QuickJS — MIT License
 
 > JavaScript engine.
-> <https://github.com/quickjs-ng/quickjs>
+> <https://github.com/bellard/quickjs>
 >
-> Copyright (c) 2017-2026 Fabrice Bellard
-> Copyright (c) 2017-2026 Charlie Gordon
-> Copyright (c) 2023-2026 the quickjs-ng contributors
+> Copyright (c) 2017-2021 Fabrice Bellard
+> Copyright (c) 2017-2021 Charlie Gordon
 
 Permission is hereby granted, free of charge, to any person obtaining a
 copy of this software and associated documentation files (the
@@ -100,18 +99,6 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-### QuickJS — MIT License (optional, `-Djs_engine=quickjs`)
-
-> The original JavaScript engine, linked instead of quickjs-ng when the
-> build selects it.
-> <https://github.com/bellard/quickjs>
->
-> Copyright (c) 2017-2021 Fabrice Bellard
-> Copyright (c) 2017-2021 Charlie Gordon
-
-Licensed under the MIT License. See the quickjs-ng section above for the
-license text (same license).
 
 ### WebAssembly Micro Runtime (WAMR) — Apache License 2.0 with LLVM exceptions
 
@@ -171,7 +158,7 @@ public domain worldwide. See:
 >
 > Copyright (c) 2019 Dominic Szablewski
 
-Licensed under the MIT License. See the quickjs-ng section above for the
+Licensed under the MIT License. See the QuickJS section above for the
 full text (same license).
 
 ### libcurl — curl license (MIT-like)
@@ -211,7 +198,7 @@ above for the license text (same license).
 >
 > Copyright (c) 2014-2024 Tim Rühsen
 
-Licensed under the MIT License. See the quickjs-ng section above for the
+Licensed under the MIT License. See the QuickJS section above for the
 full text (same license).
 
 ### SQLite — public domain
@@ -365,33 +352,24 @@ Where Northstar Web Browser changes a third-party source, the change is carried 
 patch rather than as an edited copy, so what was modified stays legible
 and separable:
 
-- `subprojects/packagefiles/quickjs-ng-windows-link.patch` — build-only:
-  on Windows, drops the threads dependency and builds the `qjs` and
-  `qjsc` tools without PIE.
-- `subprojects/packagefiles/quickjs-ng-regexp-legacy-statics.patch` —
-  adds the legacy `RegExp` statics every browser engine has (`RegExp.$1`
-  to `$9`, `lastMatch`, `lastParen`, `leftContext`, `rightContext`,
-  `input`), recorded per realm on each successful match.
-- `subprojects/packagefiles/quickjs-ng-regexp-anchored-search.patch` —
-  extends the first-character search of
-  `quickjs-ng-regexp-first-char.patch`: a pattern anchored with `^` is
-  tried at the start of the subject only, and one that starts with a
-  character class, `\s`, `\S` or `.` skips the positions that cannot
-  start a match (`libregexp.c`).
-- `subprojects/packagefiles/quickjs-ng-repoint-arraybuffer.patch` — adds
-  `JS_RepointArrayBuffer`, which points an embedder-managed `ArrayBuffer`
-  at another block and keeps its typed arrays valid; `WebAssembly.Memory`
-  uses it when a module adopts a memory created in JavaScript.
-- `subprojects/packagefiles/quickjs-ng-reset-global-lexicals.patch` —
-  adds `JS_ResetGlobalLexicals`, which drops a realm's global `let`,
-  `const` and `class` bindings; used to release the realm of a frame
-  document that is gone.
+- `subprojects/packagefiles/quickjs-external-buffer-transfer.patch` —
+  `ArrayBuffer.prototype.transfer()` refuses a buffer the embedder
+  manages, which in the browser is a `WebAssembly.Memory` buffer.
+- `subprojects/packagefiles/quickjs-cross-realm-compile-check.patch` —
+  adds `JS_SetCrossRealmCompileCheck` and `JS_GetCallerRealmOrNull`, so
+  the browser can refuse `eval` and `Function` reached through another
+  realm's constructor.
+- `subprojects/packagefiles/quickjs-caller-realm-outside.patch` — adds
+  `JS_GetCallerRealmOutside`, the realm of the nearest caller outside a
+  given one.
+- `subprojects/packagefiles/quickjs-pending-job-context.patch` — adds
+  `JS_GetPendingJobContext`, the realm of the next queued job.
 
 Meson applies them to the fetched sources at `meson setup`; the wrap
-files name them under `diff_files`. The original QuickJS ships no meson
+files name them under `diff_files`. QuickJS ships no meson
 build, so `subprojects/packagefiles/quickjs/meson.build` is also laid over
-its checkout (`patch_directory` in `subprojects/quickjs.wrap`). A system lexbor or quickjs-ng, which
-the build prefers when it finds one, does not carry them. pl_mpeg carries its local change in
+its checkout (`patch_directory` in `subprojects/quickjs.wrap`). lexbor is unpatched, so a system lexbor, which
+the build prefers when it finds one, is equivalent. pl_mpeg carries its local change in
 the vendored copy directly, as does web-text-lib, whose changes from
 upstream Pango are described in `src/web-text-lib/README.md`. Northstar Web Browser's own source is
 GPL-3.0-or-later.

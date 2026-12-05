@@ -22,10 +22,13 @@ if host_machine.system() == 'windows'
   quickjs_c_args += ['-D__USE_MINGW_ANSI_STDIO']
 endif
 
-quickjs_deps = [
-  cc.find_library('m', required: false),
-  dependency('threads'),
-]
+# Not the threads dependency on Windows: it puts -pthread on the link line,
+# which clang's MinGW driver drops unclaimed and -Werror then rejects under
+# LTO. The MinGW toolchain links winpthreads without it.
+quickjs_deps = [cc.find_library('m', required: false)]
+if host_machine.system() != 'windows'
+  quickjs_deps += dependency('threads')
+endif
 
 quickjs_lib = static_library(
   'quickjs',

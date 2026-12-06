@@ -739,6 +739,61 @@ wgl_view_range(JSContext *ctx, JSValueConst view, int argc, JSValueConst *argv,
     return TRUE;
 }
 
+/* Reads WebGL 2's (srcOffset[, srcLength]) arguments (indices off_at and
+ * len_at, -1 when absent).  Converting them can run a page valueOf that
+ * detaches or resizes the data view, so this is done BEFORE the view's
+ * bytes are borrowed; the borrowed pointer is then narrowed by
+ * wgl_view_range_narrow, which runs no JS.  *present is FALSE when there is
+ * no srcOffset argument (no narrowing).  Returns FALSE -- nothing borrowed
+ * yet -- on a thrown conversion or a negative value. */
+static gboolean
+wgl_view_range_read(JSContext *ctx, JSValueConst view, int argc,
+                    JSValueConst *argv, int off_at, int len_at,
+                    gboolean *present, int64_t *off, int64_t *cnt, size_t *bpe)
+{
+    *present = FALSE;
+    *off = 0;
+    *cnt = 0;
+    *bpe = 1;
+    if (off_at < 0 || off_at >= argc || JS_IsUndefined(argv[off_at]))
+        return TRUE;
+    *present = TRUE;
+    if (arg64(ctx, argv[off_at], off)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        return FALSE;
+    }
+    if (len_at >= 0 && len_at < argc && !JS_IsUndefined(argv[len_at]) &&
+        arg64(ctx, argv[len_at], cnt)) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        return FALSE;
+    }
+    if (*off < 0 || *cnt < 0)
+        return FALSE;
+    *bpe = wgl_view_elem_size(ctx, view);
+    return TRUE;
+}
+
+/* Narrows [*p, *len) to the window read by wgl_view_range_read.  Pure
+ * arithmetic -- runs no JS -- so it is safe to call after the bytes are
+ * borrowed.  FALSE when the window does not fit the (possibly now shorter)
+ * view. */
+static gboolean
+wgl_view_range_narrow(gboolean present, int64_t off, int64_t cnt, size_t bpe,
+                      const uint8_t **p, size_t *len)
+{
+    if (!present)
+        return TRUE;
+    uint64_t boff = (uint64_t)off * bpe;
+    if (boff > *len)
+        return FALSE;
+    uint64_t blen = cnt ? (uint64_t)cnt * bpe : *len - boff;
+    if (boff + blen > *len)
+        return FALSE;
+    *p += boff;
+    *len = (size_t)blen;
+    return TRUE;
+}
+
 static GLenum
 wgl_buffer_binding_query(GLenum target)
 {
@@ -4629,10 +4684,21 @@ wgl_getBufferSubData(JSContext *ctx, JSValueConst this_val, int argc, JSValueCon
     GLenum target = (GLenum)argi(ctx, argc, argv, 0);
     GLintptr offset = (GLintptr)argi(ctx, argc, argv, 1);
     if (argc < 3 || !JS_IsObject(argv[2])) return JS_UNDEFINED;
+    /* Read srcOffset/srcLength (which may run a valueOf that detaches or
+     * resizes argv[2]) before borrowing its bytes, so the destination
+     * pointer cannot be left dangling across the conversion. */
+    gboolean present;
+    int64_t roff, rcnt;
+    size_t rbpe;
+    if (!wgl_view_range_read(ctx, argv[2], argc, argv, 3, 4,
+                             &present, &roff, &rcnt, &rbpe)) {
+        g->injected_error = GL_INVALID_VALUE;
+        return JS_UNDEFINED;
+    }
     JSValue hold;
     size_t len = 0;
     const uint8_t *dst = view_bytes(ctx, argv[2], &len, &hold);
-    if (dst && !wgl_view_range(ctx, argv[2], argc, argv, 3, 4, &dst, &len)) {
+    if (dst && !wgl_view_range_narrow(present, roff, rcnt, rbpe, &dst, &len)) {
         if (!JS_IsUndefined(hold)) JS_FreeValue(ctx, hold);
         g->injected_error = GL_INVALID_VALUE;
         return JS_UNDEFINED;

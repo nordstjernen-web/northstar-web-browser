@@ -120,7 +120,7 @@
 
         <h2 id="northstar">Northstar 브라우저</h2>
         <p><a href="northstar-browser/">Northstar</a>는 Nordstjernen의 미니멀한 형제 브라우저로, <b>GNU GPL 버전 3 이상</b>으로 배포됩니다. 하나의 창, 하나의 페이지, 하나의 프로세스로 이루어져 있으며, 약 234,000줄의 독자적인 C 코드로 만들어졌습니다. 탭, 탭별 렌더러 프로세스, WebGPU는 빠졌지만 WebGL 1 및 2, 스트리밍 동영상, 인쇄, PDF.js 뷰어, WebExtensions, Google 세이프 브라우징, 40개 언어로 된 UI는 그대로 갖추고 있으며, Linux에서는 Landlock 및 seccomp 샌드박스 안에서 실행됩니다. 주 플랫폼은 Linux이며 macOS, BSD 계열, Windows에서도 실행되고, Windows용은 <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>에서 받을 수 있습니다.</p>
-        <p><a href="northstar-browser/">Northstar 전체 문서 읽기 &raquo;</a> &middot; 브라우저 간의 차이는 <a href="#specs">아래 비교표</a>에서 확인하세요.</p>
+        <p><a href="northstar-browser/">Northstar 전체 문서 읽기 &raquo;</a> &middot; 브라우저 간의 차이는 <a href="specs.html">비교표</a>에서 확인하세요.</p>
 
         <h2 id="southstar">Southstar 브라우저</h2>
         <p><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a>는 Nordstjernen을 계속 동작하는 상태로 유지하면서 모듈 단위로 Rust로 옮긴 브라우저입니다. 2026년 10월부터 자체 코드는 모두 Rust이며 &mdash; 164개 크레이트에 약 390,000줄 &mdash; Cargo만으로 빌드됩니다. 페이지의 JavaScript는 <a href="https://github.com/boa-dev/boa">Boa</a>에서 실행되는데, Boa는 JIT 없이 test262를 모두 통과하는 Rust 인터프리터이며, HTML 파싱, 텍스트 레이아웃, TLS, WebAssembly도 Rust로 구현되어 있습니다. Southstar <b>1.0.12</b>는 <a href="https://apps.microsoft.com/detail/9N9J5HRNJ7RQ">Microsoft Store</a>와 <a href="https://crates.io/crates/southstar">crates.io</a>에서 받을 수 있고, Linux 패키지는 <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">GitHub</a>에 있습니다. 포팅 과정은 <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/docs/rust-port.md">docs/rust-port.md</a>에 정리되어 있습니다.</p>
@@ -129,68 +129,6 @@
         <p><a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar</a>는 2026년 11월에 시작된, 이 브라우저 가족의 가장 새로운 구성원으로, GTK&nbsp;4, Cairo, Pango, GLib을 교체한 Northstar의 포크입니다. 창은 <a href="https://libsdl.org">SDL3</a>(오래된 시스템에서는 SDL2)를 사용하며, 페이지와 브라우저 UI, 텍스트는 Weststar 자체의 2D 래스터라이저와 텍스트 라이브러리가 그리고, 페이지 엔진은 Northstar의 것입니다. Linux와 Windows에서 실행되고 Windows XP용으로도 빌드되며, <b>GNU GPL 버전 3 이상</b>으로 배포됩니다. 첫 릴리스인 Weststar <b>1.0.0</b>은 2026년 11월 28일에 나왔고, <b>1.0.1</b>에서는 WebGL 1 및 2와 <code>&lt;video&gt;</code>가 돌아와 YouTube가 재생됩니다. Windows용 설치 프로그램과 Linux용 AppImage는 <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">GitHub</a>에 있습니다. 탭, WebGPU, 인쇄, 개발자 도구는 현재 지원하지 않으며, 포팅 방법은 <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/blob/main/docs/porting-to-sdl.md">docs/porting-to-sdl.md</a>에 정리되어 있습니다.</p>
 
         <p><a href="innovations-in-nordstjernen-web-browser.html">Nordstjernen 웹 브라우저의 혁신</a>에 대해 더 알아보세요.</p>
-
-        <h2 id="specs">사양</h2>
-        <p>네 개의 브라우저, 하나의 엔진 계보. <b>Nordstjernen</b>은 멀티탭을 지원하는 대표 브라우저이고, <b>Northstar</b>는 GPL 라이선스의 미니멀한 단일 프로세스 에디션이며, <b>Southstar</b>는 같은 브라우저를 Rust로 다시 작성한 것이고, <a href="#weststar"><b>Weststar</b></a>는 SDL 위의 Northstar로, GTK, Cairo, Pango 대신 자체 그리기 및 텍스트 라이브러리를 사용합니다.</p>
-        <p class="scroll-hint">표를 옆으로 밀면 네 브라우저를 모두 볼 수 있습니다.</p>
-        <div class="table-scroll">
-        <table class="spec compare">
-          <caption class="sr-only">기술 사양: Nordstjernen 1.0.55와 Northstar 1.0.28, Southstar 1.0.12, Weststar 1.0.1 비교</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
-          <tr><th scope="row">버전</th>
-              <td><b>1.0.55</b> &mdash; 2026년 12월 6일 출시 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">릴리스 노트</a></td>
-              <td><b>1.0.28</b> &mdash; 2026년 12월 6일 출시 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">릴리스 노트</a></td>
-              <td><b>1.0.12</b> &mdash; 2026년 12월 6일 출시 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">릴리스 노트</a></td>
-              <td><b>1.0.1</b> &mdash; 2026년 12월 6일 출시 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">릴리스 노트</a></td></tr>
-          <tr><th scope="row">성격</th>
-              <td>대표 브라우저 &middot; 멀티 창, 멀티탭</td>
-              <td>미니멀 에디션 &middot; 창마다 한 페이지, 탭 없음</td>
-              <td>Rust 버전 &middot; 멀티 창, 멀티탭</td>
-              <td>Northstar의 SDL 에디션 &middot; 창마다 한 페이지, 탭 없음</td></tr>
-          <tr><th scope="row">언어</th>
-              <td>C &middot; 약 315 kLOC &middot; 1.0.47부터 HTML5 및 URL 파서는 안전한 Rust &middot; GTK&nbsp;4 셸 &middot; JNI를 통한 Java/JVM 바인딩 &middot; 완전히 감사 가능</td>
-              <td>C &middot; 약 234 kLOC 독자 코드 &middot; GTK&nbsp;4 셸 &middot; 완전히 감사 가능</td>
-              <td>Rust &middot; 164개 크레이트에 약 390 kLOC &middot; Cargo로 빌드 &middot; GTK&nbsp;4 셸, 1.0.9부터는 순수 Java Swing 셸도 제공 &middot; C는 링크하는 시스템 라이브러리에만 있음</td>
-              <td>C &middot; 약 305 kLOC, 자체 2D 래스터라이저, 텍스트 레이아웃, 코어 라이브러리 포함 &middot; <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> 인터페이스를 갖춘 SDL3 또는 SDL2 셸 &middot; GTK, Cairo, Pango, GLib 없음</td></tr>
-          <tr><th scope="row">아키텍처</th>
-              <td>사이트별 프로세스 &mdash; 각 탭이 저마다 샌드박스된 렌더러 프로세스에서 실행되며, 다른 사이트로 이동하면 그 프로세스를 바꿈(1.0.55부터) &middot; IPC + 공유 메모리 타일</td>
-              <td>단일 프로세스 &mdash; 페이지 엔진이 브라우저 프로세스 안의 별도 스레드에서 실행</td>
-              <td>탭별 프로세스 &mdash; 각 탭이 저마다 샌드박스된 렌더러 프로세스에서 실행, IPC + 공유 메모리 프레임버퍼</td>
-              <td>단일 프로세스 &mdash; Northstar의 페이지 엔진이 별도 스레드에서 실행 &middot; 페이지는 SDL 텍스처로 업로드되며, 고정 박스와 <code>transform</code>/<code>opacity</code> 애니메이션은 GPU가 움직이는 레이어에 배치</td></tr>
-          <tr><th scope="row">javascript</th>
-              <td>트리 내에서 관리하는, 힙을 강화한 Fabrice Bellard의 <a href="https://github.com/bellard/quickjs">QuickJS</a> 포크 &mdash; 바이트코드 인터프리터, JIT 없음, 힙은 예약된 주소 범위의 격리 공간(케이지) 안에 위치 &middot; Temporal 및 <code>Intl</code> &middot; 1.0.50에서 quickjs-ng가 제거된 이후 유일한 엔진</td>
-              <td>Fabrice Bellard의 <a href="https://github.com/bellard/quickjs">QuickJS</a> master (<code>1febd3c</code>), 패치 적용 &mdash; 바이트코드 인터프리터, JIT 없음 &middot; 1.0.28에서 quickjs-ng가 제거된 이후 유일한 엔진</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (트리 내 포크) &mdash; Rust 인터프리터, JIT 없음 &middot; staging을 제외한 test262 테스트 52,133개 모두 통과</td>
-              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> master (<code>6ec2310</code>) &mdash; 바이트코드 인터프리터, JIT 없음 &middot; <code>-Djs_engine=quickjs</code>로 원래 QuickJS 선택 가능</td></tr>
-          <tr><th scope="row">플랫폼</th>
-              <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm 및 pip &middot; freebsd &middot; netbsd</td>
-              <td>linux &middot; macos &middot; windows &middot; BSD 계열</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm 및 crates.io</td>
-              <td>linux &middot; windows &middot; windows xp (32비트) &middot; macos는 빌드되고 CI를 통과하지만 창은 아직 시험하지 않음</td></tr>
-          <tr><th scope="row">라이선스</th>
-              <td>1.0.28부터 이중 라이선스, 선택 가능: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 이상</a> &mdash; 자유 소프트웨어 &middot; 또는 <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; 10년 후 MIT로 전환, <a href="https://fsl.software/">Functional Source License</a>에서 영감을 받음</td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 이상</a> &mdash; 자유 소프트웨어</td>
-              <td>Nordstjernen과 같은 이중 라이선스: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 이상</a> 또는 <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a> 중 선택 가능</td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 이상</a> &mdash; 자유 소프트웨어</td></tr>
-        </table>
-        </div>
-        <p><a href="specs.html">전체 사양 &raquo;</a> &mdash; HTML 및 CSS, 텍스트, 이미지, 미디어, 인쇄, 네트워크, 보안 강화, 개인정보 보호, 표준.</p>
-
-        <h2 id="download">다운로드</h2>
-        <p>최신 릴리스: Nordstjernen <b>1.0.55</b>, 2026년 12월 6일 출시. 모든 플랫폼용 빌드와 Northstar, Southstar, Weststar는 <a href="download.html">다운로드 페이지</a>에 있습니다.</p>
-        <table class="spec dl">
-          <tr><th>Windows</th><td><a href="https://apps.microsoft.com/detail/9nw8t7w5z4pl">Microsoft Store</a></td></tr>
-          <tr><th>Android</th><td><a href="https://play.google.com/store/apps/details?id=org.nordstjernen.WebBrowser">Google Play</a></td></tr>
-          <tr><th>macOS</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-macos-arm64.dmg">nordstjernen-1.0.55-macos-arm64.dmg</a></td></tr>
-          <tr><th>Debian 13</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_debian13_amd64.deb">nordstjernen_1.0.55_debian13_amd64.deb</a></td></tr>
-          <tr><th>Ubuntu 26.04</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_ubuntu26.04_amd64.deb">nordstjernen_1.0.55_ubuntu26.04_amd64.deb</a></td></tr>
-          <tr><th>Fedora 45</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-1.fc45.x86_64.rpm">nordstjernen-1.0.55-1.fc45.x86_64.rpm</a></td></tr>
-          <tr><th>Linux (포터블)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-linux-x86_64.zip">nordstjernen-1.0.55-linux-x86_64.zip</a></td></tr>
-          <tr><th>Linux (AppImage)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-x86_64.AppImage">nordstjernen-1.0.55-x86_64.AppImage</a></td></tr>
-          <tr><th>소스 코드</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/archive/refs/tags/1.0.55.tar.gz">1.0.55.tar.gz</a></td></tr>
-        </table>
-
-        <p><a class="btn-red" href="download.html">Nordstjernen 다운로드 &raquo;</a></p>
 
         <h2 id="languages">언어</h2>
         <p class="langs">

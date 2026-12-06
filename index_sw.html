@@ -120,7 +120,7 @@
 
         <h2 id="northstar">kivinjari cha Northstar</h2>
         <p><a href="northstar-browser/">Northstar</a> ni ndugu mdogo na sahili wa Nordstjernen, chenye leseni ya <b>GNU GPL, toleo la 3 au la baadaye</b>: dirisha moja, ukurasa mmoja na mchakato mmoja, kwa takriban mistari 234,000 ya msimbo asilia wa C. Hakina vichupo, michakato ya uchoraji kwa kila kichupo wala WebGPU, lakini kina WebGL 1 na 2, video za kutiririsha, uchapishaji, kitazamaji cha PDF.js, WebExtensions, Google Safe Browsing na kiolesura katika lugha 40, nyuma ya sandbox ya Landlock na seccomp kwenye Linux. Linux ndiyo jukwaa lake kuu; pia kinaendeshwa kwenye macOS, mifumo ya BSD na Windows, ambako kinapatikana kwenye <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.</p>
-        <p><a href="northstar-browser/">Soma nyaraka kamili za Northstar &raquo;</a> &middot; au tazama <a href="#specs">jedwali la ulinganisho hapa chini</a> kuona jinsi vivinjari hivi vinavyotofautiana.</p>
+        <p><a href="northstar-browser/">Soma nyaraka kamili za Northstar &raquo;</a> &middot; au tazama <a href="specs.html">jedwali la ulinganisho</a> kuona jinsi vivinjari hivi vinavyotofautiana.</p>
 
         <h2 id="southstar">kivinjari cha Southstar</h2>
         <p><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a> ni Nordstjernen kilichohamishiwa kwenye Rust, moduli kwa moduli, huku kikiendelea kufanya kazi: tangu Oktoba 2026 msimbo wake wote wenyewe ni Rust &mdash; takriban mistari 390,000 katika crate 164 &mdash; na hujengwa kwa Cargo pekee. JavaScript ya kurasa huendeshwa kwenye <a href="https://github.com/boa-dev/boa">Boa</a>, mkalimani wa Rust usio na JIT unaofaulu test262 yote, na uchanganuzi wa HTML, mpangilio wa maandishi, TLS na WebAssembly pia ni Rust. Southstar <b>1.0.12</b> kinapatikana kwenye <a href="https://apps.microsoft.com/detail/9N9J5HRNJ7RQ">Microsoft Store</a>, kwenye <a href="https://crates.io/crates/southstar">crates.io</a>, na kina vifurushi vya Linux kwenye <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">GitHub</a>; jinsi uhamishaji ulivyofanywa kumeelezwa katika <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/docs/rust-port.md">docs/rust-port.md</a>.</p>
@@ -129,68 +129,6 @@
         <p><a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar</a> ndicho kipya zaidi katika familia, kilichoanzishwa Novemba 2026: tawi (fork) la Northstar ambamo GTK&nbsp;4, Cairo, Pango na GLib vimebadilishwa. Dirisha lake ni <a href="https://libsdl.org">SDL3</a> (au SDL2 kwenye mifumo ya zamani), na kurasa, kiolesura cha kivinjari na maandishi huchorwa na kichoraji chake chenyewe cha 2D (rasterizer) na maktaba yake yenyewe ya maandishi; injini ya kurasa ni ile ya Northstar. Kinaendeshwa kwenye Linux na Windows, kinajengwa pia kwa ajili ya Windows XP, na kina leseni ya <b>GNU GPL, toleo la 3 au la baadaye</b>. Weststar <b>1.0.0</b>, toleo la kwanza, lilitoka tarehe 28 Novemba 2026, na <b>1.0.1</b> lilirudisha WebGL 1 na 2 na <code>&lt;video&gt;</code>, hivyo YouTube inacheza; kina kisakinishi cha Windows na AppImage ya Linux kwenye <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">GitHub</a>. Vichupo, WebGPU, uchapishaji na zana za wasanidi programu vimeachwa kwa sasa; jinsi uhamishaji ulivyofanywa kumeelezwa katika <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/blob/main/docs/porting-to-sdl.md">docs/porting-to-sdl.md</a>.</p>
 
         <p>Soma zaidi kuhusu <a href="innovations-in-nordstjernen-web-browser.html">uvumbuzi katika kivinjari cha wavuti cha Nordstjernen</a>.</p>
-
-        <h2 id="specs">vipimo</h2>
-        <p>Vivinjari vinne, ukoo mmoja wa injini. <b>Nordstjernen</b> ndicho kivinjari kikuu chenye vichupo vingi; <b>Northstar</b> ni toleo sahili la mchakato mmoja lenye leseni ya GPL; <b>Southstar</b> ni kivinjari kile kile kilichoandikwa upya kwa Rust; na <a href="#weststar"><b>Weststar</b></a> ni Northstar juu ya SDL, chenye maktaba zake zenyewe za kuchora na za maandishi badala ya GTK, Cairo na Pango.</p>
-        <p class="scroll-hint">Telezesha jedwali kando ili kuona vivinjari vyote vinne.</p>
-        <div class="table-scroll">
-        <table class="spec compare">
-          <caption class="sr-only">Vipimo vya kiufundi: Nordstjernen 1.0.55 ikilinganishwa na Northstar 1.0.28, Southstar 1.0.12 na Weststar 1.0.1</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
-          <tr><th scope="row">toleo</th>
-              <td><b>1.0.55</b> &mdash; kilitolewa 6 Desemba 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">maelezo ya toleo</a></td>
-              <td><b>1.0.28</b> &mdash; kilitolewa 6 Desemba 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">maelezo ya toleo</a></td>
-              <td><b>1.0.12</b> &mdash; kilitolewa 6 Desemba 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">maelezo ya toleo</a></td>
-              <td><b>1.0.1</b> &mdash; kilitolewa 6 Desemba 2026 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">maelezo ya toleo</a></td></tr>
-          <tr><th scope="row">sifa</th>
-              <td>kivinjari kikuu &middot; madirisha mengi, vichupo vingi</td>
-              <td>toleo sahili &middot; ukurasa mmoja kwa kila dirisha, hakuna vichupo</td>
-              <td>toleo la Rust &middot; madirisha mengi, vichupo vingi</td>
-              <td>toleo la SDL la Northstar &middot; ukurasa mmoja kwa kila dirisha, hakuna vichupo</td></tr>
-          <tr><th scope="row">lugha</th>
-              <td>C &middot; ~315 kLOC &middot; vichanganuzi vya HTML5 na URL kwa Rust salama tangu 1.0.47 &middot; kiolesura cha GTK&nbsp;4 &middot; kiunganishi cha Java/JVM kupitia JNI &middot; kinaweza kukaguliwa kikamilifu</td>
-              <td>C &middot; ~234 kLOC za msimbo asilia &middot; kiolesura cha GTK&nbsp;4 &middot; kinaweza kukaguliwa kikamilifu</td>
-              <td>Rust &middot; ~390 kLOC katika crate 164 &middot; hujengwa kwa Cargo &middot; kiolesura cha GTK&nbsp;4, na kiolesura cha Swing cha Java tupu tangu 1.0.9 &middot; C ipo tu katika maktaba za mfumo kinazounganisha</td>
-              <td>C &middot; ~305 kLOC, pamoja na rasterizer yake ya 2D, mpangilio wa maandishi na maktaba ya msingi &middot; kiolesura cha SDL3 au SDL2 chenye vidhibiti vya <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> &middot; hakuna GTK, Cairo, Pango wala GLib</td></tr>
-          <tr><th scope="row">usanifu</th>
-              <td>mchakato kwa kila tovuti &mdash; kila kichupo katika mchakato wake wa uchoraji ndani ya sandbox, ambao hubadilishwa kinapoenda kwenye tovuti nyingine (tangu 1.0.55) &middot; IPC + vigae vya kumbukumbu ya pamoja</td>
-              <td>mchakato mmoja &mdash; injini ya ukurasa kwenye thread yake ndani ya mchakato wa kivinjari</td>
-              <td>mchakato kwa kila kichupo &mdash; kila kichupo katika mchakato wake wa uchoraji ndani ya sandbox, IPC + framebuffer za kumbukumbu ya pamoja</td>
-              <td>mchakato mmoja &mdash; injini ya ukurasa ya Northstar kwenye thread yake &middot; kurasa hupakiwa kwenye texture za SDL, na visanduku visivyosogea pamoja na uhuishaji wa <code>transform</code>/<code>opacity</code> viko katika tabaka zinazosogezwa na GPU</td></tr>
-          <tr><th scope="row">javascript</th>
-              <td>tawi la ndani la <a href="https://github.com/bellard/quickjs">QuickJS</a> ya Fabrice Bellard lenye heap iliyoimarishwa &mdash; mkalimani wa bytecode, hakuna JIT, heap yake imefungiwa ndani ya safu ya anwani iliyotengwa &middot; Temporal na <code>Intl</code> &middot; injini pekee tangu quickjs-ng ilipoondolewa katika 1.0.50</td>
-              <td><a href="https://github.com/bellard/quickjs">QuickJS</a> ya Fabrice Bellard katika master <code>1febd3c</code>, iliyorekebishwa kwa viraka &mdash; mkalimani wa bytecode, hakuna JIT &middot; injini pekee tangu quickjs-ng iondolewe katika 1.0.28</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (tawi la ndani) &mdash; mkalimani wa Rust, hakuna JIT &middot; majaribio yote 52,133 ya test262 nje ya staging yanafaulu</td>
-              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> katika master <code>6ec2310</code> &mdash; mkalimani wa bytecode, hakuna JIT &middot; QuickJS asilia inaweza kuchaguliwa kwa <code>-Djs_engine=quickjs</code></td></tr>
-          <tr><th scope="row">mifumo</th>
-              <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm na pip &middot; freebsd &middot; netbsd</td>
-              <td>linux &middot; macos &middot; windows &middot; mifumo ya BSD</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm na crates.io</td>
-              <td>linux &middot; windows &middot; windows xp (biti 32) &middot; macos hujengwa na kufaulu CI, dirisha lake bado halijajaribiwa</td></tr>
-          <tr><th scope="row">leseni</th>
-              <td>leseni mbili tangu 1.0.28, kwa chaguo lako: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 au la baadaye</a> &mdash; programu huria &middot; au <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; MIT baada ya miaka 10, imehamasishwa na <a href="https://fsl.software/">Functional Source License</a></td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 au la baadaye</a> &mdash; programu huria</td>
-              <td>leseni mbili zile zile kama Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 au la baadaye</a> au <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, kwa chaguo lako</td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 au la baadaye</a> &mdash; programu huria</td></tr>
-        </table>
-        </div>
-        <p><a href="specs.html">Vipimo kamili &raquo;</a> &mdash; HTML na CSS, maandishi, picha, midia, uchapishaji, mtandao, uimarishaji, faragha na viwango.</p>
-
-        <h2 id="download">pakua</h2>
-        <p>Toleo jipya zaidi: Nordstjernen <b>1.0.55</b>, kilitolewa 6 Desemba 2026. Mifumo yote, Northstar, Southstar na Weststar vinapatikana kwenye <a href="download.html">ukurasa wa kupakua</a>.</p>
-        <table class="spec dl">
-          <tr><th>Windows</th><td><a href="https://apps.microsoft.com/detail/9nw8t7w5z4pl">Microsoft Store</a></td></tr>
-          <tr><th>Android</th><td><a href="https://play.google.com/store/apps/details?id=org.nordstjernen.WebBrowser">Google Play</a></td></tr>
-          <tr><th>macOS</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-macos-arm64.dmg">nordstjernen-1.0.55-macos-arm64.dmg</a></td></tr>
-          <tr><th>Debian 13</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_debian13_amd64.deb">nordstjernen_1.0.55_debian13_amd64.deb</a></td></tr>
-          <tr><th>Ubuntu 26.04</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_ubuntu26.04_amd64.deb">nordstjernen_1.0.55_ubuntu26.04_amd64.deb</a></td></tr>
-          <tr><th>Fedora 45</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-1.fc45.x86_64.rpm">nordstjernen-1.0.55-1.fc45.x86_64.rpm</a></td></tr>
-          <tr><th>Linux (inayobebeka)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-linux-x86_64.zip">nordstjernen-1.0.55-linux-x86_64.zip</a></td></tr>
-          <tr><th>Linux (AppImage)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-x86_64.AppImage">nordstjernen-1.0.55-x86_64.AppImage</a></td></tr>
-          <tr><th>Msimbo chanzo</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/archive/refs/tags/1.0.55.tar.gz">1.0.55.tar.gz</a></td></tr>
-        </table>
-
-        <p><a class="btn-red" href="download.html">Pakua Nordstjernen &raquo;</a></p>
 
         <h2 id="languages">lugha</h2>
         <p class="langs">

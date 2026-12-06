@@ -120,7 +120,7 @@
 
         <h2 id="northstar">Northstar 浏览器</h2>
         <p><a href="northstar-browser/">Northstar</a> 是 Nordstjernen 的极简版姊妹浏览器，采用 <b>GNU GPL 第 3 版或更高版本</b>许可：一个窗口、一个页面、一个进程，由约 234,000 行原创 C 代码构建而成。它省去了标签页、按标签页划分的渲染进程和 WebGPU，但保留了 WebGL 1 和 2、流媒体视频、打印、PDF.js 查看器、WebExtensions、Google 安全浏览以及 40 种语言的界面，并在 Linux 上运行于 Landlock 和 seccomp 沙箱之中。Linux 是它的主要平台；它也可在 macOS、各 BSD 系统和 Windows 上运行，Windows 版已上架 <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>。</p>
-        <p><a href="northstar-browser/">阅读完整的 Northstar 文档 &raquo;</a> &middot; 或查看<a href="#specs">下方的对比表</a>，了解各浏览器之间的区别。</p>
+        <p><a href="northstar-browser/">阅读完整的 Northstar 文档 &raquo;</a> &middot; 或查看<a href="specs.html">对比表</a>，了解各浏览器之间的区别。</p>
 
         <h2 id="southstar">Southstar 浏览器</h2>
         <p><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a> 是 Nordstjernen 的 Rust 移植版，在保持可运行的同时逐个模块完成了移植：自 2026 年 10 月起，它自身的全部代码均为 Rust &mdash; 约 390,000 行，分布在 164 个 crate 中 &mdash; 仅用 Cargo 即可构建。页面中的 JavaScript 运行在 <a href="https://github.com/boa-dev/boa">Boa</a> 上，这是一个不含 JIT、通过全部 test262 测试的 Rust 解释器；HTML 解析、文本布局、TLS 和 WebAssembly 也都由 Rust 实现。Southstar <b>1.0.12</b> 已上架 <a href="https://apps.microsoft.com/detail/9N9J5HRNJ7RQ">Microsoft Store</a> 和 <a href="https://crates.io/crates/southstar">crates.io</a>，并在 <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">GitHub</a> 上提供 Linux 软件包；移植的具体过程请参阅 <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/docs/rust-port.md">docs/rust-port.md</a>。</p>
@@ -129,68 +129,6 @@
         <p><a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar</a> 是这个家族中最新的成员，始于 2026 年 11 月：它是 Northstar 的一个分支，替换掉了 GTK&nbsp;4、Cairo、Pango 和 GLib。它的窗口基于 <a href="https://libsdl.org">SDL3</a>（在较旧的系统上为 SDL2），页面、浏览器界面和文字均由 Weststar 自己的 2D 光栅化器和文字库绘制；页面引擎则沿用 Northstar 的。它可在 Linux 和 Windows 上运行，可为 Windows XP 构建，采用 <b>GNU GPL 第 3 版或更高版本</b>许可。首个版本 Weststar <b>1.0.0</b> 于 2026 年 11 月 28 日发布，<b>1.0.1</b> 则重新带回了 WebGL 1 和 2 以及 <code>&lt;video&gt;</code>，因此可以播放 YouTube；Windows 安装程序和 Linux AppImage 可在 <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">GitHub</a> 上获取。标签页、WebGPU、打印和开发者工具目前暂未包含；移植的具体做法请参阅 <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/blob/main/docs/porting-to-sdl.md">docs/porting-to-sdl.md</a>。</p>
 
         <p>进一步了解 <a href="innovations-in-nordstjernen-web-browser.html">Nordstjernen 网页浏览器中的创新</a>。</p>
-
-        <h2 id="specs">规格</h2>
-        <p>四款浏览器，同一脉相承的引擎。<b>Nordstjernen</b> 是多标签页的旗舰浏览器；<b>Northstar</b> 是采用 GPL 许可的极简单进程版本；<b>Southstar</b> 是用 Rust 重写的同一款浏览器；<a href="#weststar"><b>Weststar</b></a> 则是基于 SDL 的 Northstar，以自有的绘图库和文本库取代了 GTK、Cairo 和 Pango。</p>
-        <p class="scroll-hint">横向滑动表格即可查看全部四款浏览器。</p>
-        <div class="table-scroll">
-        <table class="spec compare">
-          <caption class="sr-only">技术规格：Nordstjernen 1.0.55 与 Northstar 1.0.28、Southstar 1.0.12 和 Weststar 1.0.1 的对比</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
-          <tr><th scope="row">版本</th>
-              <td><b>1.0.55</b> &mdash; 发布于 2026 年 12 月 6 日 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">发行说明</a></td>
-              <td><b>1.0.28</b> &mdash; 发布于 2026 年 12 月 6 日 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">发行说明</a></td>
-              <td><b>1.0.12</b> &mdash; 发布于 2026 年 12 月 6 日 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">发行说明</a></td>
-              <td><b>1.0.1</b> &mdash; 发布于 2026 年 12 月 6 日 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">发行说明</a></td></tr>
-          <tr><th scope="row">定位</th>
-              <td>旗舰浏览器 &middot; 多窗口、多标签页</td>
-              <td>极简版本 &middot; 每个窗口一个页面，无标签页</td>
-              <td>Rust 版本 &middot; 多窗口、多标签页</td>
-              <td>Northstar 的 SDL 版本 &middot; 每个窗口一个页面，无标签页</td></tr>
-          <tr><th scope="row">语言</th>
-              <td>C &middot; 约 315 kLOC &middot; 自 1.0.47 起 HTML5 和 URL 解析器采用安全 Rust &middot; GTK&nbsp;4 界面外壳 &middot; 通过 JNI 提供 Java/JVM 绑定 &middot; 完全可审计</td>
-              <td>C &middot; 约 234 kLOC 原创代码 &middot; GTK&nbsp;4 界面外壳 &middot; 完全可审计</td>
-              <td>Rust &middot; 约 390 kLOC，分布在 164 个 crate 中 &middot; 使用 Cargo 构建 &middot; GTK&nbsp;4 界面外壳，自 1.0.9 起另有纯 Java Swing 界面外壳 &middot; 仅其链接的系统库中含有 C 代码</td>
-              <td>C &middot; 约 305 kLOC，含自有的 2D 光栅化器、文本排版库和核心库 &middot; SDL3 或 SDL2 界面外壳，浏览器界面采用 <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> &middot; 不依赖 GTK、Cairo、Pango 或 GLib</td></tr>
-          <tr><th scope="row">架构</th>
-              <td>每站点一个进程 &mdash; 每个标签页运行在各自的沙箱化渲染进程中，导航到其他站点时会更换该进程（自 1.0.55 起）&middot; IPC + 共享内存图块</td>
-              <td>单进程 &mdash; 页面引擎在浏览器进程内的独立线程上运行</td>
-              <td>每标签页一个进程 &mdash; 每个标签页运行在各自的沙箱化渲染进程中，通过 IPC + 共享内存帧缓冲区通信</td>
-              <td>单进程 &mdash; Northstar 的页面引擎在独立线程上运行 &middot; 页面上传为 SDL 纹理，固定定位的元素以及 <code>transform</code>/<code>opacity</code> 动画放在由 GPU 移动的图层中</td></tr>
-          <tr><th scope="row">javascript</th>
-              <td>树内维护、经过堆加固的 Fabrice Bellard <a href="https://github.com/bellard/quickjs">QuickJS</a> 分支 &mdash; 字节码解释器，无 JIT，其堆位于预留地址范围构成的隔离笼中 &middot; 支持 Temporal 和 <code>Intl</code> &middot; 自 1.0.50 移除 quickjs-ng 后成为唯一引擎</td>
-              <td>Fabrice Bellard 的 <a href="https://github.com/bellard/quickjs">QuickJS</a>，master 提交 <code>1febd3c</code>，含补丁 &mdash; 字节码解释器，无 JIT &middot; 自 1.0.28 移除 quickjs-ng 后成为唯一引擎</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a>（树内分支）&mdash; Rust 解释器，无 JIT &middot; staging 以外的全部 52,133 项 test262 测试均已通过</td>
-              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a>，master 提交 <code>6ec2310</code> &mdash; 字节码解释器，无 JIT &middot; 可通过 <code>-Djs_engine=quickjs</code> 选用原版 QuickJS</td></tr>
-          <tr><th scope="row">平台</th>
-              <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm 和 pip &middot; freebsd &middot; netbsd</td>
-              <td>linux &middot; macos &middot; windows &middot; BSD 系统</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm 和 crates.io</td>
-              <td>linux &middot; windows &middot; windows xp（32 位）&middot; macos 可构建并通过 CI，窗口尚未实际试用</td></tr>
-          <tr><th scope="row">许可证</th>
-              <td>自 1.0.28 起采用双重许可，可任选其一：<a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 或更高版本</a> &mdash; 自由软件 &middot; 或 <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; 10 年后转为 MIT，灵感来自 <a href="https://fsl.software/">Functional Source License</a></td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 或更高版本</a> &mdash; 自由软件</td>
-              <td>与 Nordstjernen 相同的双重许可：<a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 或更高版本</a> 或 <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>，可任选其一</td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 或更高版本</a> &mdash; 自由软件</td></tr>
-        </table>
-        </div>
-        <p><a href="specs.html">完整规格 &raquo;</a> &mdash; HTML 和 CSS、文本、图像、媒体、打印、网络、安全加固、隐私和标准。</p>
-
-        <h2 id="download">下载</h2>
-        <p>最新版本：Nordstjernen <b>1.0.55</b>，发布于 2026 年 12 月 6 日。所有平台的版本以及 Northstar、Southstar 和 Weststar 均可在<a href="download.html">下载页面</a>获取。</p>
-        <table class="spec dl">
-          <tr><th>Windows</th><td><a href="https://apps.microsoft.com/detail/9nw8t7w5z4pl">Microsoft Store</a></td></tr>
-          <tr><th>Android</th><td><a href="https://play.google.com/store/apps/details?id=org.nordstjernen.WebBrowser">Google Play</a></td></tr>
-          <tr><th>macOS</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-macos-arm64.dmg">nordstjernen-1.0.55-macos-arm64.dmg</a></td></tr>
-          <tr><th>Debian 13</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_debian13_amd64.deb">nordstjernen_1.0.55_debian13_amd64.deb</a></td></tr>
-          <tr><th>Ubuntu 26.04</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_ubuntu26.04_amd64.deb">nordstjernen_1.0.55_ubuntu26.04_amd64.deb</a></td></tr>
-          <tr><th>Fedora 45</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-1.fc45.x86_64.rpm">nordstjernen-1.0.55-1.fc45.x86_64.rpm</a></td></tr>
-          <tr><th>Linux（便携版）</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-linux-x86_64.zip">nordstjernen-1.0.55-linux-x86_64.zip</a></td></tr>
-          <tr><th>Linux（AppImage）</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-x86_64.AppImage">nordstjernen-1.0.55-x86_64.AppImage</a></td></tr>
-          <tr><th>源代码</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/archive/refs/tags/1.0.55.tar.gz">1.0.55.tar.gz</a></td></tr>
-        </table>
-
-        <p><a class="btn-red" href="download.html">下载 Nordstjernen &raquo;</a></p>
 
         <h2 id="languages">语言</h2>
         <p class="langs">

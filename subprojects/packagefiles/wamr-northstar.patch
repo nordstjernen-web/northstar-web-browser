@@ -206,7 +206,7 @@
   * @param module the WASM module
 --- a/core/iwasm/interpreter/wasm.h
 +++ b/core/iwasm/interpreter/wasm.h
-@@ -681,6 +681,40 @@
+@@ -681,6 +681,42 @@
      } u;
  } WASMImport;
  
@@ -238,8 +238,10 @@
 +    /* tag index, or WASM_FAST_EH_CATCH_ALL */
 +    uint32 tag_index;
 +    int32 next;
-+    /* frame cell the payload is copied to */
++    /* frame cell the payload is copied to, and the cells reserved there:
++       those of the clause's own tag */
 +    int16 dst_offset;
++    uint16 cell_num;
 +    uint8 *target;
 +} WASMFastEHCatch;
 +#endif
@@ -247,7 +249,7 @@
  struct WASMFunction {
  #if WASM_ENABLE_CUSTOM_NAME_SECTION != 0
      char *field_name;
-@@ -722,6 +756,19 @@
+@@ -722,6 +758,20 @@
  
  #if WASM_ENABLE_EXCE_HANDLING != 0
      uint32 exception_handler_count;
@@ -260,7 +262,8 @@
 +    struct WASMFastEHCatch *eh_catches;
 +    uint32 eh_catch_count;
 +    /* Frame cell (relative to frame lp) where the caught-exception records
-+       for rethrow start, and the cells one record takes. */
++       for rethrow start, and the cells one record takes: the tag index,
++       the payload cell count, then the payload. */
 +    uint32 eh_record_base;
 +    uint32 eh_record_stride;
 +#endif
@@ -269,7 +272,7 @@
  #if WASM_ENABLE_FAST_JIT != 0 || WASM_ENABLE_JIT != 0 \
 --- a/core/iwasm/interpreter/wasm_interp_fast.c
 +++ b/core/iwasm/interpreter/wasm_interp_fast.c
-@@ -1492,6 +1492,121 @@
+@@ -1492,6 +1492,128 @@
  #endif
  }
  
@@ -361,15 +364,22 @@
 +            WASMFunction *func = fi->u.func;
 +            uint32 *record = frame->lp + func->eh_record_base
 +                             + handler->slot * func->eh_record_stride;
++            /* Never more than the destination holds: the record's payload
++               area, and the cells the clause reserved for its own tag. */
++            uint32 record_cells = cell_num, dst_cells = cell_num;
 +
++            if (record_cells > func->eh_record_stride - 2)
++                record_cells = func->eh_record_stride - 2;
++            if (dst_cells > clause->cell_num)
++                dst_cells = clause->cell_num;
 +            record[0] = tag_index;
-+            if (cell_num > 0) {
-+                bh_memcpy_s(record + 1, (func->eh_record_stride - 1) * 4,
-+                            module->e->eh_cells, cell_num * 4);
-+                if (clause->tag_index != WASM_FAST_EH_CATCH_ALL)
-+                    bh_memcpy_s(frame->lp + clause->dst_offset, cell_num * 4,
-+                                module->e->eh_cells, cell_num * 4);
-+            }
++            record[1] = record_cells;
++            if (record_cells > 0)
++                bh_memcpy_s(record + 2, record_cells * 4, module->e->eh_cells,
++                            record_cells * 4);
++            if (dst_cells > 0 && clause->tag_index != WASM_FAST_EH_CATCH_ALL)
++                bh_memcpy_s(frame->lp + clause->dst_offset, dst_cells * 4,
++                            module->e->eh_cells, dst_cells * 4);
 +            module->e->eh_pending = false;
 +            wasm_set_exception(module, NULL);
 +            wasm_exec_env_set_cur_frame(exec_env, (WASMRuntimeFrame *)frame);
@@ -391,7 +401,7 @@
  static void
  wasm_interp_call_func_bytecode(WASMModuleInstance *module,
                                 WASMExecEnv *exec_env,
-@@ -1836,10 +1951,49 @@
+@@ -1836,10 +1958,53 @@
              }
  
  #if WASM_ENABLE_EXCE_HANDLING != 0
@@ -428,10 +438,14 @@
 +                WASMFunction *wasm_func = cur_func->u.func;
 +                uint32 *record = frame_lp + wasm_func->eh_record_base
 +                                 + slot * wasm_func->eh_record_stride;
-+                uint32 cell_num = wasm_func->eh_record_stride - 1;
++                /* the payload size the exception was caught with, not the
++                   record's capacity */
++                uint32 cell_num = record[1];
 +
++                if (cell_num > wasm_func->eh_record_stride - 2)
++                    cell_num = wasm_func->eh_record_stride - 2;
 +                bh_memcpy_s(module->e->eh_cells, sizeof(module->e->eh_cells),
-+                            record + 1, cell_num * 4);
++                            record + 2, cell_num * 4);
 +                fast_eh_raise(module, record[0], cell_num);
 +                goto got_exception;
 +            }
@@ -443,7 +457,7 @@
              HANDLE_OP(WASM_OP_DELEGATE)
              HANDLE_OP(WASM_OP_CATCH_ALL)
              HANDLE_OP(EXT_OP_TRY)
-@@ -7815,6 +7969,22 @@
+@@ -7815,6 +7980,22 @@
  
      got_exception:
          SYNC_ALL_TO_FRAME();
@@ -546,7 +560,7 @@
  
      *p_buf = p;
      return frame_csp_tmp;
-@@ -11438,6 +11473,130 @@
+@@ -11438,6 +11473,131 @@
          }                                                             \
      } while (0)
  
@@ -559,8 +573,8 @@
 +    return module->tags[tag_index - module->import_tag_count]->tag_type;
 +}
 +
-+/* Cells of one caught-exception record: the tag index and the largest
-+   payload of any tag of the module. */
++/* Cells of one caught-exception record: the tag index, the payload cell
++   count and the largest payload of any tag of the module. */
 +static uint32
 +fast_eh_record_stride(const WASMModule *module)
 +{
@@ -572,7 +586,7 @@
 +        if (type && type->param_cell_num > max_cells)
 +            max_cells = type->param_cell_num;
 +    }
-+    return 1 + max_cells;
++    return 2 + max_cells;
 +}
 +
 +/* Innermost try at or below block `from` that is still in its body. */
@@ -646,6 +660,7 @@
 +        clause->tag_index = tag_type ? tag_index : WASM_FAST_EH_CATCH_ALL;
 +        clause->next = -1;
 +        clause->dst_offset = dst_offset;
++        clause->cell_num = tag_type ? tag_type->param_cell_num : 0;
 +        clause->target = loader_ctx->p_code_compiled;
 +        if (handler->catch_last >= 0)
 +            func->eh_catches[handler->catch_last].next = catch_index;
@@ -677,7 +692,7 @@
  #if WASM_ENABLE_REF_TYPES != 0 || WASM_ENABLE_GC != 0
  static bool
  get_table_elem_type(const WASMModule *module, uint32 table_idx,
-@@ -11705,6 +11864,28 @@
+@@ -11705,6 +11865,28 @@
          func->code_compiled = loader_ctx->p_code_compiled;
          func->code_compiled_size = loader_ctx->code_compiled_size;
  
@@ -706,7 +721,7 @@
          if (loader_ctx->i64_const_num > 0) {
              int64 *i64_consts_old = loader_ctx->i64_consts;
  
-@@ -12085,7 +12266,43 @@
+@@ -12085,7 +12267,43 @@
                  }
  #if WASM_ENABLE_EXCE_HANDLING != 0
                  else if (opcode == WASM_OP_TRY) {
@@ -750,7 +765,7 @@
                  }
  #endif
                  else if (opcode == WASM_OP_IF) {
-@@ -12251,6 +12468,29 @@
+@@ -12251,6 +12469,29 @@
                  param_count = func->func_type->param_count;
  #endif
  
@@ -780,7 +795,7 @@
                  /* throw is stack polymorphic */
                  (void)label_type;
                  RESET_STACK();
-@@ -12263,10 +12503,24 @@
+@@ -12263,10 +12504,24 @@
                  SET_CUR_BLOCK_STACK_POLYMORPHIC_STATE(true);
  
                  /* check the target catching block:  LABEL_TYPE_CATCH */
@@ -805,7 +820,7 @@
  
                  if (frame_csp_tmp->label_type != LABEL_TYPE_CATCH
                      && frame_csp_tmp->label_type != LABEL_TYPE_CATCH_ALL) {
-@@ -12279,6 +12533,10 @@
+@@ -12279,6 +12534,10 @@
                  BranchBlock *cur_block = loader_ctx->frame_csp - 1;
                  uint8 label_type = cur_block->label_type;
                  (void)label_type;
@@ -816,7 +831,7 @@
                  /* rethrow is stack polymorphic */
                  RESET_STACK();
                  break;
-@@ -12294,8 +12552,33 @@
+@@ -12294,8 +12553,33 @@
                  uint8 label_type = cur_block->label_type;
  
                  (void)label_type;
@@ -850,7 +865,7 @@
                  break;
              }
              case WASM_OP_CATCH:
-@@ -12342,6 +12625,12 @@
+@@ -12342,6 +12626,12 @@
                      goto fail;
                  }
  
@@ -863,7 +878,7 @@
                  /*
                   * replace frame_csp by LABEL_TYPE_CATCH
                   */
-@@ -12386,6 +12675,12 @@
+@@ -12386,6 +12676,12 @@
                  }
  
                  /* no immediates */
@@ -876,7 +891,7 @@
                  /* replace frame_csp by LABEL_TYPE_CATCH_ALL */
                  cur_block->label_type = LABEL_TYPE_CATCH_ALL;
  
-@@ -12491,6 +12786,10 @@
+@@ -12491,6 +12787,10 @@
                      goto handle_op_else;
                  }
  
@@ -887,7 +902,7 @@
                  POP_CSP();
  
  #if WASM_ENABLE_FAST_INTERP != 0
-@@ -16888,6 +17187,15 @@
+@@ -16888,6 +17188,15 @@
  
      func->max_stack_cell_num = loader_ctx->preserved_local_offset
                                 - loader_ctx->start_dynamic_offset + 1;

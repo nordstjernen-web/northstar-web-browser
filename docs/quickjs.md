@@ -65,6 +65,11 @@ Nine source patches ride on top, named by `diff_files`:
   worker and IndexedDB records go through them; PDF.js posts a `Map` to
   its worker. A `RegExp` travels as source and flags and is compiled
   again by the reader, so no regexp bytecode is taken from the input.
+- `quickjs-weak-lookup-key.patch`: a `WeakMap` or `WeakSet` lookup tests
+  whether the stored key is still alive, not the key being looked up.
+  Upstream master tests the looked-up key, so `weakMap.get(null)` or
+  `weakSet.has(1)` read through a value that is not a pointer; YouTube
+  does this and crashed or hung.
 
 The browser does not link without them, which is why a system QuickJS is
 never taken.

@@ -53,6 +53,15 @@ Significant changes in each release:
   on bound functions, interrupt polling in array functions and `with`
   branches, a use-after-free of a message port, and a simpler `Map`/`Set`
   implementation.
+* JavaScript: YouTube loads again. Looking up a key that is not an object
+  in a `WeakMap` or `WeakSet` (`weakMap.get(null)`) read through the key
+  as if it were a pointer, a bug in the `Map` implementation of QuickJS
+  master, and crashed or hung the page; a patch makes the lookup test the
+  stored key instead. Builds with GCC and LTO also froze there for a
+  second reason: QuickJS reads a value's reference count through two
+  struct types, which GCC's link-time optimizer miscompiled under strict
+  aliasing. The browser and QuickJS are now compiled with
+  `-fno-strict-aliasing`.
 * Dependencies: minimp3 is the upstream head again (the
   `-Wstringop-overflow` guard now starts at GCC 8).
 

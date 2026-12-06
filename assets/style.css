@@ -214,7 +214,7 @@
     border-bottom: 2px solid #e3e7f0;
     padding-bottom: 5px;
   }
-  table.spec.compare td { width: 42%; }
+  table.spec.compare td { width: 23%; }
   table.spec.compare tr:nth-child(even) td { background: #f7f8fb; }
   table.spec.compare td, table.spec.compare th[scope="row"] {
     border-bottom: 1px solid #eef1f7;
@@ -428,7 +428,7 @@
       margin-bottom: 6px;
     }
     table.spec.compare {
-      min-width: 640px;
+      min-width: 880px;
       border-collapse: separate;
       border-spacing: 0;
       font-size: 13px;

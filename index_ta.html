@@ -131,40 +131,47 @@
         <p><a href="innovations-in-nordstjernen-web-browser.html">Nordstjernen வலை உலாவியின் புதுமைகள்</a> பற்றி மேலும் படிக்கவும்.</p>
 
         <h2 id="specs">விவரக்குறிப்புகள்</h2>
-        <p>நான்கு உலாவிகள், ஒரே இயந்திர மரபு. <b>Nordstjernen</b> முதன்மையான பல-தாவல் உலாவி; <b>Northstar</b> GPL உரிமம் பெற்ற குறைந்தபட்ச ஒற்றை-செயல்முறைப் பதிப்பு; <b>Southstar</b> அதே உலாவி, Rust இல் மீண்டும் எழுதப்பட்டது. Northstar இன் SDL கிளையான <a href="#weststar">Weststar</a> Northstar இன் இயந்திரத்தையே இயக்குகிறது, அது அட்டவணையில் இல்லை.</p>
-        <p class="scroll-hint">மூன்று உலாவிகளையும் பார்க்க அட்டவணையைப் பக்கவாட்டில் தள்ளவும்.</p>
+        <p>நான்கு உலாவிகள், ஒரே இயந்திர மரபு. <b>Nordstjernen</b> முதன்மையான பல-தாவல் உலாவி; <b>Northstar</b> GPL உரிமம் பெற்ற குறைந்தபட்ச ஒற்றை-செயல்முறைப் பதிப்பு; <b>Southstar</b> அதே உலாவி, Rust இல் மீண்டும் எழுதப்பட்டது; <a href="#weststar"><b>Weststar</b></a> என்பது SDL இல் இயங்கும் Northstar, GTK, Cairo மற்றும் Pango க்குப் பதிலாக அதன் சொந்த வரைதல் மற்றும் உரை நூலகங்களுடன்.</p>
+        <p class="scroll-hint">நான்கு உலாவிகளையும் பார்க்க அட்டவணையைப் பக்கவாட்டில் தள்ளவும்.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">தொழில்நுட்ப விவரக்குறிப்புகள்: Northstar 1.0.28 மற்றும் Southstar 1.0.12 உடன் Nordstjernen 1.0.55 இன் ஒப்பீடு</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th></tr>
+          <caption class="sr-only">தொழில்நுட்ப விவரக்குறிப்புகள்: Northstar 1.0.28, Southstar 1.0.12 மற்றும் Weststar 1.0.1 உடன் Nordstjernen 1.0.55 இன் ஒப்பீடு</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
           <tr><th scope="row">பதிப்பு</th>
               <td><b>1.0.55</b> &mdash; 6 டிசம்பர் 2026 அன்று வெளியிடப்பட்டது &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">வெளியீட்டுக் குறிப்புகள்</a></td>
               <td><b>1.0.28</b> &mdash; 6 டிசம்பர் 2026 அன்று வெளியிடப்பட்டது &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">வெளியீட்டுக் குறிப்புகள்</a></td>
-              <td><b>1.0.12</b> &mdash; 6 டிசம்பர் 2026 அன்று வெளியிடப்பட்டது &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">வெளியீட்டுக் குறிப்புகள்</a></td></tr>
+              <td><b>1.0.12</b> &mdash; 6 டிசம்பர் 2026 அன்று வெளியிடப்பட்டது &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">வெளியீட்டுக் குறிப்புகள்</a></td>
+              <td><b>1.0.1</b> &mdash; 6 டிசம்பர் 2026 அன்று வெளியிடப்பட்டது &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">வெளியீட்டுக் குறிப்புகள்</a></td></tr>
           <tr><th scope="row">தன்மை</th>
               <td>முதன்மை உலாவி &middot; பல சாளரங்கள், பல தாவல்கள்</td>
               <td>குறைந்தபட்சப் பதிப்பு &middot; ஒரு சாளரத்துக்கு ஒரு பக்கம், தாவல்கள் இல்லை</td>
-              <td>Rust பதிப்பு &middot; பல சாளரங்கள், பல தாவல்கள்</td></tr>
+              <td>Rust பதிப்பு &middot; பல சாளரங்கள், பல தாவல்கள்</td>
+              <td>Northstar இன் SDL பதிப்பு &middot; ஒரு சாளரத்துக்கு ஒரு பக்கம், தாவல்கள் இல்லை</td></tr>
           <tr><th scope="row">மொழி</th>
               <td>C &middot; ~315 kLOC &middot; 1.0.47 முதல் HTML5 மற்றும் URL பாகுபடுத்திகள் பாதுகாப்பான Rust இல் &middot; GTK&nbsp;4 ஷெல் &middot; JNI வழியாக Java/JVM பிணைப்பு &middot; முழுமையாகத் தணிக்கை செய்யக்கூடியது</td>
               <td>C &middot; ~234 kLOC அசல் குறியீடு &middot; GTK&nbsp;4 ஷெல் &middot; முழுமையாகத் தணிக்கை செய்யக்கூடியது</td>
-              <td>Rust &middot; 164 crates இல் ~390 kLOC &middot; Cargo மூலம் உருவாக்கப்படுகிறது &middot; GTK&nbsp;4 ஷெல், 1.0.9 முதல் முழுமையான Java Swing ஷெல் &middot; இணைக்கும் கணினி நூலகங்களில் மட்டுமே C</td></tr>
+              <td>Rust &middot; 164 crates இல் ~390 kLOC &middot; Cargo மூலம் உருவாக்கப்படுகிறது &middot; GTK&nbsp;4 ஷெல், 1.0.9 முதல் முழுமையான Java Swing ஷெல் &middot; இணைக்கும் கணினி நூலகங்களில் மட்டுமே C</td>
+              <td>C &middot; ~305 kLOC, சொந்த 2D ராஸ்டரைசர், உரை அமைப்பு மற்றும் அடிப்படை நூலகத்துடன் &middot; <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> இடைமுகத்துடன் SDL3 அல்லது SDL2 ஷெல் &middot; GTK, Cairo, Pango அல்லது GLib இல்லை</td></tr>
           <tr><th scope="row">கட்டமைப்பு</th>
               <td>தளத்துக்கு ஒரு செயல்முறை &mdash; ஒவ்வொரு தாவலும் அதன் சொந்த சாண்ட்பாக்ஸ் செய்யப்பட்ட ரெண்டரர் செயல்முறையில்; வேறொரு தளத்துக்குச் செல்லும்போது அது செயல்முறையை மாற்றுகிறது (1.0.55 முதல்) &middot; IPC + பகிரப்பட்ட-நினைவக ஓடுகள்</td>
               <td>ஒற்றைச் செயல்முறை &mdash; உலாவிச் செயல்முறைக்குள் பக்க இயந்திரம் அதன் சொந்த இழையில்</td>
-              <td>தாவலுக்கு ஒரு செயல்முறை &mdash; ஒவ்வொரு தாவலும் அதன் சொந்த சாண்ட்பாக்ஸ் செய்யப்பட்ட ரெண்டரர் செயல்முறையில், IPC + பகிரப்பட்ட-நினைவக ஃப்ரேம்பஃபர்கள்</td></tr>
+              <td>தாவலுக்கு ஒரு செயல்முறை &mdash; ஒவ்வொரு தாவலும் அதன் சொந்த சாண்ட்பாக்ஸ் செய்யப்பட்ட ரெண்டரர் செயல்முறையில், IPC + பகிரப்பட்ட-நினைவக ஃப்ரேம்பஃபர்கள்</td>
+              <td>ஒற்றைச் செயல்முறை &mdash; Northstar இன் பக்க இயந்திரம் அதன் சொந்த இழையில் &middot; பக்கங்கள் SDL டெக்ஸ்சர்களில் பதிவேற்றப்படுகின்றன; நிலையான பெட்டிகளும் <code>transform</code>/<code>opacity</code> அனிமேஷன்களும் GPU நகர்த்தும் அடுக்குகளில்</td></tr>
           <tr><th scope="row">JavaScript</th>
               <td>Fabrice Bellard இன் <a href="https://github.com/bellard/quickjs">QuickJS</a> இன் களஞ்சியத்துக்குள் உள்ள, heap-வலுப்படுத்தப்பட்ட கிளை &mdash; பைட்கோடு மொழிபெயர்ப்பி, JIT இல்லை, அதன் heap ஒதுக்கப்பட்ட முகவரி-வரம்புக் கூண்டுக்குள் &middot; Temporal மற்றும் <code>Intl</code> &middot; 1.0.50 இல் quickjs-ng கைவிடப்பட்டதிலிருந்து இதுவே ஒரே இயந்திரம்</td>
               <td>Fabrice Bellard இன் <a href="https://github.com/bellard/quickjs">QuickJS</a>, master <code>1febd3c</code> இல், திருத்தங்களுடன் &mdash; பைட்கோடு மொழிபெயர்ப்பி, JIT இல்லை &middot; 1.0.28 இல் quickjs-ng கைவிடப்பட்டதிலிருந்து இதுவே ஒரே இயந்திரம்</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (களஞ்சியத்துக்குள் உள்ள கிளை) &mdash; Rust மொழிபெயர்ப்பி, JIT இல்லை &middot; staging க்கு வெளியே உள்ள அனைத்து 52,133 test262 சோதனைகளிலும் தேர்ச்சி</td></tr>
+              <td><a href="https://github.com/boa-dev/boa">Boa</a> (களஞ்சியத்துக்குள் உள்ள கிளை) &mdash; Rust மொழிபெயர்ப்பி, JIT இல்லை &middot; staging க்கு வெளியே உள்ள அனைத்து 52,133 test262 சோதனைகளிலும் தேர்ச்சி</td>
+              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a>, master <code>6ec2310</code> இல் &mdash; பைட்கோடு மொழிபெயர்ப்பி, JIT இல்லை &middot; அசல் QuickJS ஐ <code>-Djs_engine=quickjs</code> மூலம் தேர்ந்தெடுக்கலாம்</td></tr>
           <tr><th scope="row">தளங்கள்</th>
               <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm மற்றும் pip &middot; freebsd &middot; netbsd</td>
               <td>linux &middot; macos &middot; windows &middot; BSD கள்</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm மற்றும் crates.io</td></tr>
+              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm மற்றும் crates.io</td>
+              <td>linux &middot; windows &middot; windows xp (32-bit) &middot; macos உருவாக்கப்பட்டு CI இல் தேர்ச்சி பெறுகிறது, அதன் சாளரம் இன்னும் சோதிக்கப்படவில்லை</td></tr>
           <tr><th scope="row">உரிமம்</th>
               <td>1.0.28 முதல் இரட்டை உரிமம், உங்கள் விருப்பப்படி: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 அல்லது பிந்தையது</a> &mdash; கட்டற்ற மென்பொருள் &middot; அல்லது <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; 10 ஆண்டுகளுக்குப் பிறகு MIT, <a href="https://fsl.software/">Functional Source License</a> ஐ அடிப்படையாகக் கொண்டது</td>
               <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 அல்லது பிந்தையது</a> &mdash; கட்டற்ற மென்பொருள்</td>
-              <td>Nordstjernen போன்ற அதே இரட்டை உரிமம்: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 அல்லது பிந்தையது</a> அல்லது <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, உங்கள் விருப்பப்படி</td></tr>
+              <td>Nordstjernen போன்ற அதே இரட்டை உரிமம்: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 அல்லது பிந்தையது</a> அல்லது <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, உங்கள் விருப்பப்படி</td>
+              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 அல்லது பிந்தையது</a> &mdash; கட்டற்ற மென்பொருள்</td></tr>
         </table>
         </div>
         <p><a href="specs.html">முழு விவரக்குறிப்புகள் &raquo;</a> &mdash; HTML மற்றும் CSS, உரை, படங்கள், ஊடகம், அச்சிடுதல், வலையமைப்பு, பலப்படுத்தல், தனியுரிமை மற்றும் தரநிலைகள்.</p>

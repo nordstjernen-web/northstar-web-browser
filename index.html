@@ -92,9 +92,20 @@
 
   <main class="content">
 
-        <h1 id="about" style="color:#003366;">Nordstjernen Web Browser</h1>
-        <p class="lead">Nordstjernen is an independent web browser in C, started in 2026 and focused on supporting the HTML and CSS standards. It runs on Windows, macOS and Linux, with builds for Android, FreeBSD, NetBSD and the JVM.</p>
-
+        <section class="hero" aria-labelledby="about">
+          <h1 id="about">Nordstjernen Web Browser</h1>
+          <p class="hero-pitch">A private, independent web browser with an engine of its own.</p>
+          <p class="hero-points"><span>No telemetry</span> <span>No AI assistant</span> <span>Free and open source</span> <span>Windows, macOS, Linux and Android</span></p>
+          <p class="hero-cta">
+            <a class="btn-red btn-hero" id="dl-main" href="download.html"
+               data-windows="https://apps.microsoft.com/detail/9nw8t7w5z4pl" data-label-windows="Get it from the Microsoft Store"
+               data-mac="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-macos-arm64.dmg" data-label-mac="Download for Mac (Apple silicon)"
+               data-linux="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-x86_64.AppImage" data-label-linux="Download for Linux (AppImage)"
+               data-android="https://play.google.com/store/apps/details?id=org.nordstjernen.WebBrowser" data-label-android="Get it on Google Play"><span class="dl-label">Download Nordstjernen</span></a>
+          </p>
+          <p class="hero-meta">Version <b>1.0.55</b> &middot; 6 December 2026 &middot; <a href="download.html">Other platforms and browsers &raquo;</a></p>
+          <p class="lead">Nordstjernen is an independent web browser in C, started in 2026 and focused on supporting the HTML and CSS standards. It runs on Windows, macOS and Linux, with builds for Android, FreeBSD, NetBSD and the JVM.</p>
+        </section>
 
         <figure class="shot">
           <a href="screenshots/screenshot-1-0-55.png"><img src="screenshots/screenshot-1-0-55.png" width="1240" height="1031" alt="Nordstjernen 1.0.55 playing a YouTube video of the coastal ship MS Nordstjernen beside a glacier on Svalbard"></a>
@@ -204,5 +215,6 @@
 
 </div>
 
+<script src="assets/download.js" defer></script>
 </body>
 </html>

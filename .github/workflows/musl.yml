@@ -44,14 +44,14 @@ jobs:
       # that registry throttles GitHub's shared runners (Docker Hub with 429
       # Too Many Requests, ECR Public with "Data limit exceeded"), so the
       # image is pulled from whichever mirror serves it and run by hand.
-      - name: Pull the Alpine 3.24 image
-        run: bash scripts/ci-pull-image.sh alpine:3.24
+      - name: Pull the Alpine 3.25 image
+        run: bash scripts/ci-pull-image.sh alpine:3.25
 
-      - name: Build and smoke-test in an Alpine 3.24 container (musl libc)
+      - name: Build and smoke-test in an Alpine 3.25 container (musl libc)
         run: |
           docker run --rm --pull=never \
             -v "$PWD:/src" -w /src -e CCACHE_DIR=/src/.ccache \
-            alpine:3.24 sh scripts/ci-musl.sh
+            alpine:3.25 sh scripts/ci-musl.sh
 
       - name: Fix ownership of container-written files
         if: always()

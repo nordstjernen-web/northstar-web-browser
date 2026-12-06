@@ -120,7 +120,7 @@
 
         <h2 id="northstar">Northstar-nettleseren</h2>
         <p><a href="northstar-browser/">Northstar</a> er Nordstjernens minimalistiske søsken, lisensiert under <b>GNU GPL, versjon 3 eller senere</b>: ett vindu, én side og én prosess, i om lag 234&nbsp;000 linjer original C. Den dropper faner, rendringsprosesser per fane og WebGPU, men beholder WebGL 1 og 2, strømmet video, utskrift, en PDF.js-visning, WebExtensions, Google Safe Browsing og et grensesnitt på 40 språk, bak en Landlock- og seccomp-sandkasse på Linux. Linux er hovedplattformen; den kjører også på macOS, BSD-ene og Windows, der den finnes i <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.</p>
-        <p><a href="northstar-browser/">Les hele dokumentasjonen for Northstar &raquo;</a> &middot; eller se <a href="#specs">sammenligningstabellen nedenfor</a> for hvordan nettleserne skiller seg fra hverandre.</p>
+        <p><a href="northstar-browser/">Les hele dokumentasjonen for Northstar &raquo;</a> &middot; eller se <a href="specs.html">sammenligningstabellen</a> for hvordan nettleserne skiller seg fra hverandre.</p>
 
         <h2 id="southstar">Southstar-nettleseren</h2>
         <p><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a> er Nordstjernen portert til Rust, modul for modul, mens den hele tiden fortsatte å virke: siden oktober 2026 er all egen kode Rust &mdash; om lag 390&nbsp;000 linjer i 164 crates &mdash; bygget med Cargo alene. JavaScript på nettsider kjører på <a href="https://github.com/boa-dev/boa">Boa</a>, en Rust-tolk uten JIT som består hele test262, og HTML-parsing, tekstlayout, TLS og WebAssembly er også Rust. Southstar <b>1.0.12</b> finnes i <a href="https://apps.microsoft.com/detail/9N9J5HRNJ7RQ">Microsoft Store</a> og på <a href="https://crates.io/crates/southstar">crates.io</a>, og har Linux-pakker på <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">GitHub</a>; hvordan porteringen ble gjort, står i <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/docs/rust-port.md">docs/rust-port.md</a>.</p>
@@ -129,68 +129,6 @@
         <p><a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar</a> er den nyeste i familien, påbegynt i november 2026: en fork av Northstar der GTK&nbsp;4, Cairo, Pango og GLib er byttet ut. Vinduet er <a href="https://libsdl.org">SDL3</a> (eller SDL2 på eldre systemer), og sider, nettleserens eget grensesnitt og tekst tegnes av Weststars egen 2D-rasterisering og eget tekstbibliotek; sidemotoren er Northstars. Den kjører på Linux og Windows, kan bygges for Windows XP, og er lisensiert under <b>GNU GPL, versjon 3 eller senere</b>. Weststar <b>1.0.0</b>, den første utgivelsen, kom 28. november 2026, og <b>1.0.1</b> brakte tilbake WebGL 1 og 2 og <code>&lt;video&gt;</code>, så YouTube spiller; den har et installasjonsprogram for Windows og en AppImage for Linux på <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">GitHub</a>. Faner, WebGPU, utskrift og utviklerverktøyene er utelatt foreløpig; hvordan porteringen ble gjort, står i <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/blob/main/docs/porting-to-sdl.md">docs/porting-to-sdl.md</a>.</p>
 
         <p>Les mer om <a href="innovations-in-nordstjernen-web-browser.html">nyvinningene i Nordstjernen nettleser</a>.</p>
-
-        <h2 id="specs">spesifikasjoner</h2>
-        <p>Fire nettlesere, én motorlinje. <b>Nordstjernen</b> er flaggskipet med flere faner; <b>Northstar</b> er den minimalistiske GPL-lisensierte utgaven med én prosess; <b>Southstar</b> er den samme nettleseren skrevet på nytt i Rust; og <a href="#weststar"><b>Weststar</b></a> er Northstar på SDL, med egne tegne- og tekstbiblioteker i stedet for GTK, Cairo og Pango.</p>
-        <p class="scroll-hint">Sveip tabellen sidelengs for å se alle fire nettleserne.</p>
-        <div class="table-scroll">
-        <table class="spec compare">
-          <caption class="sr-only">Tekniske spesifikasjoner: Nordstjernen 1.0.55 sammenlignet med Northstar 1.0.28, Southstar 1.0.12 og Weststar 1.0.1</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
-          <tr><th scope="row">versjon</th>
-              <td><b>1.0.55</b> &mdash; utgitt 6. desember 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">utgivelsesnotater</a></td>
-              <td><b>1.0.28</b> &mdash; utgitt 6. desember 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">utgivelsesnotater</a></td>
-              <td><b>1.0.12</b> &mdash; utgitt 6. desember 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">utgivelsesnotater</a></td>
-              <td><b>1.0.1</b> &mdash; utgitt 6. desember 2026 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">utgivelsesnotater</a></td></tr>
-          <tr><th scope="row">karakter</th>
-              <td>flaggskipnettleser &middot; flere vinduer, flere faner</td>
-              <td>minimalistisk utgave &middot; én side per vindu, ingen faner</td>
-              <td>Rust-versjonen &middot; flere vinduer, flere faner</td>
-              <td>SDL-utgaven av Northstar &middot; én side per vindu, ingen faner</td></tr>
-          <tr><th scope="row">språk</th>
-              <td>C &middot; ~315 kLOC &middot; HTML5- og URL-parsere i trygg Rust siden 1.0.47 &middot; GTK&nbsp;4-grensesnitt &middot; Java/JVM-binding via JNI &middot; fullt reviderbar</td>
-              <td>C &middot; ~234 kLOC original kode &middot; GTK&nbsp;4-grensesnitt &middot; fullt reviderbar</td>
-              <td>Rust &middot; ~390 kLOC i 164 crates &middot; bygget med Cargo &middot; GTK&nbsp;4-grensesnitt, og et Swing-grensesnitt i ren Java siden 1.0.9 &middot; C bare i systembibliotekene den lenker mot</td>
-              <td>C &middot; ~305 kLOC, med egen 2D-rasterisering, tekstoppsett og kjernebibliotek &middot; SDL3- eller SDL2-grensesnitt med kontroller i <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> &middot; ingen GTK, Cairo, Pango eller GLib</td></tr>
-          <tr><th scope="row">arkitektur</th>
-              <td>én prosess per nettsted &mdash; hver fane i sin egen isolerte rendringsprosess, som den bytter når den navigerer til et annet nettsted (siden 1.0.55) &middot; IPC + fliser i delt minne</td>
-              <td>én prosess &mdash; sidemotoren i en egen tråd inne i nettleserprosessen</td>
-              <td>én prosess per fane &mdash; hver fane i sin egen isolerte rendringsprosess, IPC + rammebuffere i delt minne</td>
-              <td>én prosess &mdash; Northstars sidemotor i en egen tråd &middot; sidene lastes opp til SDL-teksturer, med faste bokser og <code>transform</code>/<code>opacity</code>-animasjoner i lag som GPU-en flytter</td></tr>
-          <tr><th scope="row">javascript</th>
-              <td>medfølgende, heap-herdet fork av Fabrice Bellards <a href="https://github.com/bellard/quickjs">QuickJS</a> &mdash; bytekodetolk, ingen JIT, heapen i et reservert adresseområde &middot; Temporal og <code>Intl</code> &middot; den eneste motoren siden quickjs-ng ble fjernet i 1.0.50</td>
-              <td>Fabrice Bellards <a href="https://github.com/bellard/quickjs">QuickJS</a> på master <code>1febd3c</code>, med patcher &mdash; bytekodetolk, ingen JIT &middot; den eneste motoren siden quickjs-ng ble fjernet i 1.0.28</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (medfølgende fork) &mdash; Rust-tolk, ingen JIT &middot; består alle 52&nbsp;133 test262-tester utenfor staging</td>
-              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> på master <code>6ec2310</code> &mdash; bytekodetolk, ingen JIT &middot; den opprinnelige QuickJS kan velges med <code>-Djs_engine=quickjs</code></td></tr>
-          <tr><th scope="row">plattformer</th>
-              <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm og pip &middot; freebsd &middot; netbsd</td>
-              <td>linux &middot; macos &middot; windows &middot; BSD-ene</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm og crates.io</td>
-              <td>linux &middot; windows &middot; windows xp (32-bit) &middot; macos bygger og består CI, men vinduet er ikke prøvd ennå</td></tr>
-          <tr><th scope="row">lisens</th>
-              <td>dobbel lisens siden 1.0.28, etter eget valg: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 eller senere</a> &mdash; fri programvare &middot; eller <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; MIT etter 10 år, inspirert av <a href="https://fsl.software/">Functional Source License</a></td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 eller senere</a> &mdash; fri programvare</td>
-              <td>samme doble lisens som Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 eller senere</a> eller <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, etter eget valg</td>
-              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 eller senere</a> &mdash; fri programvare</td></tr>
-        </table>
-        </div>
-        <p><a href="specs.html">Fullstendige spesifikasjoner &raquo;</a> &mdash; HTML og CSS, tekst, bilder, media, utskrift, nettverk, herding, personvern og standarder.</p>
-
-        <h2 id="download">last ned</h2>
-        <p>Siste versjon: Nordstjernen <b>1.0.55</b>, utgitt 6. desember 2026. Alle plattformer, Northstar, Southstar og Weststar finner du på <a href="download.html">nedlastingssiden</a>.</p>
-        <table class="spec dl">
-          <tr><th>Windows</th><td><a href="https://apps.microsoft.com/detail/9nw8t7w5z4pl">Microsoft Store</a></td></tr>
-          <tr><th>Android</th><td><a href="https://play.google.com/store/apps/details?id=org.nordstjernen.WebBrowser">Google Play</a></td></tr>
-          <tr><th>macOS</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-macos-arm64.dmg">nordstjernen-1.0.55-macos-arm64.dmg</a></td></tr>
-          <tr><th>Debian 13</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_debian13_amd64.deb">nordstjernen_1.0.55_debian13_amd64.deb</a></td></tr>
-          <tr><th>Ubuntu 26.04</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_ubuntu26.04_amd64.deb">nordstjernen_1.0.55_ubuntu26.04_amd64.deb</a></td></tr>
-          <tr><th>Fedora 45</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-1.fc45.x86_64.rpm">nordstjernen-1.0.55-1.fc45.x86_64.rpm</a></td></tr>
-          <tr><th>Linux (portabel)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-linux-x86_64.zip">nordstjernen-1.0.55-linux-x86_64.zip</a></td></tr>
-          <tr><th>Linux (AppImage)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-x86_64.AppImage">nordstjernen-1.0.55-x86_64.AppImage</a></td></tr>
-          <tr><th>Kildekode</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/archive/refs/tags/1.0.55.tar.gz">1.0.55.tar.gz</a></td></tr>
-        </table>
-
-        <p><a class="btn-red" href="download.html">Last ned Nordstjernen &raquo;</a></p>
 
         <h2 id="languages">språk</h2>
         <p class="langs">

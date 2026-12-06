@@ -1,496 +1,560 @@
-  *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  :target { scroll-margin-top: 16px; }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-  }
-  html, body {
-    margin: 0; padding: 0;
-    background: #ffffff;
-    color: #000000;
-    font-family: Verdana, Arial, Helvetica, sans-serif;
-    font-size: 15px;
-    line-height: 1.6;
-    -webkit-text-size-adjust: 100%;
-  }
-  img { border: 0; max-width: 100%; height: auto; }
-  a:link    { color: #003366; }
-  a:visited { color: #666699; }
-  a:hover   { color: #006633; }
-  a:focus-visible { outline: 2px solid #006633; outline-offset: 2px; }
+/* nordstjernen.org — one hand-written stylesheet, no framework, no build step.
 
-  .frame {
-    margin: 10px;
-    border: 3px solid #000000;
-    background: #ffffff;
-  }
+   Modern CSS: design tokens in custom properties, a system font stack,
+   fluid type, logical properties (so right-to-left pages mirror without
+   extra rules), a light and a dark scheme that follow the visitor's system,
+   and a sticky translucent navigation bar. The markup of the pages is
+   unchanged from the previous stylesheet. */
 
-  .skip-link { position: absolute; left: -9999px; }
-  .skip-link:focus {
-    position: static; display: block;
-    padding: 8px; background: #070d3a; color: #ffffff;
-    font-family: Arial, Helvetica, sans-serif;
-  }
+/* ===== TOKENS ===== */
+:root {
+  color-scheme: light dark;
 
-  /* ===== HEADER (night sky, also used by the download button) ===== */
-  /* assets/sky-banner.jpg is a rendered photograph-like sky: the Milky Way
-     with its dust lanes, stars in their own colours, and faint diffraction
-     spikes on the brightest few. */
-  .header,
-  .btn-red,
-  .btn-red:link,
-  .btn-red:visited {
-    background-color: #050a2c;
-    background-image:
-      linear-gradient(180deg, rgba(1,3,15,.10) 0%, rgba(1,3,15,0) 45%, rgba(1,3,15,.45) 100%),
-      url("sky-banner.jpg");
-    background-repeat: no-repeat, no-repeat;
-    background-position: center, center;
-    background-size: auto, cover;
-    color: #ffffff;
-    border-bottom: 3px solid #000000;
+  --bg: #e9edf5;
+  --surface: #ffffff;
+  --surface-2: #f5f7fb;
+  --surface-3: #eef2f9;
+  --border: #e0e6f0;
+  --border-strong: #c5cfe0;
+  --text: #172033;
+  --muted: #5a6478;
+  --link: #0b4a8b;
+  --link-visited: #5b4f98;
+  --link-hover: #00703c;
+  --green: #00703c;          /* the site's heading green, a touch brighter */
+  --navy: #003366;
+  --tint-green: #e6f4ec;
+  --night: #050a2c;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --serif: Georgia, "Times New Roman", Times, serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --radius-s: 8px;
+  --radius: 12px;
+  --radius-l: 18px;
+  --shadow-s: 0 1px 2px rgba(16, 24, 40, .06);
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 10px 30px rgba(16, 24, 40, .08);
+  --ring: 0 0 0 3px rgba(0, 112, 60, .35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #070b18;
+    --surface: #0f1628;
+    --surface-2: #141d33;
+    --surface-3: #1a2540;
+    --border: #232f4c;
+    --border-strong: #33426a;
+    --text: #e4e9f4;
+    --muted: #9aa5bd;
+    --link: #8db8ff;
+    --link-visited: #b8a9ff;
+    --link-hover: #6fdca5;
+    --green: #5fd39a;
+    --navy: #b7cdff;
+    --tint-green: rgba(95, 211, 154, .12);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .45);
+    --ring: 0 0 0 3px rgba(95, 211, 154, .45);
   }
+  /* Some pages colour their h1 inline for the light scheme. */
+  .content h1[style] { color: var(--navy) !important; }
+  .shot img { filter: brightness(.94); }
+  .langs .cur, .langs .cur:visited { color: #06150e; }
+}
+
+/* ===== BASE ===== */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+:target { scroll-margin-top: 72px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.65;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+img { border: 0; max-width: 100%; height: auto; }
+a { color: var(--link); text-underline-offset: .18em; text-decoration-thickness: from-font; }
+a:visited { color: var(--link-visited); }
+a:hover { color: var(--link-hover); }
+a:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 4px; }
+
+.frame {
+  max-width: 1180px;
+  margin: 24px auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow);
+  overflow: clip;            /* rounds the header; unlike hidden, keeps the nav sticky */
+}
+
+.skip-link { position: absolute; inset-inline-start: -9999px; }
+.skip-link:focus {
+  position: static; display: block;
+  padding: 10px 14px; background: var(--night); color: #ffffff;
+}
+
+/* ===== HEADER (night sky, also used by the download button) ===== */
+/* assets/sky-banner.jpg is a rendered photograph-like sky: the Milky Way
+   with its dust lanes, stars in their own colours, and faint diffraction
+   spikes on the brightest few. */
+.header,
+.btn-red,
+.btn-red:link,
+.btn-red:visited {
+  background-color: var(--night);
+  background-image:
+    linear-gradient(180deg, rgba(1,3,15,.10) 0%, rgba(1,3,15,0) 45%, rgba(1,3,15,.45) 100%),
+    url("sky-banner.jpg");
+  background-repeat: no-repeat, no-repeat;
+  background-position: center, center;
+  background-size: auto, cover;
+  color: #ffffff;
+}
+.header {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: "logo title" "logo tag";
+  justify-content: center;
+  align-items: center;
+  column-gap: 20px;
+  padding: 30px 16px 28px;
+}
+.header .bestviewed { position: absolute; top: 14px; inset-inline-end: 16px; line-height: 0; }
+.header .bestviewed img { display: block; border-radius: 4px; }
+.header .brand { display: contents; }
+.header .brand > a:first-child { grid-area: logo; line-height: 0; }
+.header .logo {
+  width: 88px; height: 88px; display: block;
+  border-radius: 20px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 6px 18px rgba(0,0,0,.6), 0 0 34px rgba(140,170,255,.32);
+}
+.header .title {
+  grid-area: title; align-self: end;
+  font-family: var(--serif);
+  font-size: clamp(30px, 4.2vw, 44px); font-weight: normal; line-height: 1;
+  letter-spacing: .02em;
+  text-shadow: 0 0 18px rgba(150,180,255,.45), 0 2px 4px rgba(0,0,0,.85);
+}
+.header .title a, .header .title a:visited { color: #ffffff; text-decoration: none; }
+.header .tag {
+  grid-area: tag; align-self: start;
+  font-size: 14px; color: #d3ddf7;
+  margin-block: 10px 0; margin-inline: 2px 0;
+  text-shadow: 0 1px 3px rgba(0,0,0,.95);
+}
+/* Small capitals only where the script has capitals to spare. */
+:is(:lang(en), :lang(de), :lang(es), :lang(fr), :lang(id), :lang(nb), :lang(pt), :lang(sw), :lang(tr), :lang(vi)) .header .tag {
+  font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
+}
+
+/* ===== NAV ===== */
+.nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  line-height: 1;
+}
+.nav a,
+.nav a:visited,
+.nav-more-btn {
+  color: var(--navy);
+  text-decoration: none;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  white-space: nowrap;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.nav a:hover,
+.nav-more-btn:hover {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 45%, var(--border));
+  background: var(--tint-green);
+}
+
+/* Secondary links: one set of markup for all screen sizes. On desktop
+   .nav-sec shows inline and the "More" toggle is hidden; on mobile the
+   hidden checkbox + label collapse .nav-sec — no JavaScript needed. */
+.nav-more-toggle { display: none; }
+.nav-more-btn { display: none; cursor: pointer; gap: 6px; }
+.nav-more-toggle:focus-visible + .nav-more-btn { box-shadow: var(--ring); }
+.nav-more-toggle:checked + .nav-more-btn { color: var(--green); border-color: var(--green); }
+.nav-sec { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+
+/* ===== CONTENT ===== */
+.content { max-width: 1000px; margin: 0 auto; padding: 36px 32px 48px; }
+.content h1 {
+  font-size: clamp(26px, 3.2vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -.015em;
+  color: var(--green);
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+.content h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+  color: var(--green);
+  margin: 40px 0 12px;
+  font-weight: 700;
+  display: flex; align-items: center; gap: 12px;
+}
+.content h2::after {
+  content: ""; flex: 1; height: 1px;
+  background: linear-gradient(to right, var(--border), transparent);
+}
+[dir="rtl"] .content h2::after { background: linear-gradient(to left, var(--border), transparent); }
+.content h3 {
+  font-size: 17px;
+  color: var(--navy);
+  margin: 22px 0 6px;
+  font-weight: 650;
+}
+.content p { margin: 0 0 12px; }
+.content ul, .content ol { padding-inline-start: 1.3em; }
+.content li { margin-bottom: 4px; }
+.content .lead {
+  font-size: 19px;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 62ch;
+}
+
+/* Release lines: one quiet card per browser */
+.content .release-line {
+  margin: 0 0 8px;
+  padding: 11px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--green);
+  border-radius: var(--radius-s);
+  font-size: 15px;
+}
+.content .release-line b { color: var(--navy); }
+
+/* Feature highlights: a grid of cards */
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+  margin: 24px 0 18px;
+}
+.feature {
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--green);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-s);
+  font-size: 15px;
+  line-height: 1.6;
+  transition: transform .15s, box-shadow .15s;
+}
+.feature:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.feature b:first-child { display: block; color: var(--navy); font-size: 16px; margin-bottom: 4px; }
+.feature b { color: var(--navy); }
+
+/* Screenshots */
+.shot { margin: 22px 0 30px; }
+.shot > a { display: block; border-radius: var(--radius); }
+.shot img {
+  display: block; width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.shot .cap {
+  font-size: 14px; color: var(--muted);
+  text-align: center; margin-top: 10px;
+}
+
+/* News */
+ul.news { list-style: none; margin: 0; padding: 0; }
+ul.news li {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+ul.news li:last-child { border-bottom: 0; }
+.news .date {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--green);
+  background: var(--tint-green);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin-inline-end: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== TABLES ===== */
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-s);
+  margin-bottom: 14px;
+}
+.scroll-hint { display: none; }
+
+table.spec { border-collapse: collapse; font-size: 15px; width: 100%; }
+table.spec th, table.spec td { text-align: start; padding: 6px 18px 6px 0; vertical-align: top; }
+table.spec th { color: var(--muted); font-weight: 500; white-space: nowrap; }
+table.spec td { overflow-wrap: anywhere; word-break: break-word; }
+.table-scroll > table.spec th:first-child,
+.table-scroll > table.spec td:first-child { padding-inline-start: 16px; }
+table.spec.dl { border: 1px solid var(--border); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+table.spec.dl th, table.spec.dl td { padding: 8px 14px; border-bottom: 1px solid var(--border); }
+table.spec.dl tr:last-child th, table.spec.dl tr:last-child td { border-bottom: 0; }
+table.spec.dl th { background: var(--surface-2); }
+
+/* The comparison table */
+table.spec.compare { font-size: 14.5px; }
+table.spec.compare th[scope="col"] {
+  color: var(--navy); font-weight: 700;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-strong);
+  padding-top: 12px; padding-bottom: 10px;
+}
+table.spec.compare th:first-child { background: var(--surface-2); }
+table.spec.compare td { width: 23%; }
+table.spec.compare tr:nth-child(odd) td { background: var(--surface-2); }
+table.spec.compare td, table.spec.compare th[scope="row"] {
+  border-bottom: 1px solid var(--border);
+  padding-top: 9px; padding-bottom: 9px;
+}
+table.spec.compare tr:last-child td, table.spec.compare tr:last-child th { border-bottom: 0; }
+table.spec.compare th[scope="row"] { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; padding-inline-start: 16px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0);
+  white-space: nowrap; border: 0;
+}
+
+code {
+  font-family: var(--mono);
+  font-size: .88em;
+  background: var(--surface-3);
+  border-radius: 5px;
+  padding: .1em .35em;
+}
+pre {
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.5;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  overflow-x: auto;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
+/* Language list: the middots between links are text nodes, so the list
+   is set at font-size 0 and each link becomes a chip. */
+.langs {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  font-size: 0; line-height: 1;
+}
+.langs a, .langs a:visited {
+  font-size: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--navy);
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.langs a:hover { border-color: var(--green); color: var(--green); background: var(--tint-green); }
+.langs .cur, .langs .cur:visited { color: #ffffff; background: var(--green); border-color: var(--green); font-weight: 600; }
+
+/* ===== DOWNLOAD BUTTON ===== */
+/* Background layers (starry sky) come from the shared .header rule above. */
+.btn-red,
+.btn-red:link,
+.btn-red:visited {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,.18);
+  padding: 13px 28px;
+  text-decoration: none;
+  text-shadow: 0 1px 2px rgba(0,0,0,.6);
+  border-radius: 999px;
+  box-shadow: 0 6px 20px rgba(5,10,44,.35), 0 0 0 1px rgba(0,0,0,.4);
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-red:hover {
+  color: #ffffff;
+  text-decoration: none;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 28px rgba(5,10,44,.45), 0 0 24px rgba(140,170,255,.35), 0 0 0 1px rgba(0,0,0,.4);
+}
+.btn-red:active { transform: translateY(0); }
+.btn-red:focus-visible { outline: none; box-shadow: var(--ring), 0 6px 20px rgba(5,10,44,.35); }
+
+/* Download tables: platform, architecture, file, size */
+p.build { margin: 4px 0 10px; color: var(--muted); }
+p.build-note { font-size: 14px; color: var(--muted); margin: 8px 0 22px; }
+table.downloads {
+  width: 100%; font-size: 15px; margin: 0 0 6px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  border-collapse: separate; border-spacing: 0; overflow: hidden;
+  box-shadow: var(--shadow-s);
+}
+table.downloads th, table.downloads td { text-align: start; padding: 9px 14px; vertical-align: top; border-bottom: 1px solid var(--border); }
+table.downloads th { color: var(--navy); font-weight: 700; background: var(--surface-2); white-space: nowrap; }
+table.downloads tbody tr:last-child td { border-bottom: 0; }
+table.downloads td:nth-child(3) { overflow-wrap: anywhere; }
+table.downloads td:nth-child(4) { white-space: nowrap; color: var(--muted); }
+table.downloads tbody tr:hover td { background: var(--surface-2); }
+
+/* ===== FOOTER ===== */
+.footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 18px 20px 20px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.footer .badges { margin-bottom: 10px; line-height: 0; }
+.footer .badges img { display: inline-block; border: 0; border-radius: 4px; }
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 1240px) {
+  .frame { margin: 16px; }
+}
+@media (max-width: 767px) {
+  html, body { font-size: 15.5px; line-height: 1.6; }
+  .frame { margin: 0; border: 0; border-radius: 0; box-shadow: none; min-height: 100vh; }
   .header {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto auto;
-    grid-template-areas: "logo title" "logo tag";
-    justify-content: center;
-    align-items: center;
-    column-gap: 18px;
-    padding: 22px 12px 20px;
+    justify-content: start;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 14px;
+    padding: 18px 16px;
   }
-  .header .bestviewed { position: absolute; top: 10px; right: 12px; line-height: 0; }
-  .header .bestviewed img { display: block; }
-  .header .brand { display: contents; }
-  .header .brand > a:first-child { grid-area: logo; line-height: 0; }
-  .header .logo {
-    width: 84px; height: 84px; display: block;
-    border-radius: 19px;
-    box-shadow: 0 0 0 1px rgba(255,255,255,.10), 0 4px 14px rgba(0,0,0,.6), 0 0 30px rgba(140,170,255,.30);
+  .header .bestviewed { display: none; }
+  .header .title { font-size: 30px; }
+  .header .tag { margin-block-start: 6px; line-height: 1.35; }
+  .header .logo { width: 60px; height: 60px; border-radius: 14px; }
+  .nav { gap: 6px; padding: 8px 10px; font-size: 14px; }
+  .nav a, .nav-more-btn { min-height: 36px; padding: 0 13px; }
+  .nav-more-btn { display: inline-flex; }
+  /* Visually hidden but still focusable, so the toggle keeps a keyboard
+     stop next to the "More" label it drives. */
+  .nav-more-toggle { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .nav-sec { display: none; width: 100%; gap: 6px; }
+  .nav-more-toggle:checked ~ .nav-sec { display: flex; }
+  .content { padding: 22px 16px 32px; overflow-wrap: anywhere; }
+  .content h2 { font-size: 20px; margin-top: 32px; }
+  .content .lead { font-size: 17px; }
+  .features { grid-template-columns: 1fr; }
+  .shot { margin: 16px 0 24px; }
+  .shot .cap { line-height: 1.4; }
+  .news .date { margin-bottom: 4px; }
+  /* Download tables: one labelled card per file on phones */
+  table.downloads { border: 0; box-shadow: none; border-radius: 0; overflow: visible; }
+  table.downloads thead { display: none; }
+  table.downloads, table.downloads tbody, table.downloads tr, table.downloads td { display: block; width: 100%; }
+  table.downloads tr {
+    padding: 10px 14px; margin-bottom: 8px;
+    border: 1px solid var(--border); border-radius: var(--radius-s);
+    background: var(--surface);
   }
-  .header .title {
-    grid-area: title; align-self: end;
-    font-family: Georgia, "Times New Roman", Times, serif;
-    font-size: 42px; font-weight: normal; line-height: 1;
-    letter-spacing: .03em;
-    text-shadow: 0 0 18px rgba(150,180,255,.45), 0 2px 4px rgba(0,0,0,.85);
+  table.downloads tbody tr:hover td { background: none; }
+  table.downloads td { border: 0; padding: 0; }
+  table.downloads td:first-child { font-weight: 700; color: var(--green); }
+  table.downloads td:nth-child(2)::before,
+  table.downloads td:nth-child(4)::before { content: attr(data-label) ": "; color: var(--muted); }
+  table.downloads td:nth-child(2), table.downloads td:nth-child(4) { font-size: 13px; color: var(--muted); }
+  table.downloads td.no-size { display: none; }
+  table.spec:not(.compare),
+  table.spec:not(.compare) tbody,
+  table.spec:not(.compare) tr,
+  table.spec:not(.compare) th,
+  table.spec:not(.compare) td { display: block; width: 100%; }
+  table.spec:not(.compare) tr { padding: 10px 0; border-top: 1px solid var(--border); }
+  table.spec:not(.compare) tr:first-of-type { border-top: 0; }
+  table.spec:not(.compare) th, table.spec:not(.compare) td { padding: 0; }
+  table.spec.dl { border: 0; }
+  table.spec.dl th, table.spec.dl td { padding: 0; border: 0; background: none; }
+  table.spec:not(.compare) th {
+    font-size: 12px; line-height: 1.35;
+    color: var(--green); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .05em;
+    white-space: normal;
   }
-  .header .title a { color: #ffffff; text-decoration: none; }
-  .header .tag {
-    grid-area: tag; align-self: start;
-    font-size: 14px; color: #d3ddf7;
-    margin: 9px 0 0 2px;
-    text-shadow: 0 1px 3px rgba(0,0,0,.95);
+  table.spec:not(.compare) td { margin-top: 2px; line-height: 1.45; }
+  /* Comparison table: stays a real table on phones — it scrolls
+     sideways inside .table-scroll while the row-label column stays
+     pinned, so the row being compared is always visible. */
+  .scroll-hint { display: block; font-size: 12px; font-style: italic; color: var(--muted); margin-bottom: 6px; }
+  table.spec.compare { min-width: 880px; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+  table.spec.compare td { width: auto; min-width: 240px; padding-inline: 10px 14px; }
+  table.spec.compare th[scope="col"] { padding-inline-start: 10px; }
+  table.spec.compare th:first-child {
+    position: sticky; inset-inline-start: 0; z-index: 2;
+    background: var(--surface);
+    border-inline-end: 1px solid var(--border);
+    box-shadow: 6px 0 6px -6px rgba(0,0,0,.25);
+    white-space: normal;
+    min-width: 88px; max-width: 96px;
+    font-size: 11px; line-height: 1.35;
+    padding-inline: 10px 8px;
   }
-  /* Small capitals only where the script has capitals to spare. */
-  :is(:lang(en), :lang(de), :lang(es), :lang(fr), :lang(id), :lang(nb), :lang(pt), :lang(sw), :lang(tr), :lang(vi)) .header .tag {
-    font-size: 12px; letter-spacing: .16em; text-transform: uppercase;
-  }
-
-  /* ===== NAV ===== */
-  .nav {
-    border-bottom: 3px solid #000000;
-    background: #f4f4f4;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 12px;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 16px;
-    line-height: 1;
-  }
-  .nav a,
-  .nav-more-btn {
-    color: #003366;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    min-height: 38px;
-    padding: 0 16px;
-    border: 1px solid #bfc7d6;
-    border-radius: 4px;
-    background: #ffffff;
-    white-space: nowrap;
-  }
-  .nav a:hover,
-  .nav-more-btn:hover { color: #006633; border-color: #006633; }
-
-  /* Secondary links: one set of markup for all screen sizes. On desktop
-     .nav-sec shows inline and the "More" toggle is hidden; on mobile the
-     hidden checkbox + label collapse .nav-sec — no JavaScript needed. */
-  /* Hidden outright on desktop, where the "More" label it drives is hidden
-     too — otherwise it stays in the tab order as an invisible, inert stop. */
-  .nav-more-toggle { display: none; }
-  .nav-more-btn { display: none; cursor: pointer; gap: 6px; }
-  .nav-more-toggle:focus-visible + .nav-more-btn { outline: 2px solid #006633; outline-offset: 2px; }
-  .nav-more-toggle:checked + .nav-more-btn { color: #006633; border-color: #006633; }
-  .nav-sec {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-  }
-
-  /* ===== CONTENT ===== */
-  .content { max-width: 1000px; margin: 0 auto; padding: 26px 26px 40px; }
-  .content h1 {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 24px;
-    color: #006633;
-    margin: 0 0 10px 0;
-    font-weight: bold;
-  }
-  .content h2 {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 17px;
-    color: #006633;
-    margin: 26px 0 8px 0;
-    font-weight: bold;
-  }
-  .content h3 {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 15px;
-    color: #003366;
-    margin: 18px 0 6px 0;
-    font-weight: bold;
-  }
-  .content p { margin: 0 0 10px 0; }
-  .content .lead {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 18px;
-    line-height: 1.45;
-    color: #202a3b;
-  }
-  .content .release-line {
-    font-family: Arial, Helvetica, sans-serif;
-    color: #333333;
-  }
-
-  /* Feature highlights on the home page */
-  .features { margin: 4px 0 14px; }
-  .feature {
-    margin: 0 0 8px 0;
-    padding: 9px 14px;
-    background: #f7f8fb;
-    border: 1px solid #e3e7f0;
-    border-left: 3px solid #006633;
-    border-radius: 0 4px 4px 0;
-  }
-  .feature:last-child { margin-bottom: 0; }
-  .feature b { color: #003366; }
-
-  .shot { margin: 10px 0 26px 0; }
-  .shot > a { display: block; }
-  .shot img { display: block; width: 100%; border: 1px solid #000000; }
-  .shot .cap {
-    font-size: 13px; color: #666666;
-    text-align: center; margin-top: 6px;
-    font-style: italic;
-  }
-
-  ul.news { list-style: none; margin: 0; padding: 0; }
-  ul.news li { margin: 0 0 10px 0; }
-  .news .date {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 13px;
-    color: #006633;
-    font-weight: bold;
-    letter-spacing: 1px;
-  }
-
-  .table-scroll { overflow-x: auto; }
-  .scroll-hint { display: none; }
-
-  table.spec { border-collapse: collapse; font-size: 15px; width: 100%; }
-  table.spec th, table.spec td { text-align: left; padding: 3px 18px 3px 0; vertical-align: top; }
-  table.spec th { color: #666666; font-weight: normal; white-space: nowrap; }
-  table.spec td { overflow-wrap: anywhere; word-break: break-word; }
-
-  /* Two-browser comparison table (Nordstjernen vs Northstar) */
-  table.spec.compare th[scope="col"] {
-    color: #003366; font-weight: bold;
-    border-bottom: 2px solid #e3e7f0;
-    padding-bottom: 5px;
-  }
-  table.spec.compare td { width: 23%; }
-  table.spec.compare tr:nth-child(even) td { background: #f7f8fb; }
-  table.spec.compare td, table.spec.compare th[scope="row"] {
-    border-bottom: 1px solid #eef1f7;
-    padding-top: 5px; padding-bottom: 5px;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px; height: 1px;
-    padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0, 0, 0, 0);
-    white-space: nowrap; border: 0;
-  }
-
-  code { font-family: "Courier New", monospace; background: #f4f4f4; padding: 0 2px; }
-  pre {
-    font-family: "Courier New", monospace;
-    font-size: 13px;
-    line-height: 1.45;
-    background: #f4f4f4;
-    border: 1px solid #bfc7d6;
-    border-radius: 4px;
-    padding: 10px 12px;
-    margin: 0 0 14px 0;
-    overflow-x: auto;
-  }
-  pre code { background: none; padding: 0; }
-
-  .langs { font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 2; }
-  .langs a { white-space: nowrap; }
-  .langs .cur { color: #000000; font-weight: bold; }
-
-  /* ===== DOWNLOAD BUTTON ===== */
-  /* Background layers (starry sky) come from the shared .header rule above. */
-  .btn-red,
-  .btn-red:link,
-  .btn-red:visited {
-    display: inline-block;
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 17px;
-    font-weight: bold;
-    color: #ffffff;
-    border: 2px solid #000000;
-    padding: 11px 26px;
-    text-decoration: none;
-    text-shadow: 0 1px 2px rgba(0,0,0,.6);
-    border-radius: 4px;
-    box-shadow: 0 2px 4px rgba(0,0,0,.3);
-  }
-  .btn-red:hover {
-    box-shadow: 0 2px 4px rgba(0,0,0,.3), inset 0 0 0 999px rgba(255,255,255,.14);
-    color: #ffffff;
-    text-decoration: none;
-  }
-  .btn-red:active { transform: translateY(1px); }
-  .btn-red:focus-visible { outline: 2px solid #000000; outline-offset: 2px; }
-
-  /* Download tables: platform, architecture, file, size */
-  p.build { margin: 4px 0 8px 0; color: #444444; }
-  p.build-note { font-size: 13px; color: #666666; margin: 6px 0 18px 0; }
-  table.downloads { border-collapse: collapse; width: 100%; font-size: 15px; margin: 0 0 6px 0; }
-  table.downloads th, table.downloads td { text-align: left; padding: 6px 16px 6px 0; vertical-align: top; border-bottom: 1px solid #eef1f7; }
-  table.downloads th { color: #003366; font-weight: bold; border-bottom: 2px solid #e3e7f0; white-space: nowrap; }
-  table.downloads td:nth-child(3) { overflow-wrap: anywhere; }
-  table.downloads td:nth-child(4) { white-space: nowrap; color: #666666; }
-  table.downloads tbody tr:nth-child(even) td { background: #f7f8fb; }
-
-  /* ===== FOOTER ===== */
-  .footer {
-    border-top: 3px solid #000000;
-    background: #f4f4f4;
-    padding: 10px 16px;
-    font-size: 13px;
-    color: #666666;
-    text-align: center;
-  }
-  .footer .badges { margin-bottom: 8px; line-height: 0; }
-  .footer .badges img { display: inline-block; border: 0; }
-
-  /* ===== RESPONSIVE ===== */
-  @media (max-width: 767px) {
-    html, body { font-size: 15px; line-height: 1.55; }
-    .frame {
-      margin: 0;
-      border-width: 0;
-      min-height: 100vh;
-    }
-    .header {
-      justify-content: start;
-      grid-template-columns: auto minmax(0, 1fr);
-      column-gap: 12px;
-      padding: 14px 14px 14px;
-      border-bottom-width: 2px;
-    }
-    .header .bestviewed { display: none; }
-    .header .title { font-size: 30px; }
-    .header .tag { margin: 6px 0 0 1px; line-height: 1.35; }
-    .header .logo { width: 60px; height: 60px; border-radius: 14px; }
-    .nav {
-      gap: 6px;
-      padding: 8px 10px;
-      border-bottom-width: 2px;
-      font-size: 14px;
-    }
-    .nav a,
-    .nav-more-btn {
-      min-height: 36px;
-      padding: 0 12px;
-    }
-    .nav-more-btn { display: inline-flex; }
-    /* Visually hidden but still focusable, so the toggle keeps a keyboard
-       stop next to the "More" label it drives. */
-    .nav-more-toggle {
-      display: block;
-      position: absolute;
-      width: 1px; height: 1px;
-      opacity: 0;
-    }
-    .nav-sec { display: none; width: 100%; gap: 6px; }
-    .nav-more-toggle:checked ~ .nav-sec { display: flex; }
-    .content {
-      padding: 18px 15px 28px;
-      overflow-wrap: anywhere;
-    }
-    .content h1 {
-      font-size: 24px;
-      line-height: 1.15;
-      margin-bottom: 8px;
-    }
-    .content h2 { font-size: 16px; }
-    .content .lead {
-      font-size: 16px;
-      line-height: 1.5;
-    }
-    .shot {
-      margin: 14px -7px 22px;
-    }
-    .shot img {
-      border-left: 0;
-      border-right: 0;
-    }
-    .shot .cap {
-      padding: 0 7px;
-      line-height: 1.35;
-    }
-    ul.news li {
-      padding: 10px 0;
-      border-top: 1px solid #dddddd;
-      margin: 0;
-    }
-    ul.news li:first-child { border-top: 0; padding-top: 0; }
-    .news .date {
-      display: inline-block;
-      margin-bottom: 2px;
-      letter-spacing: 0;
-    }
-    /* Download tables: one labelled block per file on phones */
-    table.downloads thead { display: none; }
-    table.downloads, table.downloads tbody, table.downloads tr, table.downloads td { display: block; width: 100%; }
-    table.downloads tr { padding: 8px 0; border-top: 1px solid #dddddd; }
-    table.downloads tbody tr:first-child { border-top: 0; }
-    table.downloads tbody tr:nth-child(even) td { background: none; }
-    table.downloads td { border: 0; padding: 0; }
-    table.downloads td:first-child { font-weight: bold; color: #006633; }
-    table.downloads td:nth-child(2)::before,
-    table.downloads td:nth-child(4)::before { content: attr(data-label) ": "; color: #666666; }
-    table.downloads td:nth-child(2), table.downloads td:nth-child(4) { font-size: 13px; color: #666666; }
-    table.downloads td.no-size { display: none; }
-    table.spec:not(.compare),
-    table.spec:not(.compare) tbody,
-    table.spec:not(.compare) tr,
-    table.spec:not(.compare) th,
-    table.spec:not(.compare) td {
-      display: block;
-      width: 100%;
-    }
-    table.spec:not(.compare) tr {
-      padding: 8px 0;
-      border-top: 1px solid #dddddd;
-    }
-    table.spec:not(.compare) tr:first-of-type { border-top: 0; }
-    table.spec:not(.compare) th,
-    table.spec:not(.compare) td {
-      padding: 0;
-    }
-    table.spec:not(.compare) th {
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 12px;
-      line-height: 1.35;
-      color: #006633;
-      font-weight: bold;
-      text-transform: uppercase;
-      white-space: normal;
-    }
-    table.spec:not(.compare) td {
-      margin-top: 2px;
-      line-height: 1.45;
-    }
-    /* Comparison table: stays a real table on phones — it scrolls
-       sideways inside .table-scroll while the row-label column stays
-       pinned, so the row being compared is always visible. */
-    .table-scroll {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    .scroll-hint {
-      display: block;
-      font-size: 12px;
-      font-style: italic;
-      color: #666666;
-      margin-bottom: 6px;
-    }
-    table.spec.compare {
-      min-width: 880px;
-      border-collapse: separate;
-      border-spacing: 0;
-      font-size: 13px;
-    }
-    table.spec.compare td {
-      width: auto;
-      min-width: 240px;
-      padding-left: 10px;
-      padding-right: 14px;
-    }
-    table.spec.compare th[scope="col"] { padding-left: 10px; }
-    table.spec.compare th:first-child {
-      position: sticky;
-      left: 0;
-      z-index: 1;
-      background: #ffffff;
-      border-right: 1px solid #e3e7f0;
-      box-shadow: 6px 0 6px -6px rgba(0,0,0,.25);
-      white-space: normal;
-      min-width: 88px;
-      max-width: 96px;
-      font-size: 12px;
-      line-height: 1.35;
-      padding-right: 8px;
-    }
-    /* The pinned column needs its own copy of the zebra stripe: it is opaque
-       so the row can scroll under it, so it cannot inherit the row's tint. */
-    table.spec.compare tr:nth-child(even) th:first-child { background: #f7f8fb; }
-    .footer {
-      border-top-width: 2px;
-      line-height: 1.45;
-    }
-  }
-
-  @media (max-width: 379px) {
-    .header .title { font-size: 25px; }
-    .header .logo { width: 48px; height: 48px; border-radius: 11px; }
-    .nav a,
-    .nav-more-btn { padding: 0 9px; }
-  }
+  /* The pinned column needs its own copy of the zebra stripe: it is opaque
+     so the row can scroll under it, so it cannot inherit the row's tint. */
+  table.spec.compare tr:nth-child(odd) th:first-child { background: var(--surface-2); }
+  .footer { line-height: 1.5; }
+}
+@media (max-width: 379px) {
+  .header .title { font-size: 25px; }
+  .header .logo { width: 48px; height: 48px; border-radius: 11px; }
+  .nav a, .nav-more-btn { padding: 0 10px; }
+}
 
 /* ===== RIGHT-TO-LEFT (Arabic, Urdu) =====
-   Mirror the rules above that assume left-to-right text. */
-[dir="rtl"] .feature {
-  border-left: 1px solid #e3e7f0;
-  border-right: 3px solid #006633;
-  border-radius: 4px 0 0 4px;
-}
-[dir="rtl"] table.spec th, [dir="rtl"] table.spec td,
-[dir="rtl"] table.downloads th, [dir="rtl"] table.downloads td {
-  text-align: right;
-  padding-left: 18px;
-  padding-right: 0;
-}
+   Logical properties above mirror most of the layout by themselves; these
+   are the few rules that still assume a side. */
+[dir="rtl"] table.spec th, [dir="rtl"] table.spec td { padding-left: 18px; padding-right: 0; }
+[dir="rtl"] .table-scroll > table.spec th:first-child,
+[dir="rtl"] .table-scroll > table.spec td:first-child { padding-right: 16px; }
 [dir="rtl"] code, [dir="rtl"] .langs a { unicode-bidi: isolate; }
-[dir="rtl"] .header .bestviewed { right: auto; left: 12px; }
 @media (max-width: 767px) {
-  [dir="rtl"] table.spec.compare td { padding-left: 14px; padding-right: 10px; }
-  [dir="rtl"] table.spec.compare th[scope="col"] { padding-left: 0; padding-right: 10px; }
-  [dir="rtl"] table.spec.compare th:first-child {
-    left: auto; right: 0;
-    border-right: 0; border-left: 1px solid #e3e7f0;
-    box-shadow: -6px 0 6px -6px rgba(0,0,0,.25);
-  }
+  [dir="rtl"] table.spec.compare th:first-child { box-shadow: -6px 0 6px -6px rgba(0,0,0,.25); }
 }

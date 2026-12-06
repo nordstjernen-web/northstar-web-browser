@@ -1280,13 +1280,10 @@ on_image_fetch_done(GObject *src, GAsyncResult *result, gpointer user_data)
 static const char *
 engine_node_frame_base(const ns_node *n, const char *dflt)
 {
-    for (const ns_node *p = n ? n->parent : NULL; p; p = p->parent) {
-        if (ns_node_is_tag(p, NS_TAG_IFRAME) ||
-            ns_node_is_tag(p, NS_TAG_FRAME) ||
-            ns_node_is_tag(p, NS_TAG_OBJECT)) {
-            const char *fu = ns_element_get_attr(p, "data-nd-frame-url");
-            if (fu && *fu) return fu;
-        }
+    for (const ns_node *f = ns_node_enclosing_frame(n); f;
+         f = ns_node_enclosing_frame(f)) {
+        const char *fu = ns_element_get_attr(f, "data-nd-frame-url");
+        if (fu && *fu) return fu;
     }
     return dflt;
 }

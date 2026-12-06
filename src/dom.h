@@ -261,6 +261,7 @@ gboolean    ns_details_fragment_needs_open(const ns_node *details,
 
 gboolean    ns_node_contains(const ns_node *ancestor, const ns_node *node);
 gboolean    ns_node_is_embedded_document(const ns_node *n);
+ns_node    *ns_node_enclosing_frame(const ns_node *n);
 gboolean    ns_node_is_shadow_root(const ns_node *n);
 
 void        ns_doc_id_index_build(ns_node *doc);

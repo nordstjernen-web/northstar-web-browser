@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Page</title>
+<style>
+body { font: 16px sans-serif; margin: 0; padding: 16px; }
+iframe { width: 100px; height: 20px; border: 0; }
+</style>
+</head>
+<body>
+<pre id="out">not run</pre>
+<iframe id="f" srcdoc="<title>Frame</title><script>var inFrame = 1;</script>"></iframe>
+<script>
+/* Nodes appended to a frame element are the page's, not the framed
+ * document's: their code runs in the page's realm. */
+function where(name) {
+  return "globalThis." + name + " = document.title + ' ' + typeof inFrame";
+}
+window.addEventListener('load', function () {
+  var f = document.getElementById('f');
+  try { f.contentWindow; } catch (e) {}
+  var s = document.createElement('script');
+  s.textContent = where('ranScript');
+  f.appendChild(s);
+  var d = document.createElement('div');
+  d.setAttribute('onclick', where('ranHandler'));
+  f.appendChild(d);
+  d.click();
+  var a = document.createElement('a');
+  a.href = 'javascript:void(' + where('ranUrl') + ')';
+  f.appendChild(a);
+  a.click();
+  var out = document.getElementById('out');
+  out.textContent = '';
+  ['ranScript', 'ranHandler', 'ranUrl'].forEach(function (name) {
+    out.appendChild(document.createTextNode(name + ': ' + window[name]));
+    out.appendChild(document.createElement('br'));
+  });
+});
+</script>
+</body>
+</html>

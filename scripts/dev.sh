@@ -47,6 +47,7 @@ data/fixtures/grid-order.html
 data/fixtures/table.html
 data/fixtures/js-dom.html
 data/fixtures/dom-moves.html
+data/fixtures/frame-element-children.html
 data/fixtures/wasm-js-api.html
 data/fixtures/wasm-exceptions.html
 layout data/fixtures/geo-flex.html

@@ -23237,11 +23237,13 @@ ns_worker_message_new_full(JSContext *ctx, ns_worker_host *host,
     JSSABTab sab_tab = { 0 };
     uint8_t *bytes = JS_WriteObject2(ctx, &len, serializable, write_flags,
                                      &sab_tab);
-    JS_FreeValue(ctx, serializable);
-    if (!bytes) {
-        ns_worker_message_free(msg);
-        return NULL;
-    }
+    /* Retain every SharedArrayBuffer block the message carries before the
+     * serialized value is dropped.  Freeing `serializable` releases the
+     * clone's SharedArrayBuffer objects; if the clone held the last
+     * reference, that frees the block, and retaining afterwards would look
+     * up a pointer no longer in the table and silently do nothing, leaving
+     * the receiving thread to map a freed, reused block.  Retaining first
+     * keeps each block alive across the free. */
     if (sab_tab.len > 0) {
         msg->shared_buffers = g_ptr_array_new();
         for (size_t i = 0; i < sab_tab.len; i++) {
@@ -23250,6 +23252,11 @@ ns_worker_message_new_full(JSContext *ctx, ns_worker_host *host,
         }
     }
     js_free(ctx, sab_tab.tab);
+    JS_FreeValue(ctx, serializable);
+    if (!bytes) {
+        ns_worker_message_free(msg);
+        return NULL;
+    }
     if (len > NS_WORKER_MESSAGE_BYTES_MAX) {
         js_free(ctx, bytes);
         ns_worker_message_free(msg);

@@ -74,6 +74,29 @@ try {
     gl2.getBufferSubData(gl2.ARRAY_BUFFER, 0, gbsdDst, gbsdEvil, 100);
     log("webgl2 getbuffersubdata-stale-rejected=" +
         (gl2.getError() === gl2.INVALID_VALUE));
+    /* bufferData's (srcData, srcOffset) upload path has the same hazard: the
+     * srcOffset valueOf shrinks the source view, so the stale range must be
+     * rejected rather than read past the freed/short source. */
+    var bdBuf = gl2.createBuffer();
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, bdBuf);
+    while (gl2.getError() !== gl2.NO_ERROR) {}
+    var bdAb = new ArrayBuffer(400, { maxByteLength: 4000 });
+    var bdSrc = new Float32Array(bdAb);
+    for (var bi = 0; bi < 100; bi++) bdSrc[bi] = bi + 1;
+    var bdEvil = { valueOf: function () { bdAb.resize(4); return 0; } };
+    gl2.bufferData(gl2.ARRAY_BUFFER, bdSrc, gl2.STATIC_DRAW, bdEvil, 100);
+    log("webgl2 bufferdata-stale-rejected=" +
+        (gl2.getError() === gl2.INVALID_VALUE));
+    /* A normal (srcData, srcOffset, length) upload must still work. */
+    var okBuf = gl2.createBuffer();
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, okBuf);
+    while (gl2.getError() !== gl2.NO_ERROR) {}
+    gl2.bufferData(gl2.ARRAY_BUFFER, new Float32Array([9, 8, 7, 6, 5]),
+                   gl2.STATIC_DRAW, 1, 3);
+    var okBack = new Float32Array(3);
+    gl2.getBufferSubData(gl2.ARRAY_BUFFER, 0, okBack);
+    log("webgl2 bufferdata-offset-upload=" + Array.from(okBack).join(",") +
+        " err=" + gl2.getError());
   }
 } catch (e) {
   log("exception " + e);

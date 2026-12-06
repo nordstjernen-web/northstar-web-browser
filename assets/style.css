@@ -563,7 +563,7 @@ table.downloads tbody tr:hover td { background: var(--surface-2); }
 .hero { text-align: center; padding: 8px 0 6px; }
 .content .hero h1 {
   font-size: clamp(26px, 3.2vw, 34px);
-  color: var(--green);
+  color: var(--text);
   margin-bottom: 14px;
 }
 .hero-points {

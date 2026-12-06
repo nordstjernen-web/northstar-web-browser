@@ -12,7 +12,6 @@
 
 #include <quickjs.h>
 
-JSContext *JS_GetCallerRealm(JSContext *ctx);
 JSContext *JS_GetFunctionRealm(JSContext *ctx, JSValueConst func_obj);
 /* From quickjs-cross-realm-compile-check.patch. */
 void JS_SetCrossRealmCompileCheck(int (*cb)(JSContext *target, JSContext *caller));

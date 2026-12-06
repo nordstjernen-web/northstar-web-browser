@@ -59,6 +59,17 @@
   </branding>
 
   <releases>
+    <release version="1.0.28" date="2026-12-06">
+      <description>
+        <p>Security and maintenance release.</p>
+        <ul>
+          <li>Security fixes in text layout: the fixes of Pango 1.58.3 are taken into the bundled text library.</li>
+          <li>QuickJS is now the only JavaScript engine; quickjs-ng is removed. IndexedDB data written by 1.0.27 or earlier reads back as empty values.</li>
+          <li>lexbor and QuickJS are updated to their upstream heads, with memory-safety fixes in the URL parser, the HTML tokenizer and the JavaScript engine.</li>
+          <li>SDL3 is now required to build, so a build can no longer end up silently without audio.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.27" date="2026-11-30">
       <description>
         <p>Feature and bug fix release.</p>

@@ -1,3 +1,12 @@
+northstar (1.0.28+ds-1) unstable; urgency=medium
+
+  * New upstream release: QuickJS is the only JavaScript engine and
+    quickjs-ng is removed; web-text-lib takes the Pango 1.58.3 security
+    fixes; lexbor and QuickJS move to their upstream heads with
+    memory-safety fixes; SDL3 is now a required build dependency.
+
+ -- Andreas Røsdal <andreas.rosdal@gmail.com>  Sun, 06 Dec 2026 12:00:00 +0100
+
 northstar (1.0.27+ds-1) unstable; urgency=medium
 
   * New upstream release: Web Audio plays sound; WebAssembly exception

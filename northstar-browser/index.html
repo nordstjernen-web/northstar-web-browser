@@ -13,8 +13,8 @@
 <meta property="og:title" content="Northstar Browser">
 <meta property="og:description" content="A minimalist, free-software web browser written in C. One window, one page, one process. No telemetry, no JIT.">
 <meta property="og:url" content="https://www.nordstjernen.org/northstar-browser/">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/northstar-1-0-26.png">
-<meta property="og:image:alt" content="Northstar 1.0.26 showing the Wikipedia main page">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/northstar-1-0-28.png">
+<meta property="og:image:alt" content="Northstar 1.0.28 playing a YouTube music video of Serge Gainsbourg and Jane Birkin, below the classic labelled toolbar">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="../assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -24,9 +24,9 @@
   "name": "Northstar Browser",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Linux, macOS, Windows, FreeBSD, NetBSD",
-  "softwareVersion": "1.0.26",
+  "softwareVersion": "1.0.28",
   "url": "https://www.nordstjernen.org/northstar-browser/",
-  "downloadUrl": "https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26",
+  "downloadUrl": "https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -73,25 +73,25 @@
         <h1 id="about" style="color:#003366;">Northstar Browser</h1>
         <p class="lead">Northstar is a minimalist web browser written in C, started in 2026. One window, one page, one process &mdash; about 234,000 lines of original C, small enough for one person to read and audit end-to-end. It carries no upstream browser engine: no Gecko, no WebKit, no Blink. It is free software under the <b>GNU General Public License, version 3 or later</b>, and it runs on Linux, macOS, the BSDs and Windows &mdash; on Windows from the <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.</p>
 
-        <p class="release-line">Northstar Browser version 1.0.26 released! WebGL 1 and 2 arrive, ported from Nordstjernen and run through the system&rsquo;s OpenGL driver, with a switch in Settings; Gmail&rsquo;s inbox and compose window work; DOM nodes shrink from 200 to 112 bytes; a security review brought eleven frame-isolation and memory-safety fixes; and every release now carries an AppImage, with an Ubuntu 26.10 package too. 1.0.24 brought a sandboxed PDF.js viewer and ran JetStream 2 and Speedometer 3.1 to completion; 1.0.25 moved audio to SDL3. <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26">More info here</a>.</p>
+        <p class="release-line">Northstar Browser version 1.0.28 released! Fabrice Bellard&rsquo;s QuickJS is now the only JavaScript engine, with the quickjs-ng patches pages depend on ported to it; YouTube loads again; SDL3 is required, so a build can no longer go silently without sound; and web-text-lib takes the security fixes of Pango 1.58.3. 1.0.27 brought sound to Web Audio, WebAssembly threads and exception handling for Emscripten games, CSS Typed OM, paginated PDF export and private browsing that writes nothing to disk. <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">More info here</a>.</p>
 
         <figure class="shot">
-          <a href="../screenshots/northstar-1-0-26.png"><img src="../screenshots/northstar-1-0-26.png" width="1240" height="1047" alt="Northstar 1.0.26 showing the English Wikipedia main page, with the featured article and the news beside it, below the classic labelled toolbar"></a>
-          <figcaption class="cap">Northstar 1.0.26 showing the Wikipedia main page &mdash; one window, one page, the classic labelled toolbar. <a href="../screenshots.html">more screenshots &raquo;</a></figcaption>
+          <a href="../screenshots/northstar-1-0-28.png"><img src="../screenshots/northstar-1-0-28.png" width="1240" height="1033" alt="Northstar 1.0.28 playing a YouTube music video of Serge Gainsbourg and Jane Birkin, below the classic labelled toolbar"></a>
+          <figcaption class="cap">Northstar 1.0.28 playing a YouTube video &mdash; one window, one page, the classic labelled toolbar. <a href="../screenshots.html">more screenshots &raquo;</a></figcaption>
         </figure>
 
         <div class="features">
         <p class="feature"><b>Free software.</b> Licensed under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL, version 3 or later</a> &mdash; use it, read it, change it, share it. The whole engine is in the repository at <a href="https://github.com/nordstjernen-web/northstar-web-browser">github.com/nordstjernen-web/northstar-web-browser</a>.</p>
         <p class="feature"><b>Its own engine.</b> Every behaviour is implemented in the project's own C &mdash; the parser glue, the cascade and value parsing, layout, paint, and the DOM and CSSOM bindings. Compliance is not inherited from an upstream engine; it is measured, section by section, against the specification text.</p>
         <p class="feature"><b>One window, one page, one process.</b> All rendering happens in a single compact process, prioritizing auditability over the isolation a multi-process browser buys. On Linux it runs behind a Landlock filesystem sandbox (plus <code>PR_SET_NO_NEW_PRIVS</code>) with a default-deny seccomp syscall filter, in both GUI and headless modes. There is no JIT.</p>
-        <p class="feature"><b>A family of browsers.</b> Northstar shares its hand-written engine with <a href="../">Nordstjernen</a>, the flagship multi-tab browser, and with <a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a>, the Rust version, which started from the Nordstjernen codebase, was ported to Rust module by module, and is now an all-Rust browser built with Cargo. <a href="../index.html#weststar">Weststar</a> is a fork of Northstar that draws everything with SDL3 and its own rasterizer instead of GTK and Cairo.</p>
+        <p class="feature"><b>A family of browsers.</b> Northstar shares its hand-written engine with <a href="../">Nordstjernen</a>, the flagship multi-tab browser, and with <a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a>, the Rust version, which started from the Nordstjernen codebase, was ported to Rust module by module, and is now an all-Rust browser built with Cargo. <a href="../index.html#weststar">Weststar</a> is a fork of Northstar that draws everything with SDL and its own rasterizer instead of GTK and Cairo; its first release, 1.0.0, came out on 28 November 2026.</p>
         <p class="feature"><b>Private by construction.</b> No telemetry, no update pings, and no AI assistant or AI-style web APIs. Since 1.0.22 every top-level navigation and redirect is checked against Google Safe Browsing: Google's hash-prefix lists are kept on your machine, and only a 4-byte hash prefix is sent &mdash; never the address &mdash; when one matches. A local SHA-256 blocklist is the fallback, and the check can be turned off under Settings &rarr; Privacy. Cookies, storage and the cache are partitioned by origin.</p>
         </div>
 
         <h2 id="features">what it does</h2>
         <ul class="news">
           <li><b>HTML and CSS.</b> HTML is parsed to a DOM by <a href="https://github.com/lexbor/lexbor">lexbor</a>; CSS goes through the engine's own cascade &mdash; flex, grid, transforms, transitions and <code>@keyframes</code> animations on every property (with a Web Animations API from script), gradients, <code>border-image</code>, container queries, scroll snap on scroll containers and on the page itself, relative colour syntax and the <code>color()</code> function across nine colour spaces.</li>
-          <li><b>JavaScript.</b> <a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a>, a bytecode interpreter with no JIT (or Fabrice Bellard&rsquo;s original QuickJS, with <code>-Djs_engine=quickjs</code>) &mdash; DOM, Shadow DOM, observer APIs, Canvas&nbsp;2D (<code>Path2D</code>, <code>ImageBitmap</code>, <code>DOMMatrix</code>) and WebCrypto (<code>crypto.subtle</code> over OpenSSL).</li>
+          <li><b>JavaScript.</b> Fabrice Bellard&rsquo;s <a href="https://github.com/bellard/quickjs">QuickJS</a>, a bytecode interpreter with no JIT, patched in-tree and the only engine since 1.0.28 &mdash; DOM, Shadow DOM, observer APIs, Canvas&nbsp;2D (<code>Path2D</code>, <code>ImageBitmap</code>, <code>DOMMatrix</code>) and WebCrypto (<code>crypto.subtle</code> over OpenSSL).</li>
           <li><b>Frames</b> &mdash; a framed document gets its own realm and its own Content-Security-Policy, and cross-document <code>postMessage</code> works in both directions.</li>
           <li><b>Printing</b> &mdash; <code>Ctrl+P</code> lays the page out for paper and hands the sheets to the operating system's own print dialog through <code>GtkPrintOperation</code>: CUPS on Linux, the Win32 dialog on Windows, the Cocoa panel on macOS. <code>@media print</code>, <code>@page</code> sheet sizes and margins, and the <code>break-*</code> properties all apply; <code>--export=pdf:FILE</code> writes the same pagination to a multi-page PDF.</li>
           <li><b>Custom elements</b> &mdash; autonomous and customized built-in elements, with the insertion steps that make <code>connectedCallback</code> fire however the element was inserted.</li>
@@ -115,17 +115,17 @@
         <h2 id="specs">specifications</h2>
         <div class="table-scroll">
         <table class="spec">
-          <caption class="sr-only">Technical specifications of Northstar 1.0.26</caption>
+          <caption class="sr-only">Technical specifications of Northstar 1.0.28</caption>
           <tr><th scope="row">version</th>
-              <td><b>1.0.26</b> &mdash; released 19 November 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26">release notes</a></td></tr>
+              <td><b>1.0.28</b> &mdash; released 6 December 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">release notes</a></td></tr>
           <tr><th scope="row">character</th>
               <td>minimalist GPL edition of the Nordstjernen project &middot; single window, single page, single process</td></tr>
           <tr><th scope="row">language</th>
               <td>C &middot; ~234 kLOC original, excluding the vendored web-text-lib, WAMR, Wuffs and audio decoders &middot; GTK&nbsp;4 shell &middot; fully auditable</td></tr>
           <tr><th scope="row">html / css</th>
-              <td><a href="https://github.com/lexbor/lexbor">lexbor</a> at upstream master <code>adfd1f7</code>, after v3.0.1 (parser, WHATWG URL, selectors) &middot; the engine's own cascade and layout</td></tr>
+              <td><a href="https://github.com/lexbor/lexbor">lexbor</a> at upstream master <code>7f9812f</code>, after v3.0.1 (parser, WHATWG URL, selectors) &middot; the engine's own cascade and layout</td></tr>
           <tr><th scope="row">javascript</th>
-              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> 0.18.0+ at <code>dce8c0b</code> &mdash; bytecode interpreter, no JIT &middot; or the original <a href="https://bellard.org/quickjs/">QuickJS</a> with <code>-Djs_engine=quickjs</code></td></tr>
+              <td><a href="https://bellard.org/quickjs/">QuickJS</a> at master <code>1febd3c</code>, patched &mdash; bytecode interpreter, no JIT &middot; the only engine since 1.0.28, when quickjs-ng was dropped</td></tr>
           <tr><th scope="row">text</th>
               <td>web-text-lib &mdash; the vendored Pango fork (formerly ns-pango) with a cross-layout shaping cache, shared with Nordstjernen &middot; HarfBuzz &middot; FriBidi</td></tr>
           <tr><th scope="row">webassembly</th>
@@ -163,23 +163,23 @@
         <p>See the <a href="../specs.html">side-by-side comparison of Nordstjernen, Northstar and Southstar</a>.</p>
 
         <h2 id="download">download</h2>
-        <p>Latest release: Northstar <b>1.0.26</b> &mdash; released 19 November 2026, with an AppImage and an Ubuntu 26.10 package for Linux, the source, and Windows on the
-        <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.
-        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26">full release notes &raquo;</a></p>
+        <p>Latest release: Northstar <b>1.0.28</b> &mdash; released 6 December 2026, as source, with Windows on the
+        <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>; the latest Linux AppImage is from 1.0.27.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">full release notes &raquo;</a></p>
 
         <table class="spec dl">
-          <caption class="sr-only">Northstar 1.0.26 downloads</caption>
+          <caption class="sr-only">Northstar 1.0.28 downloads</caption>
           <tr>
             <th scope="row">Windows</th>
             <td><a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a></td>
           </tr>
           <tr>
             <th scope="row">Linux AppImage</th>
-            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.26/northstar-1.0.26-x86_64.AppImage">northstar-1.0.26-x86_64.AppImage</a> &mdash; <code>chmod +x</code> and run</td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.27/northstar-1.0.27-x86_64.AppImage">northstar-1.0.27-x86_64.AppImage</a> (1.0.27) &mdash; <code>chmod +x</code> and run</td>
           </tr>
           <tr>
             <th scope="row">Ubuntu 26.10</th>
-            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.26/northstar_1.0.26_ubuntu-26.10_amd64.deb">northstar_1.0.26_ubuntu-26.10_amd64.deb</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.26/northstar_1.0.26_ubuntu-26.10_amd64.deb">northstar_1.0.26_ubuntu-26.10_amd64.deb</a> (1.0.26)</td>
           </tr>
           <tr>
             <th scope="row">macOS, the BSDs</th>
@@ -187,9 +187,9 @@
           </tr>
           <tr>
             <th scope="row">Source</th>
-            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.26.tar.gz">1.0.26.tar.gz</a> &middot;
-                <a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.26.zip">1.0.26.zip</a> &middot;
-                <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.26/SHA256SUMS">SHA256SUMS</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.28.tar.gz">1.0.28.tar.gz</a> &middot;
+                <a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.28.zip">1.0.28.zip</a> &middot;
+                <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.28/SHA256SUMS">SHA256SUMS</a></td>
           </tr>
           <tr>
             <th scope="row">All releases</th>
@@ -197,7 +197,7 @@
           </tr>
         </table>
 
-        <p><a class="btn-red" href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26">Download Northstar 1.0.26 &raquo;</a></p>
+        <p><a class="btn-red" href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">Download Northstar 1.0.28 &raquo;</a></p>
 
         <h2 id="build">build and run</h2>
         <p>Linux is the primary platform. On Debian or Ubuntu, install the development
@@ -230,13 +230,30 @@
         <code>-Dwasm=disabled</code>, <code>-Dgstreamer=disabled</code>, <code>-Dmediafoundation=disabled</code>, <code>-Dav1=disabled</code>,
         <code>-Dvp9=disabled</code> and <code>-Dh264=disabled</code> for smaller builds.
         WAMR, Wuffs, pl_mpeg, minimp3 and web-text-lib are vendored in-tree; web-text-lib&rsquo;s renamed
-        symbols are what let it sit beside the system Pango that GTK loads. lexbor and quickjs-ng take a system
-        copy whenever the build finds one new enough and fall back to a pinned upstream subproject. Full instructions are in the
+        symbols are what let it sit beside the system Pango that GTK loads. lexbor takes a system
+        copy whenever the build finds one new enough and falls back to a pinned upstream subproject; QuickJS is always
+        the pinned, patched subproject. Full instructions are in the
         <a href="https://github.com/nordstjernen-web/northstar-web-browser">README</a> and
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/blob/main/docs/building.md">docs/building.md</a>.</p>
 
         <h2 id="news">news</h2>
         <ul class="news">
+        <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
+        Weststar <b>1.0.1</b> released &mdash; WebGL 1 and 2 are back, and so are <code>&lt;video&gt;</code> and Media Source Extensions, so YouTube plays; <code>requestPointerLock()</code> takes the mouse, enough for Quake in WebAssembly; cameras are listed on Linux again; positioned boxes are painted in place on scaled displays; and Windows gets an installer.
+        <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.28</b> released &mdash; Fabrice Bellard&rsquo;s QuickJS is now the only JavaScript engine, with the quickjs-ng patches pages depend on ported to it; YouTube loads again; SDL3 is required, so a build can no longer go silently without sound; web-text-lib takes the security fixes of Pango 1.58.3; and lexbor and QuickJS move to current upstream.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-11-30">30&nbsp;NOV&nbsp;2026</time> &middot;
+        Northstar <b>1.0.27</b> released &mdash; Web Audio plays sound, WebAssembly threads and exception handling run Emscripten games such as Quake (qwasm), CSS Typed OM, paginated PDF export with <code>--export=pdf:FILE</code>, private browsing that writes nothing to disk, <code>northstar --help</code>, a build with muon, and security fixes for canvas, WebGL, Web Audio and blob module scripts.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.27">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-11-28">28&nbsp;NOV&nbsp;2026</time> &middot;
+        Weststar <b>1.0.0</b>, the first Weststar release &mdash; Northstar 1.0.27 ported from GTK&nbsp;4, Cairo, Pango and GLib to SDL and Weststar&rsquo;s own rasterizer, text layout and core library. It runs on Linux and Windows, builds for Windows XP, and comes as a Windows zip and a Linux AppImage.
+        <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.0">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-11-26">26&nbsp;NOV&nbsp;2026</time> &middot;
         <b>Weststar</b>, a fourth browser in the family &mdash; a fork of Northstar whose GTK&nbsp;4 interface and Cairo renderer are replaced by an SDL3 window and its own 2D rasterizer, with Northstar&rsquo;s C page engine underneath. It runs on Linux and Windows and is licensed under the GNU GPL, version 3 or later; there is no release yet.
         <a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar on GitHub &raquo;</a></li>

@@ -35,8 +35,8 @@
 <meta property="og:title" content="Navegador web Nordstjernen">
 <meta property="og:description" content="Un navegador web independiente en C, iniciado en 2026.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_es.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-51.png">
-<meta property="og:image:alt" content="Nordstjernen 1.0.51 mostrando Google Maps en vista de satélite">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-55.png">
+<meta property="og:image:alt" content="Nordstjernen 1.0.55 reproduciendo un vídeo de YouTube del barco costero MS Nordstjernen junto a un glaciar en Svalbard">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.51",
+  "softwareVersion": "1.0.55",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.51",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,19 +97,20 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-51.png"><img src="screenshots/screenshot-1-0-51.png" width="1240" height="870" alt="Nordstjernen 1.0.51 mostrando Google Maps en vista de satélite"></a>
-          <figcaption class="cap">Nordstjernen 1.0.51 mostrando Google Maps en vista de satélite. <a href="screenshots.html">más capturas &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-55.png"><img src="screenshots/screenshot-1-0-55.png" width="1240" height="1031" alt="Nordstjernen 1.0.55 reproduciendo un vídeo de YouTube del barco costero MS Nordstjernen junto a un glaciar en Svalbard"></a>
+          <figcaption class="cap">Nordstjernen 1.0.55 reproduciendo un vídeo de YouTube del barco MS Nordstjernen en Svalbard. <a href="screenshots.html">más capturas &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Ya está disponible Nordstjernen <b>1.0.51</b> &mdash; con CSS Typed OM, hilos de WebAssembly con memoria compartida, exportación a PDF con enlaces y una AppImage. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.51">Notas de la versión &raquo;</a></p>
-        <p class="release-line">Ya está disponible Northstar <b>1.0.26</b> &mdash; WebGL 1 y 2, un Gmail que funciona, correcciones de seguridad y una AppImage. <a href="northstar-browser/">Acerca de Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26">Notas de la versión &raquo;</a></p>
-        <p class="release-line">Ya está disponible Southstar <b>1.0.11</b> &mdash; un analizador HTML en streaming, un DOM más pequeño y Web Audio en tiempo real. <a href="#southstar">Acerca de Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.11">Notas de la versión &raquo;</a></p>
+        <p class="release-line">Ya está disponible Nordstjernen <b>1.0.55</b> &mdash; con juegos en el navegador, WebGL en workers, uBlock Origin Lite y un proceso de renderizado para cada sitio. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">Notas de la versión &raquo;</a></p>
+        <p class="release-line">Ya está disponible Northstar <b>1.0.28</b> &mdash; QuickJS como único motor de JavaScript, YouTube vuelve a reproducirse y correcciones de seguridad de Pango 1.58.3. <a href="northstar-browser/">Acerca de Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">Notas de la versión &raquo;</a></p>
+        <p class="release-line">Ya está disponible Southstar <b>1.0.12</b> &mdash; CSS Typed OM, bloqueo del puntero, navegación privada que se queda en memoria y un Boa más rápido. <a href="#southstar">Acerca de Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">Notas de la versión &raquo;</a></p>
+        <p class="release-line">Ya está disponible Weststar <b>1.0.1</b> &mdash; WebGL, <code>&lt;video&gt;</code> y YouTube, bloqueo del puntero y un instalador para Windows. <a href="#weststar">Acerca de Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">Notas de la versión &raquo;</a></p>
 
         <div class="features">
         <p class="feature"><b>Estándar HTML.</b> El comportamiento se mide frente al texto de la especificación, sección por sección, y no frente a otro navegador: 141 filas de la especificación HTML de WHATWG están implementadas por completo, 31 en parte y no falta ninguna. Supera el <b>91,5&nbsp;%</b> de las subpruebas de las <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> para <code>html/</code>, <code>dom/</code> y <code>url/</code>, y el 73,2&nbsp;% para <code>css/</code> (octubre de 2026) &mdash; véase <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
-        <p class="feature"><b>Seguro.</b> Cada pestaña se ejecuta en su propio proceso de renderizado aislado &mdash; seccomp + Landlock en Linux, un perfil Seatbelt en macOS y directivas de mitigación de procesos en Windows. Ni el motor de JavaScript ni el de WebAssembly usan JIT.</p>
-        <p class="feature"><b>Minimalismo.</b> El navegador ocupa unas 296.000 líneas de C y cabeceras propias del proyecto, sin contar las bibliotecas incluidas ni los archivos generados &mdash; lo bastante pequeño como para que una sola persona lo lea y lo audite de principio a fin.</p>
-        <p class="feature"><b>Completo.</b> Su propio analizador HTML5 en Rust seguro, un QuickJS con montículo reforzado, WebAssembly con hilos, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 y WebGPU, Service Workers y Streams. <code>&lt;video&gt;</code> integrado en la página &mdash; MPEG-1, WebM y MP4 mediante los decodificadores del sistema operativo &mdash; con HLS, DASH y subtítulos, además de SVG con animación SMIL, MathML y un visor PDF.js.</p>
+        <p class="feature"><b>Seguro.</b> Cada sitio se ejecuta en su propio proceso de renderizado aislado &mdash; seccomp + Landlock en Linux, un perfil Seatbelt en macOS y directivas de mitigación de procesos en Windows. Ni el motor de JavaScript ni el de WebAssembly usan JIT.</p>
+        <p class="feature"><b>Minimalismo.</b> El navegador ocupa unas 315.000 líneas de C y cabeceras propias del proyecto, más unas 9.000 líneas de Rust para los analizadores de HTML y URL, sin contar las bibliotecas incluidas ni los archivos generados &mdash; lo bastante pequeño como para que una sola persona lo lea y lo audite de principio a fin.</p>
+        <p class="feature"><b>Completo.</b> Su propio analizador HTML5 en Rust seguro, un QuickJS con montículo reforzado, WebAssembly con hilos, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (también en workers) y WebGPU, Service Workers y Streams, y WebExtensions como uBlock Origin Lite. <code>&lt;video&gt;</code> integrado en la página &mdash; MPEG-1, WebM y MP4 mediante los decodificadores del sistema operativo &mdash; con HLS, DASH y subtítulos, además de SVG con animación SMIL, MathML y un visor PDF.js.</p>
         <p class="feature"><b>Automatización.</b> <code>nordstjernen --mcp</code> permite que un agente local lea y controle la ventana &mdash; desactivado hasta que se autorice, solo por loopback y con autenticación por token &mdash; y <code>--webdriver</code> ofrece W3C WebDriver para Selenium y otros frameworks de pruebas. El navegador en sí no incluye ningún asistente de IA.</p>
         <p class="feature"><b>Imprime.</b> <code>Ctrl+P</code> pagina el documento con <code>@media print</code>, <code>@page</code> y saltos de página, y entrega las hojas al cuadro de diálogo de impresión del propio sistema operativo. <code>--export=pdf:FILE</code> guarda esas mismas páginas en un PDF, con sus enlaces, sin necesidad de impresora.</p>
         <p class="feature"><b>Rápido.</b> web-text-lib, la bifurcación de Pango incluida en el proyecto, almacena en caché el texto ya conformado entre maquetaciones y reduce un 24&nbsp;% el tiempo de maquetación en páginas con muchas tablas. Las actualizaciones a HTTP/3 pasan por la caché alt-svc en lugar de quedarse esperando un tiempo de espera de conexión: Acid3 carga en 2,2 segundos en vez de 15,5.</p>
@@ -119,42 +120,42 @@
 
         <h2 id="northstar">el navegador Northstar</h2>
         <p><a href="northstar-browser/">Northstar</a> es el hermano minimalista de Nordstjernen, con licencia <b>GNU GPL, versión 3 o posterior</b>: una ventana, una página y un proceso, en unas 234.000 líneas de C original. Prescinde de las pestañas, de los procesos de renderizado por pestaña y de WebGPU, pero conserva WebGL 1 y 2, el vídeo en streaming, la impresión, un visor PDF.js, las WebExtensions, Google Safe Browsing y una interfaz en 40 idiomas, tras un sandbox de Landlock y seccomp en Linux. Linux es su plataforma principal; también funciona en macOS, los BSD y Windows, donde está disponible en la <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.</p>
-        <p><a href="northstar-browser/">Leer la documentación completa de Northstar &raquo;</a> &middot; o consultar la <a href="#specs">tabla comparativa de abajo</a> para ver en qué se diferencian los tres navegadores.</p>
+        <p><a href="northstar-browser/">Leer la documentación completa de Northstar &raquo;</a> &middot; o consultar la <a href="#specs">tabla comparativa de abajo</a> para ver en qué se diferencian los navegadores.</p>
 
         <h2 id="southstar">el navegador Southstar</h2>
-        <p><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a> es Nordstjernen portado a Rust, módulo a módulo y sin dejar de funcionar: desde octubre de 2026 todo su código propio es Rust &mdash; unas 390.000 líneas en 164 crates &mdash; y se compila solo con Cargo. El JavaScript de las páginas se ejecuta en <a href="https://github.com/boa-dev/boa">Boa</a>, un intérprete en Rust sin JIT que supera todo test262, y el análisis de HTML, la maquetación de texto, TLS y WebAssembly también son Rust. Southstar <b>1.0.11</b> está en la <a href="https://apps.microsoft.com/detail/9N9J5HRNJ7RQ">Microsoft Store</a> y en <a href="https://crates.io/crates/southstar">crates.io</a>, y tiene paquetes para Linux en <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.11">GitHub</a>; cómo se hizo la migración se explica en <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/docs/rust-port.md">docs/rust-port.md</a>.</p>
+        <p><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a> es Nordstjernen portado a Rust, módulo a módulo y sin dejar de funcionar: desde octubre de 2026 todo su código propio es Rust &mdash; unas 390.000 líneas en 164 crates &mdash; y se compila solo con Cargo. El JavaScript de las páginas se ejecuta en <a href="https://github.com/boa-dev/boa">Boa</a>, un intérprete en Rust sin JIT que supera todo test262, y el análisis de HTML, la maquetación de texto, TLS y WebAssembly también son Rust. Southstar <b>1.0.12</b> está en la <a href="https://apps.microsoft.com/detail/9N9J5HRNJ7RQ">Microsoft Store</a> y en <a href="https://crates.io/crates/southstar">crates.io</a>, y tiene paquetes para Linux en <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">GitHub</a>; cómo se hizo la migración se explica en <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/docs/rust-port.md">docs/rust-port.md</a>.</p>
 
         <h2 id="weststar">el navegador Weststar</h2>
-        <p><a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar</a> es el miembro más reciente de la familia, iniciado en noviembre de 2026: una bifurcación de Northstar en la que se han sustituido la interfaz GTK&nbsp;4 y el renderizador Cairo. Su ventana es <a href="https://libsdl.org">SDL3</a>, y las páginas, la interfaz del navegador y el texto los dibuja el propio rasterizador 2D de Weststar; el motor de páginas es el de Northstar. Funciona en Linux y Windows, tiene licencia <b>GNU GPL, versión 3 o posterior</b> y, por ahora, prescinde de WebGL, WebGPU, <code>&lt;video&gt;</code> y la impresión. Todavía no hay ninguna versión publicada; cómo avanza la migración se explica en <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/blob/main/docs/porting-to-sdl.md">docs/porting-to-sdl.md</a>.</p>
+        <p><a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar</a> es el miembro más reciente de la familia, iniciado en noviembre de 2026: una bifurcación de Northstar en la que se han sustituido GTK&nbsp;4, Cairo, Pango y GLib. Su ventana es <a href="https://libsdl.org">SDL3</a> (o SDL2 en sistemas más antiguos), y las páginas, la interfaz del navegador y el texto los dibujan el propio rasterizador 2D y la propia biblioteca de texto de Weststar; el motor de páginas es el de Northstar. Funciona en Linux y Windows, se compila para Windows XP y tiene licencia <b>GNU GPL, versión 3 o posterior</b>. Weststar <b>1.0.0</b>, la primera versión, se publicó el 28 de noviembre de 2026, y la <b>1.0.1</b> recuperó WebGL 1 y 2 y <code>&lt;video&gt;</code>, así que YouTube se reproduce; tiene un instalador para Windows y una AppImage para Linux en <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">GitHub</a>. Las pestañas, WebGPU, la impresión y las herramientas para desarrolladores quedan fuera por ahora; cómo se hizo la migración se explica en <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/blob/main/docs/porting-to-sdl.md">docs/porting-to-sdl.md</a>.</p>
 
         <p>Más información sobre las <a href="innovations-in-nordstjernen-web-browser.html">innovaciones del navegador web Nordstjernen</a>.</p>
 
         <h2 id="specs">especificaciones</h2>
-        <p>Tres navegadores, un mismo linaje de motor. <b>Nordstjernen</b> es el navegador insignia con pestañas; <b>Northstar</b> es la edición minimalista de un solo proceso con licencia GPL; <b>Southstar</b> es el mismo navegador reescrito en Rust. <a href="#weststar">Weststar</a>, una bifurcación de Northstar con SDL3, aún no tiene ninguna versión publicada y no figura en la tabla.</p>
+        <p>Cuatro navegadores, un mismo linaje de motor. <b>Nordstjernen</b> es el navegador insignia con pestañas; <b>Northstar</b> es la edición minimalista de un solo proceso con licencia GPL; <b>Southstar</b> es el mismo navegador reescrito en Rust. <a href="#weststar">Weststar</a>, la bifurcación de Northstar con SDL, usa el motor de Northstar y no figura en la tabla.</p>
         <p class="scroll-hint">Desliza la tabla hacia los lados para ver los tres navegadores.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">Especificaciones técnicas: Nordstjernen 1.0.51 comparado con Northstar 1.0.26 y Southstar 1.0.11</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.51</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.26</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.11</a></th></tr>
+          <caption class="sr-only">Especificaciones técnicas: Nordstjernen 1.0.55 comparado con Northstar 1.0.28 y Southstar 1.0.12</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th></tr>
           <tr><th scope="row">versión</th>
-              <td><b>1.0.51</b> &mdash; publicada el 23 de noviembre de 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.51">notas de la versión</a></td>
-              <td><b>1.0.26</b> &mdash; publicada el 19 de noviembre de 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.26">notas de la versión</a></td>
-              <td><b>1.0.11</b> &mdash; publicada el 20 de noviembre de 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.11">notas de la versión</a></td></tr>
+              <td><b>1.0.55</b> &mdash; publicada el 6 de diciembre de 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">notas de la versión</a></td>
+              <td><b>1.0.28</b> &mdash; publicada el 6 de diciembre de 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">notas de la versión</a></td>
+              <td><b>1.0.12</b> &mdash; publicada el 6 de diciembre de 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">notas de la versión</a></td></tr>
           <tr><th scope="row">carácter</th>
               <td>navegador insignia &middot; varias ventanas, varias pestañas</td>
               <td>edición minimalista &middot; una página por ventana, sin pestañas</td>
               <td>la versión en Rust &middot; varias ventanas, varias pestañas</td></tr>
           <tr><th scope="row">lenguaje</th>
-              <td>C &middot; ~296 kLOC &middot; analizadores de HTML5 y URL en Rust seguro desde la 1.0.47 &middot; interfaz GTK&nbsp;4 &middot; enlace con Java/JVM mediante JNI &middot; totalmente auditable</td>
+              <td>C &middot; ~315 kLOC &middot; analizadores de HTML5 y URL en Rust seguro desde la 1.0.47 &middot; interfaz GTK&nbsp;4 &middot; enlace con Java/JVM mediante JNI &middot; totalmente auditable</td>
               <td>C &middot; ~234 kLOC originales &middot; interfaz GTK&nbsp;4 &middot; totalmente auditable</td>
               <td>Rust &middot; ~390 kLOC en 164 crates &middot; compilado con Cargo &middot; interfaz GTK&nbsp;4 y, desde la 1.0.9, una interfaz Swing íntegramente en Java &middot; C solo en las bibliotecas del sistema que enlaza</td></tr>
           <tr><th scope="row">arquitectura</th>
-              <td>un proceso por pestaña &mdash; cada pestaña en su propio proceso de renderizado aislado, IPC + teselas en memoria compartida</td>
+              <td>un proceso por sitio &mdash; cada pestaña en su propio proceso de renderizado aislado, que cambia cuando navega a otro sitio (desde la 1.0.55) &middot; IPC + teselas en memoria compartida</td>
               <td>proceso único &mdash; el motor de páginas en su propio hilo dentro del proceso del navegador</td>
               <td>un proceso por pestaña &mdash; cada pestaña en su propio proceso de renderizado aislado, IPC + framebuffers en memoria compartida</td></tr>
           <tr><th scope="row">javascript</th>
               <td>bifurcación incluida y con montículo reforzado del <a href="https://github.com/bellard/quickjs">QuickJS</a> de Fabrice Bellard &mdash; intérprete de bytecode, sin JIT, con su montículo encerrado en un rango de direcciones reservado &middot; Temporal e <code>Intl</code> &middot; el único motor desde que se eliminó quickjs-ng en la 1.0.50</td>
-              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> 0.18.0+ en <code>dce8c0b</code> &mdash; intérprete de bytecode, sin JIT &middot; el QuickJS original se puede elegir con <code>-Djs_engine=quickjs</code></td>
+              <td><a href="https://github.com/bellard/quickjs">QuickJS</a> de Fabrice Bellard en master <code>1febd3c</code>, con parches &mdash; intérprete de bytecode, sin JIT &middot; el único motor desde que se retiró quickjs-ng en la 1.0.28</td>
               <td><a href="https://github.com/boa-dev/boa">Boa</a> (bifurcación incluida) &mdash; intérprete en Rust, sin JIT &middot; supera las 52.133 pruebas de test262 fuera de staging</td></tr>
           <tr><th scope="row">plataformas</th>
               <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm y pip &middot; freebsd &middot; netbsd</td>
@@ -169,17 +170,17 @@
         <p><a href="specs.html">Especificaciones completas &raquo;</a> &mdash; HTML y CSS, texto, imágenes, multimedia, impresión, red, refuerzo de seguridad, privacidad y estándares.</p>
 
         <h2 id="download">descargar</h2>
-        <p>Última versión: Nordstjernen <b>1.0.51</b>, publicada el 23 de noviembre de 2026. Todas las plataformas, así como Northstar y Southstar, están en la <a href="download.html">página de descargas</a>.</p>
+        <p>Última versión: Nordstjernen <b>1.0.55</b>, publicada el 6 de diciembre de 2026. Todas las plataformas, así como Northstar, Southstar y Weststar, están en la <a href="download.html">página de descargas</a>.</p>
         <table class="spec dl">
           <tr><th>Windows</th><td><a href="https://apps.microsoft.com/detail/9nw8t7w5z4pl">Microsoft Store</a></td></tr>
           <tr><th>Android</th><td><a href="https://play.google.com/store/apps/details?id=org.nordstjernen.WebBrowser">Google Play</a></td></tr>
-          <tr><th>macOS</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.51/nordstjernen-1.0.51-macos-arm64.dmg">nordstjernen-1.0.51-macos-arm64.dmg</a></td></tr>
-          <tr><th>Debian 13</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.51/nordstjernen_1.0.51_debian13_amd64.deb">nordstjernen_1.0.51_debian13_amd64.deb</a></td></tr>
-          <tr><th>Ubuntu 26.04</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.51/nordstjernen_1.0.51_ubuntu26.04_amd64.deb">nordstjernen_1.0.51_ubuntu26.04_amd64.deb</a></td></tr>
-          <tr><th>Fedora 45</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.51/nordstjernen-1.0.51-1.fc45.x86_64.rpm">nordstjernen-1.0.51-1.fc45.x86_64.rpm</a></td></tr>
-          <tr><th>Linux (portátil)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.51/nordstjernen-1.0.51-linux-x86_64.zip">nordstjernen-1.0.51-linux-x86_64.zip</a></td></tr>
-          <tr><th>Linux (AppImage)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.51/nordstjernen-1.0.51-x86_64.AppImage">nordstjernen-1.0.51-x86_64.AppImage</a></td></tr>
-          <tr><th>Código fuente</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/archive/refs/tags/1.0.51.tar.gz">1.0.51.tar.gz</a></td></tr>
+          <tr><th>macOS</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-macos-arm64.dmg">nordstjernen-1.0.55-macos-arm64.dmg</a></td></tr>
+          <tr><th>Debian 13</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_debian13_amd64.deb">nordstjernen_1.0.55_debian13_amd64.deb</a></td></tr>
+          <tr><th>Ubuntu 26.04</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen_1.0.55_ubuntu26.04_amd64.deb">nordstjernen_1.0.55_ubuntu26.04_amd64.deb</a></td></tr>
+          <tr><th>Fedora 45</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-1.fc45.x86_64.rpm">nordstjernen-1.0.55-1.fc45.x86_64.rpm</a></td></tr>
+          <tr><th>Linux (portátil)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-linux-x86_64.zip">nordstjernen-1.0.55-linux-x86_64.zip</a></td></tr>
+          <tr><th>Linux (AppImage)</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/download/1.0.55/nordstjernen-1.0.55-x86_64.AppImage">nordstjernen-1.0.55-x86_64.AppImage</a></td></tr>
+          <tr><th>Código fuente</th><td><a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/archive/refs/tags/1.0.55.tar.gz">1.0.55.tar.gz</a></td></tr>
         </table>
 
         <p><a class="btn-red" href="download.html">Descargar Nordstjernen &raquo;</a></p>

@@ -59,6 +59,42 @@
     <h1 id="news">news</h1>
     <p>Releases and articles from the Nordstjernen project, newest first.</p>
         <ul class="news">
+        <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
+        Weststar <b>1.0.1</b> released &mdash; WebGL 1 and 2 are back, and so are <code>&lt;video&gt;</code> and Media Source Extensions, so YouTube plays; <code>requestPointerLock()</code> takes the mouse, enough for Quake in WebAssembly; cameras are listed on Linux again; positioned boxes are painted in place on scaled displays; and Windows gets an installer.
+        <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
+        Nordstjernen <b>1.0.55</b> released &mdash; browser games: Tetris, Chrome Dino, Minesweeper Online, Sudoku.com, 2048 and Freeciv-web now play; WebGL in workers through <code>OffscreenCanvas</code>; uBlock Origin Lite&rsquo;s network blocking and a Plug-ins menu for extensions; a renderer process for each site; V8&rsquo;s stack trace API; sticky table headers; and two cross-frame script bugs fixed.
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
+        Southstar <b>1.0.12</b> released &mdash; CSS Typed OM, pointer lock, private browsing kept in memory, lichess.org rendered, <code>ScriptProcessorNode</code> audio, worker messages up to 1&nbsp;GiB, a faster Boa and release packages built with profile-guided optimization, and pdf.js 6.5.
+        <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.28</b> released &mdash; Fabrice Bellard&rsquo;s QuickJS is now the only JavaScript engine, with the quickjs-ng patches pages depend on ported to it; YouTube loads again; SDL3 is required, so a build can no longer go silently without sound; web-text-lib takes the security fixes of Pango 1.58.3; and lexbor and QuickJS move to current upstream.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-03">03&nbsp;DEC&nbsp;2026</time> &middot;
+        Nordstjernen <b>1.0.54</b> released &mdash; images from <code>content: url()</code>, editable text that keeps its structure (Gemini&rsquo;s prompt box), list markers and small caps drawn as Chrome draws them, dates and numbers in each locale&rsquo;s own order and digits, a renderer crash on YouTube, TikTok and Discord fixed, less idle CPU on reddit.com, QuickJS&rsquo;s new <code>Map</code> and <code>Set</code>, and hardening of CORS redirects, cookies, CSP and sandboxed frames.
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.54">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-11-30">30&nbsp;NOV&nbsp;2026</time> &middot;
+        Nordstjernen <b>1.0.53</b> released &mdash; a calendar for date fields, the first paint 22% sooner over 58 sites, Reddit&rsquo;s shadow-DOM stylesheets parsed once (2.4&nbsp;GB of memory down to 0.7&nbsp;GB), <code>@namespace</code> selectors, table and quirks-mode layout fixes, a <code>--kiosk</code> window, and a startup crash on Wayland fixed.
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.53">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-11-30">30&nbsp;NOV&nbsp;2026</time> &middot;
+        Northstar <b>1.0.27</b> released &mdash; Web Audio plays sound, WebAssembly threads and exception handling run Emscripten games such as Quake (qwasm), CSS Typed OM, paginated PDF export with <code>--export=pdf:FILE</code>, private browsing that writes nothing to disk, <code>northstar --help</code>, a build with muon, and security fixes for canvas, WebGL, Web Audio and blob module scripts.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.27">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-11-28">28&nbsp;NOV&nbsp;2026</time> &middot;
+        Weststar <b>1.0.0</b>, the first Weststar release &mdash; Northstar 1.0.27 ported from GTK&nbsp;4, Cairo, Pango and GLib to SDL and Weststar&rsquo;s own rasterizer, text layout and core library. It runs on Linux and Windows, builds for Windows XP, and comes as a Windows zip and a Linux AppImage.
+        <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.0">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-11-28">28&nbsp;NOV&nbsp;2026</time> &middot;
+        Nordstjernen <b>1.0.52</b> released &mdash; <code>::first-letter</code>, <code>::before</code> and <code>::after</code> laid out in boxes of their own, CSS counters and counter styles, stylesheet character encodings, sound and picture kept together in video, AAC audio fixed on Linux, Speedometer 3.1 about 9% faster on its slowest tests, and three cross-origin frame isolation holes closed.
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.52">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-11-26">26&nbsp;NOV&nbsp;2026</time> &middot;
         <b>Weststar</b>, a fourth browser in the family &mdash; a fork of Northstar whose GTK&nbsp;4 interface and Cairo renderer are replaced by an SDL3 window and its own 2D rasterizer, with Northstar&rsquo;s C page engine underneath. It runs on Linux and Windows and is licensed under the GNU GPL, version 3 or later; there is no release yet.
         <a href="https://github.com/nordstjernen-web/weststar-sdl-browser">Weststar on GitHub &raquo;</a></li>

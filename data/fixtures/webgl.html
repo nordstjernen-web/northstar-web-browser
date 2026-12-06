@@ -59,6 +59,21 @@ try {
       "#version 300 es\nprecision highp float; out vec4 o;" +
       "void main() { o = vec4(1.); }") !== null));
     log("webgl2 error=" + gl2.getError());
+    /* getBufferSubData must convert its srcOffset/srcLength arguments --
+     * which can run a valueOf that resizes the destination -- before it
+     * borrows the destination's bytes. Here the valueOf shrinks a resizable
+     * destination, so the stale, now-too-large range must be rejected
+     * (GL_INVALID_VALUE), not written through the freed/short buffer. */
+    var gbsdBuf = gl2.createBuffer();
+    gl2.bindBuffer(gl2.ARRAY_BUFFER, gbsdBuf);
+    gl2.bufferData(gl2.ARRAY_BUFFER, new Float32Array(100), gl2.STATIC_DRAW);
+    while (gl2.getError() !== gl2.NO_ERROR) {}
+    var gbsdAb = new ArrayBuffer(400, { maxByteLength: 4000 });
+    var gbsdDst = new Float32Array(gbsdAb);
+    var gbsdEvil = { valueOf: function () { gbsdAb.resize(4); return 0; } };
+    gl2.getBufferSubData(gl2.ARRAY_BUFFER, 0, gbsdDst, gbsdEvil, 100);
+    log("webgl2 getbuffersubdata-stale-rejected=" +
+        (gl2.getError() === gl2.INVALID_VALUE));
   }
 } catch (e) {
   log("exception " + e);

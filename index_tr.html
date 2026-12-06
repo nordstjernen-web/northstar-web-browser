@@ -131,40 +131,47 @@
         <p><a href="innovations-in-nordstjernen-web-browser.html">Nordstjernen web tarayıcısındaki yenilikler</a> hakkında daha fazlasını okuyun.</p>
 
         <h2 id="specs">özellikler</h2>
-        <p>Dört tarayıcı, tek bir motor soyu. <b>Nordstjernen</b> çok sekmeli amiral gemisi tarayıcıdır; <b>Northstar</b> GPL lisanslı, tek işlemli minimalist sürümdür; <b>Southstar</b> ise Rust ile yeniden yazılmış aynı tarayıcıdır. Northstar'ın SDL çatalı olan <a href="#weststar">Weststar</a>, Northstar'ın motorunu çalıştırır ve tabloda yer almaz.</p>
-        <p class="scroll-hint">Üç tarayıcının hepsini görmek için tabloyu yana kaydırın.</p>
+        <p>Dört tarayıcı, tek bir motor soyu. <b>Nordstjernen</b> çok sekmeli amiral gemisi tarayıcıdır; <b>Northstar</b> GPL lisanslı, tek işlemli minimalist sürümdür; <b>Southstar</b> Rust ile yeniden yazılmış aynı tarayıcıdır; <a href="#weststar"><b>Weststar</b></a> ise GTK, Cairo ve Pango yerine kendi çizim ve metin kütüphanelerini kullanan, SDL üzerindeki Northstar'dır.</p>
+        <p class="scroll-hint">Dört tarayıcının hepsini görmek için tabloyu yana kaydırın.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">Teknik özellikler: Nordstjernen 1.0.55 ile Northstar 1.0.28 ve Southstar 1.0.12 karşılaştırması</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th></tr>
+          <caption class="sr-only">Teknik özellikler: Nordstjernen 1.0.55 ile Northstar 1.0.28, Southstar 1.0.12 ve Weststar 1.0.1 karşılaştırması</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
           <tr><th scope="row">sürüm</th>
               <td><b>1.0.55</b> &mdash; 6 Aralık 2026'da yayımlandı &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">sürüm notları</a></td>
               <td><b>1.0.28</b> &mdash; 6 Aralık 2026'da yayımlandı &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">sürüm notları</a></td>
-              <td><b>1.0.12</b> &mdash; 6 Aralık 2026'da yayımlandı &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">sürüm notları</a></td></tr>
+              <td><b>1.0.12</b> &mdash; 6 Aralık 2026'da yayımlandı &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">sürüm notları</a></td>
+              <td><b>1.0.1</b> &mdash; 6 Aralık 2026'da yayımlandı &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">sürüm notları</a></td></tr>
           <tr><th scope="row">karakter</th>
               <td>amiral gemisi tarayıcı &middot; çok pencereli, çok sekmeli</td>
               <td>minimalist sürüm &middot; pencere başına bir sayfa, sekme yok</td>
-              <td>Rust sürümü &middot; çok pencereli, çok sekmeli</td></tr>
+              <td>Rust sürümü &middot; çok pencereli, çok sekmeli</td>
+              <td>Northstar'ın SDL sürümü &middot; pencere başına bir sayfa, sekme yok</td></tr>
           <tr><th scope="row">dil</th>
               <td>C &middot; ~315 kLOC &middot; 1.0.47'den bu yana güvenli Rust ile HTML5 ve URL ayrıştırıcıları &middot; GTK&nbsp;4 kabuğu &middot; JNI üzerinden Java/JVM bağlaması &middot; tamamen denetlenebilir</td>
               <td>C &middot; ~234 kLOC özgün kod &middot; GTK&nbsp;4 kabuğu &middot; tamamen denetlenebilir</td>
-              <td>Rust &middot; 164 crate içinde ~390 kLOC &middot; Cargo ile derlenir &middot; GTK&nbsp;4 kabuğu ve 1.0.9'dan bu yana saf Java Swing kabuğu &middot; C yalnızca bağlandığı sistem kütüphanelerinde</td></tr>
+              <td>Rust &middot; 164 crate içinde ~390 kLOC &middot; Cargo ile derlenir &middot; GTK&nbsp;4 kabuğu ve 1.0.9'dan bu yana saf Java Swing kabuğu &middot; C yalnızca bağlandığı sistem kütüphanelerinde</td>
+              <td>C &middot; ~305 kLOC, kendi 2B rasterleştiricisi, metin yerleşimi ve çekirdek kütüphanesiyle &middot; <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> arayüzlü SDL3 veya SDL2 kabuğu &middot; GTK, Cairo, Pango veya GLib yok</td></tr>
           <tr><th scope="row">mimari</th>
               <td>site başına işlem &mdash; her sekme korumalı alandaki kendi oluşturucu işleminde; başka bir siteye gittiğinde bu işlemi değiştirir (1.0.55'ten beri) &middot; IPC + paylaşılan bellek döşemeleri</td>
               <td>tek işlem &mdash; sayfa motoru, tarayıcı işlemi içinde kendi iş parçacığında</td>
-              <td>sekme başına işlem &mdash; her sekme korumalı alandaki kendi oluşturucu işleminde, IPC + paylaşılan bellek kare arabellekleri</td></tr>
+              <td>sekme başına işlem &mdash; her sekme korumalı alandaki kendi oluşturucu işleminde, IPC + paylaşılan bellek kare arabellekleri</td>
+              <td>tek işlem &mdash; Northstar'ın sayfa motoru kendi iş parçacığında &middot; sayfalar SDL dokularına yüklenir; sabit kutular ve <code>transform</code>/<code>opacity</code> animasyonları GPU'nun taşıdığı katmanlarda</td></tr>
           <tr><th scope="row">javascript</th>
               <td>Fabrice Bellard'ın <a href="https://github.com/bellard/quickjs">QuickJS</a>'inin kaynak ağacındaki, yığını sıkılaştırılmış çatalı &mdash; bayt kodu yorumlayıcısı, JIT yok, yığını ayrılmış bir adres aralığı kafesinde &middot; Temporal ve <code>Intl</code> &middot; quickjs-ng'nin 1.0.50'de kaldırılmasından bu yana tek motor</td>
               <td>Fabrice Bellard'ın <a href="https://github.com/bellard/quickjs">QuickJS</a>'i, master <code>1febd3c</code> sürümünde, yamalı &mdash; bayt kodu yorumlayıcısı, JIT yok &middot; quickjs-ng'nin 1.0.28'de kaldırılmasından bu yana tek motor</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (kaynak ağacındaki çatal) &mdash; Rust yorumlayıcısı, JIT yok &middot; staging dışındaki 52.133 test262 testinin tamamı geçer</td></tr>
+              <td><a href="https://github.com/boa-dev/boa">Boa</a> (kaynak ağacındaki çatal) &mdash; Rust yorumlayıcısı, JIT yok &middot; staging dışındaki 52.133 test262 testinin tamamı geçer</td>
+              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a>, master <code>6ec2310</code> sürümünde &mdash; bayt kodu yorumlayıcısı, JIT yok &middot; özgün QuickJS <code>-Djs_engine=quickjs</code> ile seçilebilir</td></tr>
           <tr><th scope="row">platformlar</th>
               <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm ve pip &middot; freebsd &middot; netbsd</td>
               <td>linux &middot; macos &middot; windows &middot; BSD'ler</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm ve crates.io</td></tr>
+              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm ve crates.io</td>
+              <td>linux &middot; windows &middot; windows xp (32 bit) &middot; macos derlenir ve CI'dan geçer, penceresi henüz denenmedi</td></tr>
           <tr><th scope="row">lisans</th>
               <td>1.0.28'den bu yana çift lisanslı, tercihinize bağlı olarak: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 veya üzeri</a> &mdash; özgür yazılım &middot; ya da <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; 10 yıl sonra MIT, <a href="https://fsl.software/">Functional Source License</a>'tan esinlenmiştir</td>
               <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 veya üzeri</a> &mdash; özgür yazılım</td>
-              <td>Nordstjernen ile aynı çift lisans: tercihinize bağlı olarak <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 veya üzeri</a> ya da <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a></td></tr>
+              <td>Nordstjernen ile aynı çift lisans: tercihinize bağlı olarak <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 veya üzeri</a> ya da <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a></td>
+              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 veya üzeri</a> &mdash; özgür yazılım</td></tr>
         </table>
         </div>
         <p><a href="specs.html">Tüm özellikler &raquo;</a> &mdash; HTML ve CSS, metin, görüntüler, medya, yazdırma, ağ, sıkılaştırma, gizlilik ve standartlar.</p>

@@ -131,40 +131,47 @@
         <p>Saiba mais sobre as <a href="innovations-in-nordstjernen-web-browser.html">inovações do navegador web Nordstjernen</a>.</p>
 
         <h2 id="specs">especificações</h2>
-        <p>Quatro navegadores, uma mesma linhagem de motor. O <b>Nordstjernen</b> é o navegador principal, com várias abas; o <b>Northstar</b> é a edição minimalista de processo único, licenciada sob a GPL; o <b>Southstar</b> é o mesmo navegador reescrito em Rust. O <a href="#weststar">Weststar</a>, o fork do Northstar em SDL, usa o motor do Northstar e não está na tabela.</p>
-        <p class="scroll-hint">Deslize a tabela para o lado para ver os três navegadores.</p>
+        <p>Quatro navegadores, uma mesma linhagem de motor. O <b>Nordstjernen</b> é o navegador principal, com várias abas; o <b>Northstar</b> é a edição minimalista de processo único, licenciada sob a GPL; o <b>Southstar</b> é o mesmo navegador reescrito em Rust; e o <a href="#weststar"><b>Weststar</b></a> é o Northstar sobre SDL, com bibliotecas próprias de desenho e de texto no lugar de GTK, Cairo e Pango.</p>
+        <p class="scroll-hint">Deslize a tabela para o lado para ver os quatro navegadores.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">Especificações técnicas: Nordstjernen 1.0.55 comparado com Northstar 1.0.28 e Southstar 1.0.12</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th></tr>
+          <caption class="sr-only">Especificações técnicas: Nordstjernen 1.0.55 comparado com Northstar 1.0.28, Southstar 1.0.12 e Weststar 1.0.1</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
           <tr><th scope="row">versão</th>
               <td><b>1.0.55</b> &mdash; lançada em 6 de dezembro de 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">notas da versão</a></td>
               <td><b>1.0.28</b> &mdash; lançada em 6 de dezembro de 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">notas da versão</a></td>
-              <td><b>1.0.12</b> &mdash; lançada em 6 de dezembro de 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">notas da versão</a></td></tr>
+              <td><b>1.0.12</b> &mdash; lançada em 6 de dezembro de 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">notas da versão</a></td>
+              <td><b>1.0.1</b> &mdash; lançada em 6 de dezembro de 2026 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">notas da versão</a></td></tr>
           <tr><th scope="row">perfil</th>
               <td>navegador principal &middot; várias janelas, várias abas</td>
               <td>edição minimalista &middot; uma página por janela, sem abas</td>
-              <td>a versão em Rust &middot; várias janelas, várias abas</td></tr>
+              <td>a versão em Rust &middot; várias janelas, várias abas</td>
+              <td>a edição SDL do Northstar &middot; uma página por janela, sem abas</td></tr>
           <tr><th scope="row">linguagem</th>
               <td>C &middot; ~315 kLOC &middot; analisadores de HTML5 e URL em Rust seguro desde a 1.0.47 &middot; interface GTK&nbsp;4 &middot; binding Java/JVM via JNI &middot; totalmente auditável</td>
               <td>C &middot; ~234 kLOC originais &middot; interface GTK&nbsp;4 &middot; totalmente auditável</td>
-              <td>Rust &middot; ~390 kLOC em 164 crates &middot; compilado com Cargo &middot; interface GTK&nbsp;4 e, desde a 1.0.9, uma interface Swing totalmente em Java &middot; C apenas nas bibliotecas do sistema às quais se vincula</td></tr>
+              <td>Rust &middot; ~390 kLOC em 164 crates &middot; compilado com Cargo &middot; interface GTK&nbsp;4 e, desde a 1.0.9, uma interface Swing totalmente em Java &middot; C apenas nas bibliotecas do sistema às quais se vincula</td>
+              <td>C &middot; ~305 kLOC, com rasterizador 2D, layout de texto e biblioteca base próprios &middot; interface SDL3 ou SDL2 com controles em <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> &middot; sem GTK, Cairo, Pango ou GLib</td></tr>
           <tr><th scope="row">arquitetura</th>
               <td>um processo por site &mdash; cada aba em seu próprio processo de renderização isolado, que ela troca ao navegar para outro site (desde a 1.0.55) &middot; IPC + blocos em memória compartilhada</td>
               <td>processo único &mdash; o motor de páginas em sua própria thread dentro do processo do navegador</td>
-              <td>um processo por aba &mdash; cada aba em seu próprio processo de renderização isolado, IPC + framebuffers em memória compartilhada</td></tr>
+              <td>um processo por aba &mdash; cada aba em seu próprio processo de renderização isolado, IPC + framebuffers em memória compartilhada</td>
+              <td>processo único &mdash; o motor de páginas do Northstar em sua própria thread &middot; páginas enviadas para texturas SDL, com caixas fixas e animações de <code>transform</code>/<code>opacity</code> em camadas que a GPU move</td></tr>
           <tr><th scope="row">javascript</th>
               <td>fork incluído e com heap reforçado do <a href="https://github.com/bellard/quickjs">QuickJS</a> de Fabrice Bellard &mdash; interpretador de bytecode, sem JIT, com o heap confinado em uma faixa de endereços reservada &middot; Temporal e <code>Intl</code> &middot; o único motor desde que o quickjs-ng foi removido na 1.0.50</td>
               <td><a href="https://github.com/bellard/quickjs">QuickJS</a> de Fabrice Bellard no commit <code>1febd3c</code> do master, com patches &mdash; interpretador de bytecode, sem JIT &middot; o único motor desde que o quickjs-ng foi removido na 1.0.28</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (fork incluído) &mdash; interpretador em Rust, sem JIT &middot; passa em todos os 52.133 testes do test262 fora de staging</td></tr>
+              <td><a href="https://github.com/boa-dev/boa">Boa</a> (fork incluído) &mdash; interpretador em Rust, sem JIT &middot; passa em todos os 52.133 testes do test262 fora de staging</td>
+              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> no commit <code>6ec2310</code> do master &mdash; interpretador de bytecode, sem JIT &middot; o QuickJS original pode ser selecionado com <code>-Djs_engine=quickjs</code></td></tr>
           <tr><th scope="row">plataformas</th>
               <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm e pip &middot; freebsd &middot; netbsd</td>
               <td>linux &middot; macos &middot; windows &middot; os BSDs</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm e crates.io</td></tr>
+              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm e crates.io</td>
+              <td>linux &middot; windows &middot; windows xp (32 bits) &middot; macos compila e passa na CI, mas a janela ainda não foi testada</td></tr>
           <tr><th scope="row">licença</th>
               <td>licença dupla desde a 1.0.28, à sua escolha: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 ou posterior</a> &mdash; software livre &middot; ou <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; MIT após 10 anos, inspirada na <a href="https://fsl.software/">Functional Source License</a></td>
               <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 ou posterior</a> &mdash; software livre</td>
-              <td>a mesma licença dupla do Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 ou posterior</a> ou <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, à sua escolha</td></tr>
+              <td>a mesma licença dupla do Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 ou posterior</a> ou <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, à sua escolha</td>
+              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 ou posterior</a> &mdash; software livre</td></tr>
         </table>
         </div>
         <p><a href="specs.html">Especificações completas &raquo;</a> &mdash; HTML e CSS, texto, imagens, mídia, impressão, rede, proteção reforçada, privacidade e padrões.</p>

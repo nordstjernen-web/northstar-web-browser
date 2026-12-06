@@ -131,40 +131,47 @@
         <p>Baca selengkapnya tentang <a href="innovations-in-nordstjernen-web-browser.html">inovasi dalam peramban web Nordstjernen</a>.</p>
 
         <h2 id="specs">spesifikasi</h2>
-        <p>Empat peramban, satu garis keturunan mesin. <b>Nordstjernen</b> adalah peramban unggulan dengan banyak tab; <b>Northstar</b> adalah edisi minimalis satu proses berlisensi GPL; <b>Southstar</b> adalah peramban yang sama yang ditulis ulang dalam Rust. <a href="#weststar">Weststar</a>, fork SDL dari Northstar, menjalankan mesin Northstar dan tidak dimuat dalam tabel.</p>
-        <p class="scroll-hint">Geser tabel ke samping untuk melihat ketiga peramban.</p>
+        <p>Empat peramban, satu garis keturunan mesin. <b>Nordstjernen</b> adalah peramban unggulan dengan banyak tab; <b>Northstar</b> adalah edisi minimalis satu proses berlisensi GPL; <b>Southstar</b> adalah peramban yang sama yang ditulis ulang dalam Rust; dan <a href="#weststar"><b>Weststar</b></a> adalah Northstar di atas SDL, dengan pustaka gambar dan teks miliknya sendiri sebagai pengganti GTK, Cairo, dan Pango.</p>
+        <p class="scroll-hint">Geser tabel ke samping untuk melihat keempat peramban.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">Spesifikasi teknis: Nordstjernen 1.0.55 dibandingkan dengan Northstar 1.0.28 dan Southstar 1.0.12</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th></tr>
+          <caption class="sr-only">Spesifikasi teknis: Nordstjernen 1.0.55 dibandingkan dengan Northstar 1.0.28, Southstar 1.0.12, dan Weststar 1.0.1</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
           <tr><th scope="row">versi</th>
               <td><b>1.0.55</b> &mdash; dirilis 6 Desember 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">catatan rilis</a></td>
               <td><b>1.0.28</b> &mdash; dirilis 6 Desember 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">catatan rilis</a></td>
-              <td><b>1.0.12</b> &mdash; dirilis 6 Desember 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">catatan rilis</a></td></tr>
+              <td><b>1.0.12</b> &mdash; dirilis 6 Desember 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">catatan rilis</a></td>
+              <td><b>1.0.1</b> &mdash; dirilis 6 Desember 2026 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">catatan rilis</a></td></tr>
           <tr><th scope="row">karakter</th>
               <td>peramban unggulan &middot; banyak jendela, banyak tab</td>
               <td>edisi minimalis &middot; satu halaman per jendela, tanpa tab</td>
-              <td>versi Rust &middot; banyak jendela, banyak tab</td></tr>
+              <td>versi Rust &middot; banyak jendela, banyak tab</td>
+              <td>edisi SDL dari Northstar &middot; satu halaman per jendela, tanpa tab</td></tr>
           <tr><th scope="row">bahasa</th>
               <td>C &middot; ~315 kLOC &middot; parser HTML5 dan URL dalam Rust yang aman sejak 1.0.47 &middot; shell GTK&nbsp;4 &middot; binding Java/JVM melalui JNI &middot; sepenuhnya dapat diaudit</td>
               <td>C &middot; ~234 kLOC orisinal &middot; shell GTK&nbsp;4 &middot; sepenuhnya dapat diaudit</td>
-              <td>Rust &middot; ~390 kLOC dalam 164 crate &middot; dibangun dengan Cargo &middot; shell GTK&nbsp;4, dan shell Swing murni Java sejak 1.0.9 &middot; C hanya ada di pustaka sistem yang ditautkannya</td></tr>
+              <td>Rust &middot; ~390 kLOC dalam 164 crate &middot; dibangun dengan Cargo &middot; shell GTK&nbsp;4, dan shell Swing murni Java sejak 1.0.9 &middot; C hanya ada di pustaka sistem yang ditautkannya</td>
+              <td>C &middot; ~305 kLOC, dengan rasterizer 2D, tata letak teks, dan pustaka inti miliknya sendiri &middot; shell SDL3 atau SDL2 dengan chrome <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> &middot; tanpa GTK, Cairo, Pango, maupun GLib</td></tr>
           <tr><th scope="row">arsitektur</th>
               <td>satu proses per situs &mdash; setiap tab dalam proses renderer tersendiri di dalam sandbox, yang berganti ketika tab berpindah ke situs lain (sejak 1.0.55) &middot; IPC + tile memori bersama</td>
               <td>satu proses &mdash; mesin halaman di thread tersendiri di dalam proses peramban</td>
-              <td>satu proses per tab &mdash; setiap tab dalam proses renderer tersendiri di dalam sandbox, IPC + framebuffer memori bersama</td></tr>
+              <td>satu proses per tab &mdash; setiap tab dalam proses renderer tersendiri di dalam sandbox, IPC + framebuffer memori bersama</td>
+              <td>satu proses &mdash; mesin halaman Northstar di thread tersendiri &middot; halaman diunggah ke tekstur SDL, dengan kotak fixed serta animasi <code>transform</code>/<code>opacity</code> dalam lapisan yang digerakkan GPU</td></tr>
           <tr><th scope="row">javascript</th>
               <td>fork <a href="https://github.com/bellard/quickjs">QuickJS</a> karya Fabrice Bellard di dalam pohon sumber dengan heap yang diperkuat &mdash; interpreter bytecode, tanpa JIT, heap-nya berada dalam sangkar rentang alamat yang dicadangkan &middot; Temporal dan <code>Intl</code> &middot; satu-satunya mesin sejak quickjs-ng dihapus di 1.0.50</td>
               <td><a href="https://github.com/bellard/quickjs">QuickJS</a> karya Fabrice Bellard pada master <code>1febd3c</code>, dengan tambalan &mdash; interpreter bytecode, tanpa JIT &middot; satu-satunya mesin sejak quickjs-ng dihapus di 1.0.28</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (fork di dalam pohon sumber) &mdash; interpreter Rust, tanpa JIT &middot; seluruh 52.133 tes test262 di luar staging lulus</td></tr>
+              <td><a href="https://github.com/boa-dev/boa">Boa</a> (fork di dalam pohon sumber) &mdash; interpreter Rust, tanpa JIT &middot; seluruh 52.133 tes test262 di luar staging lulus</td>
+              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> pada master <code>6ec2310</code> &mdash; interpreter bytecode, tanpa JIT &middot; QuickJS asli dapat dipilih dengan <code>-Djs_engine=quickjs</code></td></tr>
           <tr><th scope="row">platform</th>
               <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm dan pip &middot; freebsd &middot; netbsd</td>
               <td>linux &middot; macos &middot; windows &middot; BSD</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm dan crates.io</td></tr>
+              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm dan crates.io</td>
+              <td>linux &middot; windows &middot; windows xp (32-bit) &middot; macos dapat dibangun dan lulus CI, jendelanya belum dicoba</td></tr>
           <tr><th scope="row">lisensi</th>
               <td>lisensi ganda sejak 1.0.28, sesuai pilihan Anda: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 atau yang lebih baru</a> &mdash; perangkat lunak bebas &middot; atau <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; MIT setelah 10 tahun, terinspirasi oleh <a href="https://fsl.software/">Functional Source License</a></td>
               <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 atau yang lebih baru</a> &mdash; perangkat lunak bebas</td>
-              <td>lisensi ganda yang sama dengan Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 atau yang lebih baru</a> atau <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, sesuai pilihan Anda</td></tr>
+              <td>lisensi ganda yang sama dengan Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 atau yang lebih baru</a> atau <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, sesuai pilihan Anda</td>
+              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 atau yang lebih baru</a> &mdash; perangkat lunak bebas</td></tr>
         </table>
         </div>
         <p><a href="specs.html">Spesifikasi lengkap &raquo;</a> &mdash; HTML dan CSS, teks, gambar, media, pencetakan, jaringan, pengerasan, privasi, dan standar.</p>

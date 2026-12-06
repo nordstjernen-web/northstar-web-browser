@@ -131,40 +131,47 @@
         <p>Đọc thêm về <a href="innovations-in-nordstjernen-web-browser.html">những đổi mới trong trình duyệt web Nordstjernen</a>.</p>
 
         <h2 id="specs">thông số kỹ thuật</h2>
-        <p>Bốn trình duyệt, một dòng bộ máy. <b>Nordstjernen</b> là trình duyệt chủ lực nhiều tab; <b>Northstar</b> là phiên bản tối giản một tiến trình theo giấy phép GPL; <b>Southstar</b> là chính trình duyệt đó được viết lại bằng Rust. <a href="#weststar">Weststar</a>, bản fork SDL của Northstar, chạy bộ máy của Northstar và không có trong bảng.</p>
-        <p class="scroll-hint">Vuốt bảng sang ngang để xem cả ba trình duyệt.</p>
+        <p>Bốn trình duyệt, một dòng bộ máy. <b>Nordstjernen</b> là trình duyệt chủ lực nhiều tab; <b>Northstar</b> là phiên bản tối giản một tiến trình theo giấy phép GPL; <b>Southstar</b> là chính trình duyệt đó được viết lại bằng Rust; còn <a href="#weststar"><b>Weststar</b></a> là Northstar trên SDL, với thư viện vẽ và thư viện văn bản riêng thay cho GTK, Cairo và Pango.</p>
+        <p class="scroll-hint">Vuốt bảng sang ngang để xem cả bốn trình duyệt.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">Thông số kỹ thuật: so sánh Nordstjernen 1.0.55 với Northstar 1.0.28 và Southstar 1.0.12</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th></tr>
+          <caption class="sr-only">Thông số kỹ thuật: so sánh Nordstjernen 1.0.55 với Northstar 1.0.28, Southstar 1.0.12 và Weststar 1.0.1</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.55</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.28</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.12</a></th><th scope="col"><a href="#weststar">Weststar 1.0.1</a></th></tr>
           <tr><th scope="row">phiên bản</th>
               <td><b>1.0.55</b> &mdash; phát hành ngày 6 tháng 12 năm 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.55">ghi chú phát hành</a></td>
               <td><b>1.0.28</b> &mdash; phát hành ngày 6 tháng 12 năm 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.28">ghi chú phát hành</a></td>
-              <td><b>1.0.12</b> &mdash; phát hành ngày 6 tháng 12 năm 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">ghi chú phát hành</a></td></tr>
+              <td><b>1.0.12</b> &mdash; phát hành ngày 6 tháng 12 năm 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.12">ghi chú phát hành</a></td>
+              <td><b>1.0.1</b> &mdash; phát hành ngày 6 tháng 12 năm 2026 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">ghi chú phát hành</a></td></tr>
           <tr><th scope="row">đặc điểm</th>
               <td>trình duyệt chủ lực &middot; nhiều cửa sổ, nhiều tab</td>
               <td>phiên bản tối giản &middot; mỗi cửa sổ một trang, không có tab</td>
-              <td>phiên bản Rust &middot; nhiều cửa sổ, nhiều tab</td></tr>
+              <td>phiên bản Rust &middot; nhiều cửa sổ, nhiều tab</td>
+              <td>phiên bản SDL của Northstar &middot; mỗi cửa sổ một trang, không có tab</td></tr>
           <tr><th scope="row">ngôn ngữ</th>
               <td>C &middot; ~315 kLOC &middot; trình phân tích HTML5 và URL bằng Rust an toàn từ 1.0.47 &middot; giao diện GTK&nbsp;4 &middot; liên kết Java/JVM qua JNI &middot; có thể kiểm toán hoàn toàn</td>
               <td>C &middot; ~234 kLOC nguyên bản &middot; giao diện GTK&nbsp;4 &middot; có thể kiểm toán hoàn toàn</td>
-              <td>Rust &middot; ~390 kLOC trong 164 crate &middot; biên dịch bằng Cargo &middot; giao diện GTK&nbsp;4, và giao diện Swing thuần Java từ 1.0.9 &middot; C chỉ có trong các thư viện hệ thống mà nó liên kết</td></tr>
+              <td>Rust &middot; ~390 kLOC trong 164 crate &middot; biên dịch bằng Cargo &middot; giao diện GTK&nbsp;4, và giao diện Swing thuần Java từ 1.0.9 &middot; C chỉ có trong các thư viện hệ thống mà nó liên kết</td>
+              <td>C &middot; ~305 kLOC, với bộ raster hóa 2D, bố cục văn bản và thư viện lõi riêng &middot; giao diện SDL3 hoặc SDL2 với khung điều khiển <a href="https://github.com/Immediate-Mode-UI/Nuklear">Nuklear</a> &middot; không dùng GTK, Cairo, Pango hay GLib</td></tr>
           <tr><th scope="row">kiến trúc</th>
               <td>một tiến trình cho mỗi trang web &mdash; mỗi tab trong tiến trình kết xuất riêng có hộp cát, và đổi sang tiến trình khác khi chuyển đến một trang web khác (từ 1.0.55) &middot; IPC + ô (tile) bộ nhớ dùng chung</td>
               <td>một tiến trình &mdash; bộ máy trang chạy trên luồng riêng bên trong tiến trình trình duyệt</td>
-              <td>một tiến trình cho mỗi tab &mdash; mỗi tab trong tiến trình kết xuất riêng có hộp cát, IPC + bộ đệm khung hình dùng chung</td></tr>
+              <td>một tiến trình cho mỗi tab &mdash; mỗi tab trong tiến trình kết xuất riêng có hộp cát, IPC + bộ đệm khung hình dùng chung</td>
+              <td>một tiến trình &mdash; bộ máy trang của Northstar chạy trên luồng riêng &middot; các trang được tải lên texture SDL, còn hộp cố định và hoạt ảnh <code>transform</code>/<code>opacity</code> nằm trong các lớp do GPU di chuyển</td></tr>
           <tr><th scope="row">javascript</th>
               <td>bản fork <a href="https://github.com/bellard/quickjs">QuickJS</a> của Fabrice Bellard nằm trong mã nguồn, với heap được gia cố &mdash; trình thông dịch bytecode, không JIT, heap nằm trong một vùng địa chỉ dành riêng được rào chắn &middot; Temporal và <code>Intl</code> &middot; là bộ máy duy nhất kể từ khi quickjs-ng bị loại bỏ ở 1.0.50</td>
               <td><a href="https://github.com/bellard/quickjs">QuickJS</a> của Fabrice Bellard tại master <code>1febd3c</code>, có vá &mdash; trình thông dịch bytecode, không JIT &middot; là bộ máy duy nhất kể từ khi quickjs-ng bị loại bỏ ở 1.0.28</td>
-              <td><a href="https://github.com/boa-dev/boa">Boa</a> (bản fork trong mã nguồn) &mdash; trình thông dịch Rust, không JIT &middot; vượt qua toàn bộ 52.133 bài kiểm tra test262 ngoài staging</td></tr>
+              <td><a href="https://github.com/boa-dev/boa">Boa</a> (bản fork trong mã nguồn) &mdash; trình thông dịch Rust, không JIT &middot; vượt qua toàn bộ 52.133 bài kiểm tra test262 ngoài staging</td>
+              <td><a href="https://github.com/quickjs-ng/quickjs">quickjs-ng</a> tại master <code>6ec2310</code> &mdash; trình thông dịch bytecode, không JIT &middot; có thể chọn QuickJS gốc bằng <code>-Djs_engine=quickjs</code></td></tr>
           <tr><th scope="row">nền tảng</th>
               <td>linux (gtk) &middot; alpine (musl) &middot; windows &middot; macos &middot; android &middot; java/jvm &middot; npm và pip &middot; freebsd &middot; netbsd</td>
               <td>linux &middot; macos &middot; windows &middot; các hệ BSD</td>
-              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm và crates.io</td></tr>
+              <td>linux &middot; windows &middot; macos &middot; freebsd &middot; netbsd &middot; java/jvm &middot; npm và crates.io</td>
+              <td>linux &middot; windows &middot; windows xp (32-bit) &middot; macos biên dịch được và qua CI, cửa sổ chưa được thử</td></tr>
           <tr><th scope="row">giấy phép</th>
               <td>cấp phép kép từ 1.0.28, tùy bạn lựa chọn: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 trở lên</a> &mdash; phần mềm tự do &middot; hoặc <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">NSL-1.0</a> &rarr; MIT sau 10 năm, lấy cảm hứng từ <a href="https://fsl.software/">Functional Source License</a></td>
               <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 trở lên</a> &mdash; phần mềm tự do</td>
-              <td>cùng giấy phép kép như Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 trở lên</a> hoặc <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, tùy bạn lựa chọn</td></tr>
+              <td>cùng giấy phép kép như Nordstjernen: <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 trở lên</a> hoặc <a href="https://github.com/nordstjernen-web/southstar-browser/blob/main/License.md">NSL-1.0</a>, tùy bạn lựa chọn</td>
+              <td><a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 trở lên</a> &mdash; phần mềm tự do</td></tr>
         </table>
         </div>
         <p><a href="specs.html">Thông số kỹ thuật đầy đủ &raquo;</a> &mdash; HTML và CSS, văn bản, hình ảnh, đa phương tiện, in ấn, mạng, tăng cường bảo mật, quyền riêng tư và tiêu chuẩn.</p>

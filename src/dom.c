@@ -962,13 +962,6 @@ ns_tag_lookup(const char *name)
     return NS_TAG_UNKNOWN;
 }
 
-/* Returns the name of a tag id, or NULL for NS_TAG_UNKNOWN. */
-const char *
-ns_tag_name(ns_tag tag)
-{
-    return tag > NS_TAG_UNKNOWN && tag < NS_TAG_COUNT ? ns_tag_names[tag] : NULL;
-}
-
 /* Namespace URI of an element: SVG and MathML from flags, else the stored URI. */
 const char *
 ns_element_namespace_uri(const ns_node *n)

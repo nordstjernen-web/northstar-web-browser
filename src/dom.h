@@ -185,7 +185,6 @@ ns_node_src_line(const ns_node *n)
 
 ns_node_extra *ns_node_extra_get(ns_node *n);
 ns_tag ns_tag_lookup(const char *name);
-const char *ns_tag_name(ns_tag tag);
 const char *ns_element_namespace_uri(const ns_node *n);
 void ns_node_arm_invalidator(ns_node *n, ns_node_invalidator invalidate);
 void ns_node_disarm_invalidator(ns_node *n);

@@ -25,11 +25,6 @@ JSClassID ns_new_class_id(JSClassID *pclass_id)
     return (JSClassID)id;
 }
 
-JSContext *JS_GetCallerRealm(JSContext *ctx)
-{
-    return ctx;
-}
-
 JSContext *JS_GetFunctionRealm(JSContext *ctx, JSValueConst func_obj)
 {
     (void)func_obj;

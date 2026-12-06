@@ -35884,43 +35884,7 @@ scope_shadow_css(const char *flat_css, const char *host_id, gboolean frame_scope
     return g_string_free(out, FALSE);
 }
 
-/* Returns a style element's CSS if its media matches, scoped for shadow roots or frames. */
-static char *
-style_element_final_css(ns_node *style)
-{
-    if (!ns_node_is_tag(style, NS_TAG_STYLE)) return NULL;
-    const char *media = ns_element_get_attr(style, "media");
-    if (media && *media && !ns_css_media_query_matches(media)) return NULL;
-    GString *buf = g_string_new(NULL);
-    append_text_children(style, buf, 0);
-    if (buf->len == 0) {
-        g_string_free(buf, TRUE);
-        return NULL;
-    }
-    gboolean frame_scope = FALSE;
-    char *host_id = style_host_scope_id(style);
-    if (!host_id) {
-        host_id = style_iframe_scope_id(style);
-        frame_scope = host_id != NULL;
-    }
-    if (host_id) {
-        char *flat = css_flatten_nesting(buf->str, (gssize)buf->len);
-        char *rewritten = scope_shadow_css(flat, host_id, frame_scope);
-        g_free(flat);
-        g_free(host_id);
-        g_string_free(buf, TRUE);
-        return rewritten;
-    }
-    return g_string_free(buf, FALSE);
-}
-
-char *
-ns_css_style_element_text(ns_node *style)
-{
-    return style_element_final_css(style);
-}
-
-/* The CSS style_element_final_css() built for a <style> element, with the
+/* The final CSS built for a <style> element, with the
  * element text and scope it was built from.  Every cascade asks for every
  * sheet again; for a style in a frame or shadow root the answer costs a
  * flattening and a scoping pass over the whole text, and a page such as
@@ -35982,8 +35946,8 @@ text_children_match(const ns_node *n, const char *raw, gsize len, gsize *pos,
     return TRUE;
 }
 
-/* ns_css_style_element_text() without the copy: the text is owned by a memo
- * and stays valid until the next call for the same element or the next
+/* The final CSS of a <style> element.  The text is owned by a memo and
+ * stays valid until the next call for the same element or the next
  * ns_css_style_element_cache_begin().  The memo is checked against the
  * element's text and scope on every call, so a changed sheet is rebuilt.
  * *notes is a word the caller may keep facts about the text in; it is zero

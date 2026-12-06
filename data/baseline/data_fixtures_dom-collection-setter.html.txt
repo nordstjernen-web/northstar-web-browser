@@ -1,0 +1,4 @@
+scripts len=3
+setter fired during collection=0
+done
+

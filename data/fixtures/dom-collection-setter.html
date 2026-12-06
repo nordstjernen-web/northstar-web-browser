@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>DOM collection builders ignore Array.prototype setters</title>
+<script id="s1"></script><script id="s2"></script>
+<pre id="out"></pre>
+<script>
+/* DOM collection builders such as document.scripts descend live node
+ * structures (here the tag index) and store each match into a result array.
+ * If that store honoured an indexed setter the page installed on
+ * Array.prototype, the setter would run during the walk and could call
+ * document.open(), freeing the index bucket still being read -- a
+ * use-after-free, the sibling of an earlier querySelectorAll fix. The
+ * builders now define each entry, so no page script runs during the walk:
+ * the setter never fires and the collection is complete. With the bug the
+ * setter swallows every entry, so the length reads back as 0. */
+var out = document.getElementById("out");
+function log(s) { out.textContent += s + "\n"; }
+
+var fired = 0;
+for (var k = 0; k < 8; k++) {
+  (function (i) {
+    Object.defineProperty(Array.prototype, i, { configurable: true,
+      get: function () { return this["__v" + i]; },
+      set: function () { fired++; this["__v" + i] = arguments[0]; } });
+  })(k);
+}
+
+var scripts = document.scripts;
+log("scripts len=" + scripts.length);
+log("setter fired during collection=" + fired);
+
+for (var j = 0; j < 8; j++) delete Array.prototype[j];
+log("done");
+</script>

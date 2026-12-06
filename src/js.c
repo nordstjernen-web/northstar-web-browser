@@ -4596,6 +4596,21 @@ ns_make_element(JSContext *ctx, const ns_node *cnode)
     return obj;
 }
 
+/* Appends an element wrapper for node to a result array at index idx as an
+ * own data property. Unlike JS_SetPropertyUint32 this bypasses any indexed
+ * setter a page has installed on Array.prototype: such a setter would
+ * otherwise run in the middle of a live-DOM collection walk (the callers here
+ * store elements while descending the tree, holding raw ns_node pointers) and
+ * could mutate the document or run document.open(), freeing nodes still being
+ * walked -- a use-after-free. Defining the property runs no page script. */
+static void
+ns_dom_result_append(JSContext *ctx, JSValueConst arr, uint32_t idx,
+                     const ns_node *node)
+{
+    JS_DefinePropertyValueUint32(ctx, arr, idx, ns_make_element(ctx, node),
+                                 JS_PROP_C_W_E);
+}
+
 const ns_node *
 ns_unwrap_element(JSValueConst val)
 {
@@ -8000,8 +8015,7 @@ ns_element_get_properties(JSContext *ctx, JSValueConst this_val)
         g_hash_table_destroy(propset);
     }
     for (guint i = 0; i < nodes->len; i++)
-        JS_SetPropertyUint32(ctx, arr, i,
-                             ns_make_element(ctx, g_ptr_array_index(nodes, i)));
+        ns_dom_result_append(ctx, arr, i, g_ptr_array_index(nodes, i));
     JSValue coll = ns_nodelist_from_array(ctx, arr);
 
     JSValue names_arr = JS_NewArray(ctx);
@@ -8081,7 +8095,7 @@ microdata_collect_top_items(ns_node *n, GHashTable *wanted, JSContext *ctx,
     if (n->kind == NS_NODE_ELEMENT && microdata_has_itemscope(n) &&
         !microdata_has_itemprop(n) &&
         microdata_item_matches_types(n, wanted))
-        JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, n));
+        ns_dom_result_append(ctx, arr, (*idx)++, n);
     for (ns_node *c = n->first_child; c; c = c->next_sibling)
         microdata_collect_top_items(c, wanted, ctx, arr, idx, depth + 1);
 }
@@ -10622,7 +10636,7 @@ ns_event_composed_path(JSContext *ctx, JSValueConst this_val, int argc, JSValueC
     const ns_node *node = ns_unwrap_element(target);
     JS_FreeValue(ctx, target);
     for (const ns_node *cur = node; cur; cur = cur->parent)
-        JS_SetPropertyUint32(ctx, arr, idx++, ns_make_element(ctx, cur));
+        ns_dom_result_append(ctx, arr, idx++, cur);
     return arr;
 }
 
@@ -34236,7 +34250,7 @@ ns_collect_by_tag_h(const ns_node *n, const char *tag, const char *tag_lower,
     if (!n || depth >= 512) return;
     if (n->kind == NS_NODE_ELEMENT && n->name &&
         ns_tag_query_matches(n, tag, tag_lower))
-        JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, n));
+        ns_dom_result_append(ctx, arr, (*idx)++, n);
     if (ns_node_is_html_tag(n, NS_TAG_TEMPLATE)) return;
     for (const ns_node *c = n->first_child; c; c = c->next_sibling) {
         if (ns_dom_hidden_child(c)) continue;
@@ -34300,7 +34314,7 @@ ns_collect_by_class(const ns_node *n, const char *cls, gboolean ci,
 {
     if (!n || depth >= 512) return;
     if (n->kind == NS_NODE_ELEMENT && element_has_class(n, cls, ci))
-        JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, n));
+        ns_dom_result_append(ctx, arr, (*idx)++, n);
     if (ns_node_is_html_tag(n, NS_TAG_TEMPLATE)) return;
     for (const ns_node *c = n->first_child; c; c = c->next_sibling) {
         if (ns_dom_hidden_child(c)) continue;
@@ -34365,7 +34379,7 @@ ns_walk_all_matches(const ns_node *root, GPtrArray *sels, JSContext *ctx,
 {
     if (!root || depth >= 512) return;
     if (root->kind == NS_NODE_ELEMENT && ns_matches_any_selector(sels, root))
-        JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, root));
+        ns_dom_result_append(ctx, arr, (*idx)++, root);
     if (ns_node_is_html_tag(root, NS_TAG_TEMPLATE)) return;
     for (const ns_node *c = root->first_child; c; c = c->next_sibling) {
         if (ns_dom_hidden_child(c)) continue;
@@ -34595,7 +34609,7 @@ ns_collect_by_class_walk(const ns_node *n, const char *cls, JSContext *ctx,
 {
     if (!n || depth >= 512) return;
     if (ns_element_has_class(n, cls))
-        JS_SetPropertyUint32(ctx, arr, (*i)++, ns_make_element(ctx, n));
+        ns_dom_result_append(ctx, arr, (*i)++, n);
     for (const ns_node *c = n->first_child; c; c = c->next_sibling) {
         if (ns_dom_hidden_child(c)) continue;
         ns_collect_by_class_walk(c, cls, ctx, arr, i, depth + 1);
@@ -34624,7 +34638,7 @@ ns_collect_by_tag_walk(const ns_node *n, const char *tag, JSContext *ctx,
     if (!n || depth >= 512) return;
     if (n->kind == NS_NODE_ELEMENT && n->name &&
         g_ascii_strcasecmp(n->name, tag) == 0)
-        JS_SetPropertyUint32(ctx, arr, (*i)++, ns_make_element(ctx, n));
+        ns_dom_result_append(ctx, arr, (*i)++, n);
     for (const ns_node *c = n->first_child; c; c = c->next_sibling) {
         if (ns_dom_hidden_child(c)) continue;
         ns_collect_by_tag_walk(c, tag, ctx, arr, i, depth + 1);
@@ -34661,7 +34675,7 @@ ns_collect_by_id_walk(const ns_node *n, const char *id, JSContext *ctx,
 {
     if (!n || depth >= 512) return;
     if (ns_element_id_is(n, id))
-        JS_SetPropertyUint32(ctx, arr, (*i)++, ns_make_element(ctx, n));
+        ns_dom_result_append(ctx, arr, (*i)++, n);
     for (const ns_node *c = n->first_child; c; c = c->next_sibling) {
         if (ns_dom_hidden_child(c)) continue;
         ns_collect_by_id_walk(c, id, ctx, arr, i, depth + 1);
@@ -34698,7 +34712,7 @@ ns_query_selector_simple(JSContext *ctx, const ns_node *root, const char *sel,
         JSValue arr = JS_NewArray(ctx);
         uint32_t i = 0;
         if (include_self && ns_element_id_is(root, sel + 1))
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, root));
+            ns_dom_result_append(ctx, arr, i++, root);
         for (const ns_node *c = root->first_child; c; c = c->next_sibling) {
             if (ns_dom_hidden_child(c)) continue;
             ns_collect_by_id_walk(c, sel + 1, ctx, arr, &i, 0);
@@ -34756,7 +34770,7 @@ ns_query_selector_simple(JSContext *ctx, const ns_node *root, const char *sel,
         JSValue arr = JS_NewArray(ctx);
         uint32_t i = 0;
         if (include_self && ns_element_has_class(root, sel + 1))
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, root));
+            ns_dom_result_append(ctx, arr, i++, root);
         for (const ns_node *c = root->first_child; c; c = c->next_sibling) {
             if (ns_dom_hidden_child(c)) continue;
             ns_collect_by_class_walk(c, sel + 1, ctx, arr, &i, 0);
@@ -34814,7 +34828,7 @@ ns_query_selector_simple(JSContext *ctx, const ns_node *root, const char *sel,
         uint32_t i = 0;
         if (include_self && root->kind == NS_NODE_ELEMENT && root->name &&
             g_ascii_strcasecmp(root->name, sel) == 0)
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, root));
+            ns_dom_result_append(ctx, arr, i++, root);
         for (const ns_node *c = root->first_child; c; c = c->next_sibling) {
             if (ns_dom_hidden_child(c)) continue;
             ns_collect_by_tag_walk(c, sel, ctx, arr, &i, 0);
@@ -34875,7 +34889,7 @@ ns_query_key_index(JSContext *ctx, const ns_node *root, GPtrArray *sels,
                       ns_css_selector_matches(sel, single);
         if (want_all) {
             JSValue arr = JS_NewArray(ctx);
-            if (ok) JS_SetPropertyUint32(ctx, arr, 0, ns_make_element(ctx, single));
+            if (ok) ns_dom_result_append(ctx, arr, 0, single);
             *out = ns_nodelist_from_array(ctx, arr);
         } else {
             *out = ok ? ns_make_element(ctx, single) : JS_NULL;
@@ -34997,7 +35011,7 @@ ns_query_selector_impl(JSContext *ctx, const ns_node *root,
             uint32_t i = 0;
             if (include_self && root->kind == NS_NODE_ELEMENT &&
                 ns_matches_any_selector(sels, root))
-                JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, root));
+                ns_dom_result_append(ctx, arr, i++, root);
             for (const ns_node *c = root->first_child; c; c = c->next_sibling) {
                 if (ns_dom_hidden_child(c)) continue;
                 ns_walk_all_matches(c, sels, ctx, arr, &i, 0);
@@ -37178,7 +37192,7 @@ ns_collect_labels_for(JSContext *ctx, const ns_node *scan, const ns_node *n,
     if (!scan || depth >= 512) return;
     if (ns_node_is_tag(scan, NS_TAG_LABEL) &&
         ns_label_associated_control(scan) == n)
-        JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, scan));
+        ns_dom_result_append(ctx, arr, (*idx)++, scan);
     for (const ns_node *c = scan->first_child; c; c = c->next_sibling)
         ns_collect_labels_for(ctx, c, n, arr, idx, depth + 1);
 }
@@ -38541,8 +38555,7 @@ ns_slot_collect_assigned(JSContext *ctx, JSValue arr, const ns_node *slot,
     else
         ns_slot_collect_direct(nodes, slot, elements_only);
     for (guint i = 0; i < nodes->len; i++)
-        JS_SetPropertyUint32(ctx, arr, i,
-                             ns_make_element(ctx, g_ptr_array_index(nodes, i)));
+        ns_dom_result_append(ctx, arr, i, g_ptr_array_index(nodes, i));
     g_ptr_array_free(nodes, TRUE);
 }
 
@@ -39864,7 +39877,7 @@ ns_form_collect_controls(const ns_node *form, const ns_node *scan,
         if (ns_node_name_is_any_of(c, controls) &&
             ns_form_owner(c, doc) == form &&
             (include_image || !ns_node_is_image_input(c)))
-            JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, (*idx)++, c);
         ns_form_collect_controls(form, c, doc, ctx, arr, idx, depth + 1, include_image);
     }
 }
@@ -39886,7 +39899,7 @@ ns_form_collect_radio_nodes(const ns_node *form, const ns_node *scan,
             const char *id = ns_element_get_attr(c, "id");
             const char *nm = ns_element_get_attr(c, "name");
             if ((id && strcmp(id, name) == 0) || (nm && strcmp(nm, name) == 0))
-                JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, c));
+                ns_dom_result_append(ctx, arr, (*idx)++, c);
         }
         ns_form_collect_radio_nodes(form, c, doc, name, ctx, arr, idx, depth + 1);
     }
@@ -39906,7 +39919,7 @@ ns_fieldset_collect_listed(const ns_node *scan, JSContext *ctx, JSValue arr,
         /* Not the document of a frame below the fieldset, nor a shadow tree. */
         if (ns_dom_hidden_child(c)) continue;
         if (ns_node_name_is_any_of(c, controls))
-            JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, (*idx)++, c);
         ns_fieldset_collect_listed(c, ctx, arr, idx, depth + 1);
     }
 }
@@ -39921,7 +39934,7 @@ ns_collect_links(const ns_node *n, JSContext *ctx, JSValue arr, uint32_t *idx,
         if (ns_dom_hidden_child(c)) continue;
         if ((ns_node_is_tag(c, NS_TAG_A) || ns_node_is_tag(c, NS_TAG_AREA)) &&
             ns_element_get_attr(c, "href"))
-            JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, (*idx)++, c);
         ns_collect_links(c, ctx, arr, idx, depth + 1);
     }
 }
@@ -39941,13 +39954,13 @@ ns_live_build(JSContext *ctx, ns_live_back *b)
         if (!ns_node_is_html_tag(root, NS_TAG_TEMPLATE))
             for (const ns_node *c = root->first_child; c; c = c->next_sibling)
                 if (c->kind == NS_NODE_ELEMENT && !ns_node_is_shadow_root(c))
-                    JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, c));
+                    ns_dom_result_append(ctx, arr, i++, c);
         break;
     case NS_LIVE_CHILDNODES:
         if (!ns_node_is_html_tag(root, NS_TAG_TEMPLATE))
             for (const ns_node *c = root->first_child; c; c = c->next_sibling)
                 if (!ns_node_is_embedded_document(c) && !ns_node_is_shadow_root(c))
-                    JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, c));
+                    ns_dom_result_append(ctx, arr, i++, c);
         break;
     case NS_LIVE_BY_TAG:
     case NS_LIVE_DOC_TAG:
@@ -40865,23 +40878,20 @@ ns_element_table_rows(JSContext *ctx, JSValueConst this_val)
         if (ns_node_is_tag(c, NS_TAG_THEAD))
             for (const ns_node *r = c->first_child; r; r = r->next_sibling)
                 if (ns_node_is_tag(r, NS_TAG_TR))
-                    JS_SetPropertyUint32(ctx, arr, idx++,
-                                         ns_make_element(ctx, r));
+                    ns_dom_result_append(ctx, arr, idx++, r);
     for (const ns_node *c = tbl->first_child; c; c = c->next_sibling) {
         if (ns_node_is_tag(c, NS_TAG_TR))
-            JS_SetPropertyUint32(ctx, arr, idx++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, idx++, c);
         else if (ns_node_is_tag(c, NS_TAG_TBODY))
             for (const ns_node *r = c->first_child; r; r = r->next_sibling)
                 if (ns_node_is_tag(r, NS_TAG_TR))
-                    JS_SetPropertyUint32(ctx, arr, idx++,
-                                         ns_make_element(ctx, r));
+                    ns_dom_result_append(ctx, arr, idx++, r);
     }
     for (const ns_node *c = tbl->first_child; c; c = c->next_sibling)
         if (ns_node_is_tag(c, NS_TAG_TFOOT))
             for (const ns_node *r = c->first_child; r; r = r->next_sibling)
                 if (ns_node_is_tag(r, NS_TAG_TR))
-                    JS_SetPropertyUint32(ctx, arr, idx++,
-                                         ns_make_element(ctx, r));
+                    ns_dom_result_append(ctx, arr, idx++, r);
     return arr;
 }
 
@@ -40919,7 +40929,7 @@ ns_element_table_tbodies(JSContext *ctx, JSValueConst this_val)
     uint32_t i = 0;
     for (const ns_node *c = tbl->first_child; c; c = c->next_sibling)
         if (ns_node_is_tag(c, NS_TAG_TBODY))
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, i++, c);
     return arr;
 }
 
@@ -40934,7 +40944,7 @@ ns_element_tr_cells(JSContext *ctx, JSValueConst this_val)
     for (const ns_node *c = tr->first_child; c; c = c->next_sibling)
         if (ns_node_is_tag(c, NS_TAG_TD) ||
             ns_node_is_tag(c, NS_TAG_TH))
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, i++, c);
     return arr;
 }
 
@@ -41379,11 +41389,11 @@ ns_element_get_options(JSContext *ctx, JSValueConst this_val)
     for (const ns_node *c = el->first_child; c; c = c->next_sibling) {
         if (c->kind != NS_NODE_ELEMENT || !c->name) continue;
         if (ns_node_is_tag(c, NS_TAG_OPTION))
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, c));
+            ns_dom_result_append(ctx, arr, i++, c);
         else if (ns_node_is_tag(c, NS_TAG_OPTGROUP)) {
             for (const ns_node *cc = c->first_child; cc; cc = cc->next_sibling)
                 if (ns_node_is_tag(cc, NS_TAG_OPTION))
-                    JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, cc));
+                    ns_dom_result_append(ctx, arr, i++, cc);
         }
     }
 bind:
@@ -41414,7 +41424,7 @@ ns_element_get_selectedOptions(JSContext *ctx, JSValueConst this_val)
     uint32_t i = 0;
     if (!ns_element_get_attr(el, "multiple")) {
         const ns_node *opt = ns_select_chosen_option(el);
-        if (opt) JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, opt));
+        if (opt) ns_dom_result_append(ctx, arr, i++, opt);
         goto bind;
     }
     GPtrArray *opts = g_ptr_array_new();
@@ -41422,7 +41432,7 @@ ns_element_get_selectedOptions(JSContext *ctx, JSValueConst this_val)
     for (guint k = 0; k < opts->len; k++) {
         const ns_node *o = g_ptr_array_index(opts, k);
         if (ns_option_is_selected(o))
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, o));
+            ns_dom_result_append(ctx, arr, i++, o);
     }
     g_ptr_array_free(opts, TRUE);
 bind:
@@ -48943,8 +48953,7 @@ ns_document_collect_by_tag(JSContext *ctx, JSValueConst this_val,
         GPtrArray *list = ns_doc_tag_index_lookup(doc, tag);
         if (list)
             for (guint k = 0; k < list->len; k++)
-                JS_SetPropertyUint32(ctx, arr, idx++,
-                                     ns_make_element(ctx, g_ptr_array_index(list, k)));
+                ns_dom_result_append(ctx, arr, idx++, g_ptr_array_index(list, k));
         return arr;
     }
     GQueue q = G_QUEUE_INIT;
@@ -48955,7 +48964,7 @@ ns_document_collect_by_tag(JSContext *ctx, JSValueConst this_val,
             if (ns_dom_hidden_child(c)) continue;
             if (c->kind == NS_NODE_ELEMENT && c->name &&
                 g_ascii_strcasecmp(c->name, tag) == 0)
-                JS_SetPropertyUint32(ctx, arr, idx++, ns_make_element(ctx, c));
+                ns_dom_result_append(ctx, arr, idx++, c);
             g_queue_push_tail(&q, c);
         }
     }
@@ -49040,7 +49049,7 @@ ns_document_get_anchors(JSContext *ctx, JSValueConst this_val)
             if (ns_dom_hidden_child(c)) continue;
             if (ns_node_is_tag(c, NS_TAG_A) &&
                 ns_element_get_attr(c, "name"))
-                JS_SetPropertyUint32(ctx, arr, idx++, ns_make_element(ctx, c));
+                ns_dom_result_append(ctx, arr, idx++, c);
             g_queue_push_tail(&q, c);
         }
     }
@@ -49270,7 +49279,7 @@ ns_document_elements_from_point(JSContext *ctx, JSValueConst this_val,
             const ns_node *n = g_ptr_array_index(prefix, j);
             n = ns_hit_target_in_scope(n, scope);
             if (!n || n == last_emitted) continue;
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, n));
+            ns_dom_result_append(ctx, arr, i++, n);
             last_emitted = n;
             if (n == root) root_emitted = TRUE;
         }
@@ -49281,13 +49290,13 @@ ns_document_elements_from_point(JSContext *ctx, JSValueConst this_val,
         n = ns_hit_target_in_scope(n, scope);
         if (n && n->kind == NS_NODE_ELEMENT) {
             if (n == last_emitted) continue;
-            JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, n));
+            ns_dom_result_append(ctx, arr, i++, n);
             last_emitted = n;
             if (n == root) root_emitted = TRUE;
         }
     }
     if (root && !root_emitted)
-        JS_SetPropertyUint32(ctx, arr, i++, ns_make_element(ctx, root));
+        ns_dom_result_append(ctx, arr, i++, root);
     g_ptr_array_free(hits, TRUE);
     return arr;
 }
@@ -54870,8 +54879,7 @@ ns_collect_by_tag_ns(const ns_node *n, const char *ns, gboolean ns_wild,
         if (ns_ok) {
             const char *ln = ns_node_local_name_ptr(n);
             if (local_wild || (ln && strcmp(ln, local) == 0))
-                JS_SetPropertyUint32(ctx, arr, (*idx)++,
-                                     ns_make_element(ctx, n));
+                ns_dom_result_append(ctx, arr, (*idx)++, n);
         }
     }
     if (ns_node_is_html_tag(n, NS_TAG_TEMPLATE)) return;
@@ -56562,7 +56570,7 @@ ns_collect_by_name(const ns_node *root, const char *name,
     if (root->kind == NS_NODE_ELEMENT) {
         const char *n = ns_element_get_attr(root, "name");
         if (n && strcmp(n, name) == 0)
-            JS_SetPropertyUint32(ctx, arr, (*idx)++, ns_make_element(ctx, root));
+            ns_dom_result_append(ctx, arr, (*idx)++, root);
     }
     if (ns_node_is_html_tag(root, NS_TAG_TEMPLATE)) return;
     for (const ns_node *c = root->first_child; c; c = c->next_sibling) {

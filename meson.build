@@ -1,7 +1,7 @@
 project(
   'northstar',
   'c',
-  version: '1.0.28',
+  version: '1.0.29-dev',
   license: 'GPL-3.0-or-later',
   license_files: ['LICENSE', 'THIRD-PARTY-LICENSES.md'],
   default_options: {

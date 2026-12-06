@@ -48,10 +48,10 @@ optdepends=(
   'gst-libav: H.264 and other video through GStreamer'
 )
 _lexbor_commit=7e278c0188489bfce6b71ced0cc900cbb31e6244
-_quickjs_ng_commit=9b061718955874e648d8c2bf2910a717aac8fa63
+_quickjs_commit=1febd3c32a91a246a452428b33020a4a5ebc2c21
 source=("$pkgname-$pkgver.tar.gz::https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/$pkgver.tar.gz"
         "lexbor::git+https://github.com/lexbor/lexbor.git#commit=$_lexbor_commit"
-        "quickjs-ng::git+https://github.com/quickjs-ng/quickjs.git#commit=$_quickjs_ng_commit"
+        "quickjs::git+https://github.com/bellard/quickjs.git#commit=$_quickjs_commit"
         "wasm-micro-runtime-WAMR-2.4.6.tar.gz::https://github.com/bytecodealliance/wasm-micro-runtime/archive/refs/tags/WAMR-2.4.6.tar.gz"
         "wuffs-0.4.0-alpha.12.tar.gz::https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.12.tar.gz")
 # WAMR and Wuffs are wrap-file subprojects: meson extracts and patches them
@@ -87,7 +87,7 @@ _add_subproject() {
 
 prepare() {
   _add_subproject lexbor "$_lexbor_commit"
-  _add_subproject quickjs-ng "$_quickjs_ng_commit"
+  _add_subproject quickjs "$_quickjs_commit"
   mkdir -p "$_srcdir/subprojects/packagecache"
   cp wasm-micro-runtime-WAMR-2.4.6.tar.gz wuffs-0.4.0-alpha.12.tar.gz \
     "$_srcdir/subprojects/packagecache/"
@@ -109,7 +109,7 @@ build() {
 }
 
 package() {
-  # lexbor and quickjs-ng are linked statically; their headers and archives
+  # lexbor and quickjs are linked statically; their headers and archives
   # are not shipped.
   meson install -C build --destdir "$pkgdir" --skip-subprojects
 

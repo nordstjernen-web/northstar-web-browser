@@ -1796,6 +1796,23 @@ ns_node_is_embedded_document(const ns_node *n)
     return n && n->kind == NS_NODE_DOCUMENT && n->parent != NULL;
 }
 
+/* The frame element whose embedded document n is, or is inside; NULL for a
+ * node of the top document.  Only a document node hangs content off a frame
+ * element: the element's other children (fallback content, nodes a script
+ * appended) and the frame element itself belong to the document the frame
+ * element is in. */
+ns_node *
+ns_node_enclosing_frame(const ns_node *n)
+{
+    for (const ns_node *p = n; p && p->parent; p = p->parent)
+        if (p->kind == NS_NODE_DOCUMENT && !(p->flags & NS_NODE_FRAGMENT) &&
+            (ns_node_is_tag(p->parent, NS_TAG_IFRAME) ||
+             ns_node_is_tag(p->parent, NS_TAG_FRAME) ||
+             ns_node_is_tag(p->parent, NS_TAG_OBJECT)))
+            return (ns_node *)p->parent;
+    return NULL;
+}
+
 /* Topmost ancestor, crossing frame documents; bounded by the max DOM depth. */
 const ns_node *
 ns_node_root(const ns_node *n)

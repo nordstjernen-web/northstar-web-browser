@@ -3478,11 +3478,8 @@ browser_perform_form_navigation(ns_browser *b, const ns_node *form,
      * post to its embedder as if the embedder had. */
     const char *form_base = b->base_url;
     g_clear_pointer(&b->pending_nav_initiator, g_free);
-    for (const ns_node *p = form->parent; p; p = p->parent) {
-        if (!ns_node_is_tag(p, NS_TAG_IFRAME) &&
-            !ns_node_is_tag(p, NS_TAG_FRAME) &&
-            !ns_node_is_tag(p, NS_TAG_OBJECT))
-            continue;
+    for (const ns_node *p = ns_node_enclosing_frame(form); p;
+         p = ns_node_enclosing_frame(p)) {
         const char *fu = ns_element_get_attr(p, "data-nd-frame-url");
         gboolean opaque = ns_element_get_attr(p, "data-nd-frame-opaque") != NULL;
         if (fu && *fu) form_base = fu;

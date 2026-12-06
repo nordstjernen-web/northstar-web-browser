@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AudioContext close() re-entrancy guard</title>
+<pre id="out"></pre>
+<script>
+/* A page must not be able to turn AudioContext.state (or the internal _ct)
+ * into an accessor: its getter/setter would otherwise run during close()'s
+ * teardown and could re-enter close(), freeing the context record while the
+ * outer call still uses it. The properties are defined non-configurable, so
+ * installing an accessor throws and close() runs to completion. */
+var out = document.getElementById("out");
+function log(s) { out.textContent += s + "\n"; }
+
+var ac = new AudioContext();
+var d = Object.getOwnPropertyDescriptor(ac, "state");
+log("state configurable=" + d.configurable + " hasValue=" + ("value" in d));
+
+var threw = false;
+try {
+  Object.defineProperty(ac, "state", { configurable: true,
+    get: function () { return "running"; },
+    set: function () { ac.close(); } });
+} catch (e) { threw = true; }
+log("state accessor rejected=" + threw);
+
+var ctThrew = false;
+try {
+  Object.defineProperty(ac, "_ct", { configurable: true,
+    get: function () { return 0; }, set: function () { ac.close(); } });
+} catch (e) { ctThrew = true; }
+log("_ct accessor rejected=" + ctThrew);
+
+ac.close();
+log("state after close=" + ac.state);
+</script>

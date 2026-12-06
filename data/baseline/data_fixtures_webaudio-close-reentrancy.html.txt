@@ -1,0 +1,5 @@
+state configurable=false hasValue=true
+state accessor rejected=true
+_ct accessor rejected=true
+state after close=closed
+

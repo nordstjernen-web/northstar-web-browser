@@ -12186,7 +12186,18 @@ ns_audio_context_build(JSContext *ctx, double sample_rate)
     JSValue a = JS_NewObject(ctx);
     JS_SetPropertyStr(ctx, a, "sampleRate", JS_NewFloat64(ctx, sample_rate));
     JS_SetPropertyStr(ctx, a, "currentTime", JS_NewFloat64(ctx, 0.0));
-    JS_SetPropertyStr(ctx, a, "state", JS_NewString(ctx, "running"));
+    /* "state" and the internal "_ct" are defined non-configurable so a page
+     * cannot replace them with accessors. The teardown path (ns_wa_set_state,
+     * ns_wa_close in webaudio.c) writes "state"/"_ct" with JS_SetProperty and
+     * reads "state" back; were either an accessor, that getter/setter would
+     * run page script in the middle of close(), which can re-enter close()
+     * and free the context's realtime record while the outer call is still
+     * using it (use-after-free and double free). They stay writable so the
+     * engine can still update them as a plain data property. */
+    JS_DefinePropertyValueStr(ctx, a, "state", JS_NewString(ctx, "running"),
+                              JS_PROP_WRITABLE | JS_PROP_ENUMERABLE);
+    JS_DefinePropertyValueStr(ctx, a, "_ct", JS_NewFloat64(ctx, 0.0),
+                              JS_PROP_WRITABLE);
     JS_SetPropertyStr(ctx, a, "baseLatency", JS_NewFloat64(ctx, 0.02));
     JS_SetPropertyStr(ctx, a, "outputLatency", JS_NewFloat64(ctx, 0.02));
     JS_SetPropertyStr(ctx, a, "destination",

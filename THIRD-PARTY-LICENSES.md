@@ -382,6 +382,9 @@ and separable:
 - `subprojects/packagefiles/quickjs-serialize-map-set-regexp.patch` —
   `JS_WriteObject` and `JS_ReadObject` carry `Map`, `Set` and `RegExp`
   values.
+- `subprojects/packagefiles/quickjs-weak-lookup-key.patch` — a `WeakMap`
+  or `WeakSet` lookup tests whether the stored key is alive rather than
+  the key being looked up, which need not be an object.
 
 Meson applies them to the fetched sources at `meson setup`; the wrap
 files name them under `diff_files`. QuickJS ships no meson

@@ -17,7 +17,10 @@ quickjs_c_args = [
   '-D_GNU_SOURCE',
   '-DCONFIG_VERSION="@0@"'.format(meson.project_version()),
 ]
-quickjs_c_args += cc.get_supported_arguments(['-fwrapv', '-w'])
+# -fno-strict-aliasing: the reference-count header is read through more
+# than one struct type, which GCC's LTO at -O3 miscompiles; the top-level
+# meson.build has the whole account.
+quickjs_c_args += cc.get_supported_arguments(['-fwrapv', '-w', '-fno-strict-aliasing'])
 if host_machine.system() == 'windows'
   quickjs_c_args += ['-D__USE_MINGW_ANSI_STDIO']
 endif

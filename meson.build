@@ -83,6 +83,23 @@ add_project_arguments(
   cc.get_supported_arguments(['-ffunction-sections', '-fdata-sections']),
   language: 'c',
 )
+# QuickJS keeps a value's reference count in a header in front of the
+# pointer and reads it through two struct types: JSMallocBlockHeader in
+# quickjs.c, and JSRefCountHeader in the inline JS_DupValue/JS_FreeValue
+# of quickjs.h that every caller compiles. Under strict aliasing the two
+# cannot alias, and GCC's LTO at -O3 then miscompiles the reference
+# counting: YouTube hung in the atom table on a symbol that had been
+# freed while in use. The flag is needed here as well as in the
+# QuickJS subproject, for the inlined copies, and on the link line, where
+# LTO generates the code.
+add_project_arguments(
+  cc.get_supported_arguments(['-fno-strict-aliasing']),
+  language: 'c',
+)
+add_project_link_arguments(
+  cc.get_supported_link_arguments(['-fno-strict-aliasing']),
+  language: 'c',
+)
 add_project_link_arguments(
   cc.get_supported_link_arguments(['-Wl,--gc-sections']),
   language: 'c',

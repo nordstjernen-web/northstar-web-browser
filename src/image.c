@@ -652,7 +652,13 @@ on_image_fetched(GObject *src, GAsyncResult *result, gpointer user_data)
         pending->img->failed = TRUE;
         pending->img->failed_at_us = g_get_monotonic_time();
         pending->img->error = g_strdup("empty response");
-    } else if (ns_config_get()->async_image_decode) {
+    } else if (ns_config_get()->async_image_decode &&
+               !ns_svg_bytes_look_like_svg(resp->body->data, resp->body->len)) {
+        /* SVG rendering uses Pango, fontconfig and the process-global web-font
+         * tables, none of which are safe to touch from a decode worker while
+         * the main thread also uses them. SVG is decoded on the main thread
+         * (the branch below); only self-contained raster formats go to the
+         * worker. */
         ns_decode_job *job = g_new0(ns_decode_job, 1);
         job->pending = pending;
         job->body = g_bytes_new(resp->body->data, resp->body->len);

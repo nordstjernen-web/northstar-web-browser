@@ -562,16 +562,9 @@ table.downloads tbody tr:hover td { background: var(--surface-2); }
 /* ===== HOME PAGE HERO ===== */
 .hero { text-align: center; padding: 8px 0 6px; }
 .content .hero h1 {
-  font-size: clamp(32px, 4.6vw, 48px);
+  font-size: clamp(26px, 3.2vw, 34px);
   color: var(--green);
-  margin-bottom: 10px;
-}
-.hero-pitch {
-  font-size: clamp(19px, 2.2vw, 23px);
-  line-height: 1.4;
-  color: var(--text);
-  margin: 0 auto 14px !important;
-  max-width: 34ch;
+  margin-bottom: 14px;
 }
 .hero-points {
   display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;

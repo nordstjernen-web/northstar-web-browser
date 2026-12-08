@@ -2,6 +2,13 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.29-dev:
+===========
+* Pages show sooner. A load no longer waits three 16 ms ticks after the
+  page goes quiet before its first frame: once the ready work is drained
+  and nothing is animating or still downloading a web font, the frame goes
+  out at once.
+
 1.0.28:
 =======
 * Security: web-text-lib takes the fixes of upstream Pango 1.58.3. A

@@ -402,9 +402,8 @@ supported range moves.
 ## Command line
 
 `northstar [options] [URL | FILE]` opens the start page, or the given URL
-or local file. A normal launch runs under a watchdog process that restarts
-the browser, with its session, after a crash or hang. `debian/northstar.1`
-is the manual page.
+or local file. After a crash, the next launch reopens the page that was
+open. `debian/northstar.1` is the manual page.
 
 | Option | Effect |
 |--------|--------|
@@ -415,7 +414,6 @@ is the manual page.
 | `--ignore-certificate-errors` | Open pages with a self-signed or otherwise untrusted TLS certificate, such as home lab servers, after a warning dialog. The page is marked not secure; its own subresources, `fetch()` calls and WebSockets to the same host load too, and other hosts stay fully verified. See [security-model.md](security-model.md#network). |
 | `--window-size=WxH` | Initial window size. |
 | `--gsk-renderer=gl\|ngl\|vulkan\|cairo` | GTK renderer. |
-| `--no-watchdog` | Run without the watchdog. |
 | `--print-config` | Print the effective configuration and exit. |
 | `--trace=FILE` | Write a Chrome trace-event JSON of frame phases, relayouts, scripts, fetches and decodes, for Perfetto (ui.perfetto.dev) or `chrome://tracing`. Works in the GUI and headless. |
 | `--` | End of options: every argument after it is a URL or file, never an option. The URL and file handlers are registered this way (`northstar -- "%1"`), so a URL passed in by another program cannot add options. |
@@ -425,7 +423,7 @@ is the manual page.
 The browser can render without a display, which is how the fixtures are
 exercised and how behaviour can be scripted. Any of `--headless`,
 `--dump=`, `--export=`, `--eval=`, `--act=`, `--inspect=`, `--inspect-at=`
-or `--wpt` selects it; headless runs are never supervised by the watchdog.
+or `--wpt` selects it.
 
 ```sh
 # Dump a page to PNG
@@ -486,7 +484,7 @@ These environment variables override the file:
 | `NS_JS_EVAL_BUDGET_MS` | Time one script may run before it is interrupted (`js_eval_budget_ms`, default 60000, at most 3600000). JetStream 2 needs more than the default: each of its benchmarks runs as one script for minutes on an interpreter. |
 | `NS_PRIVATE` | Start in private mode. |
 | `NS_NO_WEBGL` | Turn WebGL off for this run, which also restores the full content-thread seccomp filter. |
-| `NS_NO_WATCHDOG`, `NS_NO_CACHE`, `NS_NO_IMAGES`, `NS_NO_LOCAL_STORAGE`, `NS_NO_HTTPS_FIRST`, `NS_NO_PRELOAD_SCAN`, `NS_NO_ASYNC_IMG_DECODE`, `NS_NO_HARDEN_ALLOC` | Turn the matching feature off. |
+| `NS_NO_CACHE`, `NS_NO_IMAGES`, `NS_NO_LOCAL_STORAGE`, `NS_NO_HTTPS_FIRST`, `NS_NO_PRELOAD_SCAN`, `NS_NO_ASYNC_IMG_DECODE`, `NS_NO_HARDEN_ALLOC` | Turn the matching feature off. |
 
 Others the browser reads:
 

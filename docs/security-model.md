@@ -30,10 +30,6 @@ worker threads of the same process. There is no renderer process, so the
 sandboxes below contain the whole browser, not a renderer, and a
 memory-safety bug in the engine is not contained between pages.
 
-A GUI launch also starts a watchdog supervisor (`src/watchdog.c`) that
-restarts the browser on a crash or hang. It loads no web content and is
-not sandboxed. `--no-watchdog` or `NS_NO_WATCHDOG` disables it.
-
 ## Hardening
 
 - **Compiler and linker** (`meson.build`): PIE, full RELRO, non-executable

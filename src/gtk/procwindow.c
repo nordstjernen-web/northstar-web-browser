@@ -9,6 +9,7 @@
 #include "audio/audio.h"
 #include "icons.h"
 #include "procview.h"
+#include "sessionfile.h"
 #include "uiscale.h"
 #include "i18n.h"
 #include "bookmarks.h"
@@ -134,7 +135,6 @@ typedef struct {
     GtkWidget      *bookmarks_button;
     char           *home_url;
     ns_bookmarks   *bookmarks;
-    char           *session_path;
     guint           session_timer;
     GtkWidget      *downloads_win;
     GtkWidget      *downloads_list;
@@ -165,7 +165,6 @@ procwindow_free(gpointer data)
     for (int i = 0; settings && i < 2; i++)
         if (pw->theme_watch[i])
             g_signal_handler_disconnect(settings, pw->theme_watch[i]);
-    g_free(pw->session_path);
     g_free(pw->home_url);
     g_free(pw->status_base);
     g_free(pw->suggest_typed);
@@ -2437,8 +2436,7 @@ on_bookmarks_clicked(GtkButton *button, gpointer user_data)
 
 typedef struct {
     char    *url;
-    char    *session_path;
-    gboolean recover;
+    gboolean url_given;
     gboolean private_mode;
 } ProcAppCtx;
 
@@ -2452,19 +2450,14 @@ session_url_recoverable(const char *u)
                  g_str_has_prefix(u, "file://"));
 }
 
-/* Periodically writes the current URL to the session file (empty when private). */
+/* Periodically records the current URL for crash recovery (empty when private). */
 static gboolean
 write_session_cb(gpointer data)
 {
     ProcWindow *pw = data;
-    if (!pw->session_path)
-        return G_SOURCE_REMOVE;
     const char *url = ns_proc_view_url(pw->view);
-    char *contents = !ns_proc_view_is_private(pw->view) &&
-                     session_url_recoverable(url)
-                   ? g_strconcat(url, "\n", NULL) : g_strdup("");
-    g_file_set_contents(pw->session_path, contents, -1, NULL);
-    g_free(contents);
+    ns_session_file_write(!ns_proc_view_is_private(pw->view) &&
+                          session_url_recoverable(url) ? url : "");
     return G_SOURCE_CONTINUE;
 }
 
@@ -2534,23 +2527,12 @@ on_proc_activate(GtkApplication *app, gpointer user_data)
     ns_icon_install_window_icon("northstar");
     install_status_css();
     ProcWindow *pw = proc_window_new(app, "about:start", ctx->private_mode);
-    pw->session_path = g_strdup(ctx->session_path);
 
-    char *recovered_url = NULL;
-    if (ctx->recover && !ctx->private_mode && ctx->session_path) {
-        char *contents = NULL;
-        if (g_file_get_contents(ctx->session_path, &contents, NULL, NULL)) {
-            char **lines = g_strsplit(contents, "\n", -1);
-            for (int i = 0; lines && lines[i]; i++) {
-                if (session_url_recoverable(lines[i])) {
-                    g_free(recovered_url);
-                    recovered_url = g_strdup(lines[i]);
-                }
-            }
-            g_strfreev(lines);
-        }
-        g_free(contents);
-    }
+    gboolean recording = !ctx->private_mode && ns_session_file_open();
+    char *recovered_url = recording ? ns_session_file_take_crashed_url() : NULL;
+    if (recovered_url && (ctx->url_given ||
+                          !session_url_recoverable(recovered_url)))
+        g_clear_pointer(&recovered_url, g_free);
     gtk_window_present(GTK_WINDOW(pw->window));
     apply_color_scheme(pw);
     const char *first_url = recovered_url ? recovered_url
@@ -2559,12 +2541,14 @@ on_proc_activate(GtkApplication *app, gpointer user_data)
         show_cert_warning(pw, first_url);
     else
         proc_window_load(pw, first_url);
-    if (recovered_url)
+    if (recovered_url) {
+        ns_session_file_restored(recovered_url);
         pw_set_status(pw, ns_i18n("Recovered the previous session after "
                                   "an unexpected exit"));
+    }
     g_free(recovered_url);
 
-    if (pw->session_path)
+    if (recording)
         pw->session_timer = g_timeout_add_seconds(4, write_session_cb, pw);
 }
 
@@ -2624,14 +2608,13 @@ procapp_clear_http_caches(gboolean at_exit)
 
 /* Runs the GTK browser app, pruning caches before and after and shutting audio down. */
 int
-ns_procapp_run(const char *startup_url, const char *session_path,
-               gboolean recover, gboolean private_mode)
+ns_procapp_run(const char *startup_url, gboolean url_given,
+               gboolean private_mode)
 {
     procapp_clear_http_caches(FALSE);
     ProcAppCtx ctx = {
         .url = g_strdup(startup_url),
-        .session_path = g_strdup(session_path),
-        .recover = recover,
+        .url_given = url_given,
         .private_mode = private_mode,
     };
     GtkApplication *app =
@@ -2639,9 +2622,9 @@ ns_procapp_run(const char *startup_url, const char *session_path,
     g_signal_connect(app, "activate", G_CALLBACK(on_proc_activate), &ctx);
     int status = g_application_run(G_APPLICATION(app), 0, NULL);
     g_object_unref(app);
+    ns_session_file_close();
     ns_audio_shutdown();
     procapp_clear_http_caches(TRUE);
     g_free(ctx.url);
-    g_free(ctx.session_path);
     return status;
 }

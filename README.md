@@ -207,10 +207,8 @@ through libavif when available, and SVG in the engine).
   Windows).
 - **One process, no tabs** — each window shows one page (*New Window*
   opens another in the same process), and the page engine runs on its own
-  thread inside the shell process; there are no renderer processes. A
-  small watchdog supervisor process, which loads no page content,
-  restarts the browser with its session after a crash or hang;
-  `--no-watchdog` turns it off.
+  thread inside the shell process; there are no renderer processes.
+  After a crash, the next launch reopens the page that was open.
 - **UI** — bookmarks, history, downloads, find-in-page, zoom, full
   screen, printing, save page (`Ctrl+S`), save as image, page
   source, developer tools with Console, Network, Performance, Layout and

@@ -4,6 +4,18 @@ Significant changes in each release:
 
 1.0.29-dev:
 ===========
+* The crash watchdog is gone. Like Chrome and Firefox, Northstar now runs
+  with the browser as the top process and recovers at the next launch
+  instead of restarting itself: each running instance holds a lock on its
+  own session file in the configuration directory, and a launch that finds
+  an unlocked one reopens the page that was open when that instance
+  crashed, unless a URL was given on the command line. A page restored
+  this way that crashes the browser again within a minute is not reopened,
+  where the watchdog could restart into the same crash until it gave up.
+  The hang monitor that ended a browser whose main loop stalled for a
+  minute went with it, as did `--no-watchdog`, `NS_NO_WATCHDOG` and the
+  `watchdog_enabled` setting, which old configuration files may still
+  carry and which is ignored.
 * Memory leaks fixed, ported from Nordstjernen. A WebAssembly instance
   holding a JavaScript object as an externref formed a cycle the garbage
   collector could not see, so the whole page's JS heap was never freed.

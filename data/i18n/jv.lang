@@ -25,7 +25,7 @@ Server:=Server:
 New Window=Jendhela Anyar
 Quit=Metu
 Continue=Terusake
-Recovered the previous session after an unexpected exit=Sesi sadurunge wis dibalekake sawise metu ora dinyana
+Northstar crashed the last time it ran.=Northstar macet nalika pungkasan dijalanké.
 Failed to load page=Gagal ngemot kaca
 Stopped after too many redirects=Mandheg amarga kakehan pangalihan
 # --- Security indicator in the address bar ---

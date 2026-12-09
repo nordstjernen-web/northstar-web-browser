@@ -25,7 +25,7 @@ Server:=Olupin:
 New Window=Fèrèsé tuntun
 Quit=Jáde
 Continue=Tẹ̀síwájú
-Recovered the previous session after an unexpected exit=A ti gba ìgbà ìṣáájú padà lẹ́yìn ìjáde àìròtẹ́lẹ̀
+Northstar crashed the last time it ran.=Northstar dúró lójijì nígbà tí ó ṣiṣẹ́ kẹ́yìn.
 Failed to load page=Kò lè gbé ojú-ìwé náà
 Stopped after too many redirects=Ó dúró lẹ́yìn ìtọ́kasí-padà tó pọ̀ jù
 # --- Security indicator in the address bar ---

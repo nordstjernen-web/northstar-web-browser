@@ -25,7 +25,7 @@ Server:=Server:
 New Window=Jandéla Anyar
 Quit=Kaluar
 Continue=Teruskeun
-Recovered the previous session after an unexpected exit=Sési saméméhna dipulihkeun sanggeus kaluar teu disangka-sangka
+Northstar crashed the last time it ran.=Northstar macet nalika terakhir dijalankeun.
 Failed to load page=Gagal ngamuat kaca
 Stopped after too many redirects=Eureun alatan kaleuleuwihi alihan
 # --- Security indicator in the address bar ---

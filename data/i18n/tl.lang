@@ -25,7 +25,7 @@ Server:=Server:
 New Window=Bagong Window
 Quit=Umalis
 Continue=Magpatuloy
-Recovered the previous session after an unexpected exit=Naibalik ang nakaraang session pagkatapos ng hindi inaasahang pagsara
+Northstar crashed the last time it ran.=Nag-crash ang Northstar noong huli itong tumakbo.
 Failed to load page=Hindi na-load ang pahina
 Stopped after too many redirects=Inihinto dahil sa sobrang daming redirect
 # --- Security indicator in the address bar ---

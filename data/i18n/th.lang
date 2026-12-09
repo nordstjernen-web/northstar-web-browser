@@ -25,7 +25,7 @@ Server:=เซิร์ฟเวอร์:
 New Window=หน้าต่างใหม่
 Quit=ออก
 Continue=ดำเนินการต่อ
-Recovered the previous session after an unexpected exit=กู้คืนเซสชันก่อนหน้าหลังจากการปิดโดยไม่คาดคิด
+Northstar crashed the last time it ran.=Northstar หยุดทำงานกะทันหันในการเปิดใช้ครั้งล่าสุด
 Failed to load page=โหลดหน้าไม่สำเร็จ
 Stopped after too many redirects=หยุดแล้วเนื่องจากมีการเปลี่ยนเส้นทางมากเกินไป
 # --- Security indicator in the address bar ---

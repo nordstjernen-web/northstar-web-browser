@@ -8,7 +8,8 @@ Significant changes in each release:
   with the browser as the top process, and nothing restarts it after a
   crash. The next launch opens the start page as usual, or the URL given
   on the command line, and shows a short note that Northstar crashed the
-  last time it ran. The crashed page is not reopened, so a page that takes
+  last time it ran, translated in all 39 UI catalogues in place of the old
+  "Recovered the previous session" message. The crashed page is not reopened, so a page that takes
   the browser down cannot do it again at start-up, where the watchdog could
   restart into the same crash until it gave up. Each running instance holds
   a lock on a running-<id> file in the configuration directory and deletes

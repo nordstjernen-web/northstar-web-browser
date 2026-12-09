@@ -25,7 +25,7 @@ Server:=ဆာဗာ:
 New Window=ဝင်းဒိုးအသစ်
 Quit=ထွက်ရန်
 Continue=ဆက်လုပ်ရန်
-Recovered the previous session after an unexpected exit=မမျှော်လင့်ဘဲ ပိတ်သွားပြီးနောက် ယခင် ဆက်ရှင်ကို ပြန်ယူထားပါသည်
+Northstar crashed the last time it ran.=Northstar သည် ယခင်အကြိမ် အလုပ်လုပ်စဉ် ပျက်သွားခဲ့သည်။
 Failed to load page=စာမျက်နှာကို ဖွင့်၍မရပါ
 Stopped after too many redirects=လမ်းကြောင်းလွှဲမှု များလွန်းသဖြင့် ရပ်လိုက်ပါသည်
 # --- Security indicator in the address bar ---

@@ -339,10 +339,10 @@ ns_perf_entry_list_from_array(JSContext *ctx, JSValueConst entries)
 }
 
 static void
-ns_perf_observer_free(ns_js *js, ns_perf_observer *o)
+ns_perf_observer_free(JSRuntime *rt, ns_perf_observer *o)
 {
     if (!o) return;
-    if (js && js->ctx) JS_FreeValue(js->ctx, o->cb);
+    JS_FreeValueRT(rt, o->cb);
     if (o->entry_types) g_ptr_array_free(o->entry_types, TRUE);
     if (o->records) g_ptr_array_free(o->records, TRUE);
     g_free(o);
@@ -357,12 +357,22 @@ ns_perf_observer_finalizer(JSRuntime *rt, JSValue val)
     ns_js *js = JS_GetRuntimeOpaque(rt);
     if (js && js->perf_observers)
         g_ptr_array_remove_fast(js->perf_observers, o);
-    ns_perf_observer_free(js, o);
+    ns_perf_observer_free(rt, o);
+}
+
+/* GC mark: reports the callback so observer/callback cycles are collectable. */
+static void
+ns_perf_observer_gc_mark(JSRuntime *rt, JSValueConst val,
+                         JS_MarkFunc *mark_func)
+{
+    ns_perf_observer *o = JS_GetOpaque(val, ns_perf_observer_class_id);
+    if (o) JS_MarkValue(rt, o->cb, mark_func);
 }
 
 static JSClassDef ns_perf_observer_class = {
     "PerformanceObserver",
     .finalizer = ns_perf_observer_finalizer,
+    .gc_mark   = ns_perf_observer_gc_mark,
 };
 
 static ns_perf_observer *

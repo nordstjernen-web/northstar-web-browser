@@ -1660,6 +1660,12 @@ ns_pango_attr_list_filter (NsPangoAttrList       *list,
 /* {{{ NsPangoAttrList serialization */
 
 /* }}} */
+gboolean
+_ns_pango_attr_list_has_attributes (const NsPangoAttrList *list)
+{
+  return list && list->attributes != NULL && list->attributes->len > 0;
+}
+
 /* {{{ Attribute Iterator */
 
 void

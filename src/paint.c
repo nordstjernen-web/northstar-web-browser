@@ -2791,6 +2791,24 @@ ns_paint_inline_y_offset_for_layout(const ns_box *b, NsPangoLayout *layout)
     return y_offset;
 }
 
+/* text-decoration-skip-ink of the decorated range, falling back to the block's;
+ * auto, its initial value, when neither sets it. Underlines and overlines then
+ * break around descenders and ascenders the way Chrome and Firefox draw them. */
+static NsPangoSkipInk
+decoration_skip_ink(const ns_style *rs, const ns_style *s)
+{
+    const ns_css_value *v = NULL;
+    if (rs && rs->values[NS_CSS_TEXT_DECORATION_SKIP_INK])
+        v = rs->values[NS_CSS_TEXT_DECORATION_SKIP_INK];
+    else if (s && s->values[NS_CSS_TEXT_DECORATION_SKIP_INK])
+        v = s->values[NS_CSS_TEXT_DECORATION_SKIP_INK];
+    if (keyword_is(v, "none"))
+        return NS_PANGO_SKIP_INK_NONE;
+    if (keyword_is(v, "all"))
+        return NS_PANGO_SKIP_INK_ALL;
+    return NS_PANGO_SKIP_INK_AUTO;
+}
+
 /* Applies ::first-line font, color, background and decoration as attrs over a range. */
 static void
 apply_first_line_attrs(NsPangoAttrList *attrs, const ns_style *fl,
@@ -2860,9 +2878,12 @@ apply_first_line_attrs(NsPangoAttrList *attrs, const ns_style *fl,
         start, len);
     const ns_css_value *td = fl->values[NS_CSS_TEXT_DECORATION];
     if (td && td->kind == NS_CSS_V_KEYWORD && td->u.keyword &&
-        strstr(td->u.keyword, "underline") && !strstr(td->u.keyword, "none"))
+        strstr(td->u.keyword, "underline") && !strstr(td->u.keyword, "none")) {
         attr_insert_range(attrs, ns_pango_attr_underline_new(NS_PANGO_UNDERLINE_SINGLE),
                           start, len);
+        attr_insert_range(attrs,
+            ns_pango_attr_skip_ink_new(decoration_skip_ink(fl, NULL)), start, len);
+    }
 }
 
 /* Returns "dotted" or "dashed" from text-decoration-style, else NULL. */
@@ -3298,6 +3319,9 @@ paint_inline_make_layout(const ns_box *b, const ns_style *s,
                     else if (strcmp(kw, "wavy") == 0) ul = NS_PANGO_UNDERLINE_ERROR;
                 }
                 a = ns_pango_attr_underline_new(ul);
+                attr_insert_range(attrs,
+                    ns_pango_attr_skip_ink_new(decoration_skip_ink(r->style, s)),
+                    r->start, r->len);
                 if (s && s->values[NS_CSS_TEXT_DECORATION_COLOR] &&
                     s->values[NS_CSS_TEXT_DECORATION_COLOR]->kind == NS_CSS_V_COLOR) {
                     const ns_css_value *cv =
@@ -3314,6 +3338,9 @@ paint_inline_make_layout(const ns_box *b, const ns_style *s,
                 if (underline_dash_style(r, s))
                     break;
                 a = ns_pango_attr_overline_new(NS_PANGO_OVERLINE_SINGLE);
+                attr_insert_range(attrs,
+                    ns_pango_attr_skip_ink_new(decoration_skip_ink(r->style, s)),
+                    r->start, r->len);
                 if (s && s->values[NS_CSS_TEXT_DECORATION_COLOR] &&
                     s->values[NS_CSS_TEXT_DECORATION_COLOR]->kind == NS_CSS_V_COLOR) {
                     const ns_css_value *cv =

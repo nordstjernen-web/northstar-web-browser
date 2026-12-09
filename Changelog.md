@@ -16,6 +16,19 @@ Significant changes in each release:
   comment data; images foster-parented out of a table are kept. The HTTP
   parser in lexbor's utils accepts HTTP/1.1 on 32-bit x86, and
   `lexbor_fs_dir_read()` finds files on Windows.
+* Text: underlines and overlines break around descenders and ascenders, as
+  in Chrome and Firefox, and `text-decoration-skip-ink` (`auto`, `none`,
+  `all`) is supported; `auto` keeps CJK text continuous. The drawing comes
+  from Pango 1.59.0's skip-ink, ported into web-text-lib.
+* Text: web-text-lib takes the line-wrapping work of Pango 1.59.0. A
+  wrapped item reuses the glyphs already shaped for the whole item where
+  HarfBuzz says a cut is safe, and reshapes only the edges of a fragment
+  where it is not; reuse is limited to Latin, Greek, Cyrillic and Hebrew.
+  HarfBuzz's glyph lookups and advances are answered in batches, and
+  attributes are applied to a layout's runs in one pass. Layout is
+  unchanged: `NS_PANGO_SHAPE_CACHE=verify` now also reshapes every reused
+  fragment and warns on a difference, and `NS_PANGO_SHAPE_CACHE=0` turns
+  reuse off.
 
 1.0.28:
 =======

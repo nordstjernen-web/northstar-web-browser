@@ -426,6 +426,7 @@ static const ns_css_property_meta kProperty[NS_CSS_PROP_COUNT] = {
     [NS_CSS_TEXT_OVERFLOW]        = P("text-overflow"),
     [NS_CSS_TEXT_DECORATION_COLOR]= P("text-decoration-color"),
     [NS_CSS_TEXT_DECORATION_STYLE]= P("text-decoration-style"),
+    [NS_CSS_TEXT_DECORATION_SKIP_INK] = PI("text-decoration-skip-ink"),
     [NS_CSS_LIST_STYLE_POSITION]  = PI("list-style-position"),
     [NS_CSS_LIST_STYLE_IMAGE]     = PI("list-style-image"),
     [NS_CSS_USER_SELECT]          = PI("user-select"),
@@ -11061,6 +11062,7 @@ ns_css_initial_value_text(const char *name)
         { "stop-color",                 "rgb(0, 0, 0)" },
         { "stop-opacity",               "1" },
         { "text-decoration-style",      "solid" },
+        { "text-decoration-skip-ink",   "auto" },
         { "text-overflow",              "clip" },
         { "transform-origin",           "50% 50%" },
         { "transform-style",            "flat" },
@@ -13909,6 +13911,9 @@ parse_value_for(ns_css_prop prop, const char *text)
         break;
     case NS_CSS_TEXT_DECORATION_STYLE:
         v = parse_keyword_choice(t, "solid double dotted dashed wavy");
+        break;
+    case NS_CSS_TEXT_DECORATION_SKIP_INK:
+        v = parse_keyword_choice(t, "auto none all");
         break;
     case NS_CSS_LIST_STYLE_POSITION:
         v = parse_keyword_choice(t, "outside inside");

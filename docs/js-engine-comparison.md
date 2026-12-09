@@ -164,7 +164,7 @@ Score per benchmark (higher is better), median of 3, and peak RSS.
 
 zlib never finishes on either engine. A single iteration of its
 Emscripten-compiled inflate loop runs longer than the browser's 60-second
-per-script budget (`js_eval_budget_ms`), so the watchdog interrupts it
+per-script budget (`js_eval_budget_ms`), so the engine interrupts it
 (`InternalError: interrupted`). It is left out of the geometric mean.
 
 QuickJS is more than 5 % ahead on 9 of the 14 benchmarks that finish.

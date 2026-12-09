@@ -53,7 +53,6 @@
 #include "threaddump.h"
 #include "trace.h"
 #include "version.h"
-#include "watchdog.h"
 #include "webgl.h"
 
 static char *g_self_exe;
@@ -495,7 +494,6 @@ ns_run_headless(ns_headless_opts *hopts)
 /* Runs the GUI app on the start URL (local paths become file: URLs) and returns its status. */
 static int
 ns_run_proc_gui(const char *url, const char *gsk_renderer_override,
-                const char *session_path, gboolean recover,
                 gboolean private_mode)
 {
     const ns_config *cfg = ns_config_get();
@@ -514,7 +512,7 @@ ns_run_proc_gui(const char *url, const char *gsk_renderer_override,
         g_free(abs_path);
         if (file_url) start = file_url;
     }
-    int status = ns_procapp_run(start, session_path, recover, private_mode);
+    int status = ns_procapp_run(start, url && *url, private_mode);
     g_free(file_url);
     g_free(g_self_exe);
     g_self_exe = NULL;
@@ -525,7 +523,7 @@ ns_run_proc_gui(const char *url, const char *gsk_renderer_override,
 /* Applies the "--" end-of-options marker in place: the marker is removed
  * and every argument after it becomes a positional (a URL or file), never
  * an option. Options are matched by their leading "--" in several places
- * (here, the watchdog, the window), so an argument after the marker that
+ * (here and in the window), so an argument after the marker that
  * begins with '-' is rewritten to "./<arg>", the relative file it names.
  * The URL and file handlers are registered as `northstar -- "%1"`, so text
  * smuggled into the URL by another program cannot add options such as
@@ -546,8 +544,7 @@ ns_args_apply_end_of_options(int *argc, char **argv)
     *argc = n - 1;
 }
 
-/* --help: the options a person would use. (The watchdog's own options,
- * which it passes to the browser it starts, are left out.) */
+/* --help: the options a person would use. */
 static void
 ns_print_usage(void)
 {
@@ -564,7 +561,6 @@ ns_print_usage(void)
         "  --proxy=URL                   send requests through this proxy\n"
         "  --ignore-certificate-errors   load pages with untrusted TLS\n"
         "                                certificates (servers you control only)\n"
-        "  --no-watchdog                 run without the crash/hang supervisor\n"
         "\n"
         "Without a window (--headless):\n"
         "  --headless                    load the page without a window\n"
@@ -590,7 +586,7 @@ ns_print_usage(void)
         NS_VERSION);
 }
 
-/* Entry point: watchdog supervision, sandbox setup, argument parsing, then GUI or headless. */
+/* Entry point: sandbox setup, argument parsing, then GUI or headless. */
 int
 main(int argc, char **argv)
 {
@@ -615,18 +611,6 @@ main(int argc, char **argv)
     ns_config_init();
 
     gboolean proc_mode = ns_proc_mode_wanted(argc, argv);
-
-    if (proc_mode) {
-        const ns_config *cfg = ns_config_get();
-        if (ns_watchdog_should_supervise(argc, argv,
-                                         cfg && cfg->watchdog_enabled)) {
-            int rc = ns_watchdog_run_supervisor(g_self_exe, argc, argv);
-            g_free(g_self_exe);
-            g_self_exe = NULL;
-            ns_config_shutdown();
-            return rc;
-        }
-    }
 
     /* Media Foundation's decoders load from system and Store codec
      * packages; map them before the mitigation policies narrow loading. */
@@ -811,16 +795,8 @@ main(int argc, char **argv)
         hopts.dump = NS_DUMP_NONE;
 
     if (proc_mode) {
-        if (ns_watchdog_is_child(argc, argv)) {
-            ns_watchdog_child_guard_parent_death();
-            const ns_config *wcfg = ns_config_get();
-            ns_watchdog_child_arm_hang_monitor(
-                wcfg ? wcfg->js_eval_budget_ms : 0);
-        }
-        const char *session = ns_watchdog_child_session_arg(argc, argv);
-        gboolean recover = ns_watchdog_child_is_recovery();
-        int gui_rc = ns_run_proc_gui(hopts.url, gsk_renderer_override, session,
-                                     recover, private_window);
+        int gui_rc = ns_run_proc_gui(hopts.url, gsk_renderer_override,
+                                     private_window);
         ns_trace_close();
         return gui_rc;
     }

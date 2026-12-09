@@ -15,10 +15,6 @@ per-tab or per-origin renderer process; every page shares one address
 space.
 
 ```
- watchdog supervisor  (watchdog.c, GUI launches only)
-    │  re-executes the binary with --watchdog-child,
-    │  restarts it on crash or hang, restores the session
-    ▼
  browser process  (appmain.c → src/gtk/)
     ├─ GTK main thread: window, omnibox, menus, page view   (src/gtk/*.c)
     ├─ engine thread "ns-engine", own GMainContext         (enginethread.c)
@@ -34,24 +30,24 @@ space.
     └─ download threads                                     (procwindow.c)
 
  headless / tooling  (--headless, --dump=, --export=, --eval=, --act=, --wpt, …)
-    the same binary, never supervised, no GTK window       (headless.c)
+    the same binary, no GTK window                         (headless.c)
 ```
 
 - **Entry point** (`appmain.c`) — handles `--version`, refuses to run
-  privileged, loads the UI catalogue and configuration, decides whether to
-  supervise, applies the sandbox, parses the remaining flags and starts
-  either the GTK shell or the headless driver.
-- **Watchdog supervisor** (`watchdog.c`) — a normal GUI launch first
-  becomes a small parent that initialises no network, sandbox or UI and
-  runs the real browser as a child (`--watchdog-child`). The child beats
-  a counter from the GTK main loop every two seconds; a thread in the
-  child exits it when the beat stops for 60 seconds plus the configured
-  JavaScript budget. The supervisor restarts a crashed or hung child with
-  the saved session, and gives up after more than five failures within a
-  minute. It is on by default (`--no-watchdog`, `NS_NO_WATCHDOG` or the
-  `watchdog_enabled` setting turn it off); headless and tooling runs are
-  never supervised. A hang on the engine thread alone does not stop the
-  heartbeat, since it is the GTK loop that beats.
+  privileged, loads the UI catalogue and configuration, applies the
+  sandbox, parses the remaining flags and starts either the GTK shell or
+  the headless driver.
+- **Crash recovery** (`src/gtk/sessionfile.c`) — there is no supervisor
+  process; like other browsers, Northstar recovers at the next launch.
+  Each GUI instance holds an exclusive lock on its own
+  `session-<id>.lock` in the configuration directory and keeps the
+  current page in `session-<id>.url`, rewritten every few seconds; a
+  clean exit deletes both. At startup a `.url` file whose lock is free
+  belongs to an instance that crashed, and its page is reopened unless a
+  URL was given on the command line. A page restored this way that
+  crashes again within a minute is not reopened a second time, so a page
+  that crashes the browser cannot trap it in a loop. Private windows
+  record nothing.
 - **GTK shell** (`src/gtk/procwindow.c`) — the window chrome: toolbar,
   omnibox, bookmarks, history, downloads, find bar, settings, printing,
   zoom and full screen. *New Window* opens another window in the same
@@ -364,7 +360,6 @@ File* in the print dialog.
 | `fetch_policy.c` | The request policy every subresource passes: `file:` access, mixed content and CSP by destination. |
 | `safebrowsing.c` | Phishing/malware checks (local blocklist, then Google Safe Browsing) + interstitial. |
 | `safebrowsing_google.c` | Google Safe Browsing v5 local-list client: hash-prefix lists on disk, background updates, full-hash lookups on a match. |
-| `watchdog.c` | Supervisor that restarts the browser on crash or hang. |
 
 ## Third-party components
 
@@ -425,8 +420,7 @@ again and compares the two, warning on any difference;
   console emit into it and `--debug` subscribes to it. It is mirrored to
   a file when `NS_LOG_FILE` is set (to that path, or by default
   `northstar-debug.log` under the user data directory); on Windows the
-  file is on unless `NS_NO_LOG_FILE` is set, and the watchdog points to
-  it when the browser cannot start.
+  file is on unless `NS_NO_LOG_FILE` is set.
 - **Developer tools** in the shell (console, network, performance, layout
   and elements panels) are served by the page view over `REQ_CONSOLE`,
   `REQ_EVAL` and `REQ_DUMP`.

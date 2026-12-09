@@ -198,27 +198,32 @@ meson compile -C builddir
 ./builddir/src/gtk/northstar
 ```
 
-`meson setup` resolves two upstream projects through
-`subprojects/*.wrap` — lexbor and the QuickJS JavaScript engine — and exposes them as the `liblexbor` / `libquickjs`
-dependencies:
+`meson setup` resolves the upstream projects pinned in
+`subprojects/*.wrap` — lexbor, the QuickJS JavaScript engine, WAMR, Wuffs
+and, for the PDF viewer, PDF.js:
 
 | Dependency | Pinned to | Resolution |
 |------------|-----------|------------|
 | [lexbor](https://github.com/lexbor/lexbor) — HTML parser and WHATWG URL module | master commit `c78ea52` (after v3.0.1) | A system lexbor ≥ 3.0.0 is used when `pkg-config` finds one; otherwise the wrap is cloned and built as a static library by `subprojects/packagefiles/lexbor/meson.build`, which stands in for lexbor's CMake build. |
 | [QuickJS](https://github.com/bellard/quickjs) — JavaScript | master commit `1febd3c` (after the `2026-06-04` release) | Always the subproject, built by the meson file in `subprojects/packagefiles/quickjs/`; upstream ships none. A system QuickJS is never used: it lacks the patches. See [quickjs.md](quickjs.md). |
+| [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime) — WebAssembly interpreter | release `2.4.6` | Always the subproject, unpacked from the release tarball and patched with `subprojects/packagefiles/wamr-northstar.patch`; built on x86-64 and 64-bit Arm unless `-Dwasm=disabled`. |
+| [Wuffs](https://github.com/google/wuffs) — image decoding | release `0.4.0-alpha.12` | A system `wuffs` dependency is used when one is found; otherwise the release tarball is unpacked and patched with `subprojects/packagefiles/wuffs-jpeg-16bit-dqt.patch`. |
+| [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) — PDF viewer | release `6.5.438` | Built unless `-Dpdfjs=disabled`. An installed PDF.js named by `-Dpdfjs_dir` is used when set; otherwise the npm tarball is fetched. |
 
 [quickjs.md](quickjs.md) covers how QuickJS is built and patched, and the
 adapter the engine code calls it through.
 
-WAMR, Wuffs, pl_mpeg, minimp3 and web-text-lib (`src/web-text-lib/`, the
-Pango fork the engine lays text out with, shared with Nordstjernen Sol)
-are vendored in-tree and need no network. web-text-lib is trimmed to what
+pl_mpeg (`subprojects/plmpeg/`), minimp3 (`src/audio/`) and web-text-lib
+(`src/web-text-lib/`, the Pango fork the engine lays text out with, shared
+with Nordstjernen Sol) are vendored in-tree and need no network. web-text-lib is trimmed to what
 the engine calls; a new caller may need a function restored from upstream
 Pango, renamed with `src/web-text-lib/ns-rename.py`.
 No in-tree fork of any browser engine is carried.
 
-So the first build needs network access for QuickJS, and for lexbor
-unless the system supplies it. A tarball that must build offline has to embed them;
+So the first build needs network access for QuickJS and WAMR, for lexbor
+and Wuffs unless the system supplies them, and for PDF.js unless
+`-Dpdfjs_dir` names one. Downloaded tarballs are kept in
+`subprojects/packagecache/`. A tarball that must build offline has to embed them;
 `debian/README.source` carries the recipe.
 
 `./scripts/dev.sh build` runs `meson setup` (only when needed) and

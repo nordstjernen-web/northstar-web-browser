@@ -2,6 +2,17 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.29:
+=======
+* Dependencies: lexbor moves to master `c78ea52` (10 commits after
+  `7f9812f`, still no release after v3.0.1). The HTML tokenizer no longer
+  drops the character after a DOCTYPE `PUBLIC` or `SYSTEM` keyword split
+  between chunks, matches `[CDATA[` case-insensitively when it is split
+  between chunks, and gives truncated markup declarations the right bogus
+  comment data; images foster-parented out of a table are kept. The HTTP
+  parser in lexbor's utils accepts HTTP/1.1 on 32-bit x86, and
+  `lexbor_fs_dir_read()` finds files on Windows.
+
 1.0.28:
 =======
 * Security: web-text-lib takes the fixes of upstream Pango 1.58.3. A

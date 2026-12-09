@@ -43,7 +43,7 @@ pkgbase = northstar-browser
 	optdepends = gst-plugins-bad: AV1 video and the H.264 parser through GStreamer
 	optdepends = gst-libav: H.264 and other video through GStreamer
 	source = northstar-browser-1.0.19.tar.gz::https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.19.tar.gz
-	source = lexbor::git+https://github.com/lexbor/lexbor.git#commit=7f9812fcc76f8ee5808ce452cfbed46521b70fc9
+	source = lexbor::git+https://github.com/lexbor/lexbor.git#commit=c78ea52653240bd2ccd08c7c54b37433342ac872
 	source = quickjs::git+https://github.com/bellard/quickjs.git#commit=1febd3c32a91a246a452428b33020a4a5ebc2c21
 	source = wasm-micro-runtime-WAMR-2.4.6.tar.gz::https://github.com/bytecodealliance/wasm-micro-runtime/archive/refs/tags/WAMR-2.4.6.tar.gz
 	source = wuffs-0.4.0-alpha.12.tar.gz::https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.12.tar.gz

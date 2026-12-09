@@ -3,7 +3,7 @@ northstar_gtk_sources = files(
   'icons.c',
   'procview.c',
   'procwindow.c',
-  'sessionfile.c',
+  'crashmark.c',
   'uiscale.c',
   '../libnorthstar.c',
   '../page_session.c',

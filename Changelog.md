@@ -4,6 +4,15 @@ Significant changes in each release:
 
 1.0.29-dev:
 ===========
+* Memory leaks fixed, ported from Nordstjernen. A WebAssembly instance
+  holding a JavaScript object as an externref formed a cycle the garbage
+  collector could not see, so the whole page's JS heap was never freed.
+  MutationObserver, IntersectionObserver and PerformanceObserver objects
+  still observing when a page closed were never released, keeping their
+  callbacks, closures and targets alive; the cycle collector now sees an
+  observer's callback. Every MediaQueryList created by matchMedia() leaked
+  when its page closed, and the compat_mode setting's string was never
+  freed at shutdown.
 * Pages show sooner. A load no longer waits three 16 ms ticks after the
   page goes quiet before its first frame: once the ready work is drained
   and nothing is animating or still downloading a web font, the frame goes

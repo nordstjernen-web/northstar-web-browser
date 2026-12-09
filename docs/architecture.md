@@ -37,17 +37,14 @@ space.
   privileged, loads the UI catalogue and configuration, applies the
   sandbox, parses the remaining flags and starts either the GTK shell or
   the headless driver.
-- **Crash recovery** (`src/gtk/sessionfile.c`) — there is no supervisor
-  process; like other browsers, Northstar recovers at the next launch.
-  Each GUI instance holds an exclusive lock on its own
-  `session-<id>.lock` in the configuration directory and keeps the
-  current page in `session-<id>.url`, rewritten every few seconds; a
-  clean exit deletes both. At startup a `.url` file whose lock is free
-  belongs to an instance that crashed, and its page is reopened unless a
-  URL was given on the command line. A page restored this way that
-  crashes again within a minute is not reopened a second time, so a page
-  that crashes the browser cannot trap it in a loop. Private windows
-  record nothing.
+- **After a crash** (`src/gtk/crashmark.c`) — there is no supervisor
+  process, and nothing reopens the crashed page. Each GUI instance holds
+  an exclusive lock on its own `running-<id>` file in the configuration
+  directory and deletes it on a clean exit. At startup a `running-<id>`
+  file whose lock can be taken was left by an instance that crashed: the
+  new one deletes it, opens the start page (or the URL given on the
+  command line) as usual and shows a short note over the page that
+  Northstar crashed the last time it ran.
 - **GTK shell** (`src/gtk/procwindow.c`) — the window chrome: toolbar,
   omnibox, bookmarks, history, downloads, find bar, settings, printing,
   zoom and full screen. *New Window* opens another window in the same

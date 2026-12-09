@@ -402,8 +402,8 @@ supported range moves.
 ## Command line
 
 `northstar [options] [URL | FILE]` opens the start page, or the given URL
-or local file. After a crash, the next launch reopens the page that was
-open. `debian/northstar.1` is the manual page.
+or local file. After a crash, the next launch opens the start page with a
+note that the browser crashed. `debian/northstar.1` is the manual page.
 
 | Option | Effect |
 |--------|--------|

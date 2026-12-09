@@ -34,11 +34,11 @@
 <text class="title" x="600.0" y="40" text-anchor="middle">Northstar Web Browser — software architecture</text>
 <text class="sub" x="600.0" y="62" text-anchor="middle">Hand-written HTML/CSS/JS engine in C · GTK 4 shell · libcurl · one process · no Gecko, WebKit or Blink</text>
 <rect class="g-ext dash" x="20" y="84" width="360" height="92" rx="12"/>
-<text class="gtitle" x="36" y="110" text-anchor="start">Crash recovery — in the config directory</text>
+<text class="gtitle" x="36" y="110" text-anchor="start">After a crash — in the config directory</text>
 <rect class="mod" x="36" y="118" width="328" height="48" rx="8"/>
 <rect class="bar a-ext" x="36" y="118" width="5" height="48" rx="2"/>
-<text class="file" x="50" y="138" text-anchor="start">session-&lt;id&gt;.lock · .url</text>
-<text class="desc" x="50" y="155" text-anchor="start">lock free at startup → its page is reopened</text>
+<text class="file" x="50" y="138" text-anchor="start">running-&lt;id&gt;</text>
+<text class="desc" x="50" y="155" text-anchor="start">lock free at startup → note on the start page</text>
 <rect class="g-ext dash" x="820" y="84" width="360" height="92" rx="12"/>
 <text class="gtitle" x="836" y="110" text-anchor="start">Headless / tooling — same binary</text>
 <rect class="mod" x="836" y="118" width="328" height="48" rx="8"/>
@@ -49,7 +49,7 @@
 <text class="lbl" x="600" y="132" text-anchor="middle">GUI and headless modes</text>
 <text class="lbl" x="600" y="148" text-anchor="middle">are chosen by command-line flags</text>
 <line class="arrd" x1="200" y1="200" x2="200" y2="176" marker-end="url(#ah)"/>
-<text class="lbl" x="210" y="194" text-anchor="start">kept by sessionfile.c, read at the next launch</text>
+<text class="lbl" x="210" y="194" text-anchor="start">held by crashmark.c, checked at the next launch</text>
 <rect class="proc dash" x="14" y="204" width="1172" height="1004" rx="14"/>
 <text class="ptitle" x="30" y="226" text-anchor="start">Browser process — GTK shell + page engine in one address space</text>
 <rect class="g-shell" x="30" y="236" width="1140" height="100" rx="12"/>

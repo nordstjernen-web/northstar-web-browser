@@ -9,7 +9,7 @@
 #include "audio/audio.h"
 #include "icons.h"
 #include "procview.h"
-#include "sessionfile.h"
+#include "crashmark.h"
 #include "uiscale.h"
 #include "i18n.h"
 #include "bookmarks.h"
@@ -30,6 +30,7 @@
 #define NS_PROC_APP_ID "org.northstar.WebBrowser"
 #define NS_SUGGEST_MAX 8
 #define NS_SUGGEST_BOOKMARKS 3
+#define NS_CRASH_NOTE_SECONDS 15
 
 static int g_initial_win_w;
 static int g_initial_win_h;
@@ -129,13 +130,12 @@ typedef struct {
     GtkWidget      *status;
     char           *status_base;
     guint           status_timer;
-    GtkWidget      *fullscreen_notice;
-    guint           fullscreen_timer;
+    GtkWidget      *page_notice;
+    guint           page_notice_timer;
     gulong          theme_watch[2];
     GtkWidget      *bookmarks_button;
     char           *home_url;
     ns_bookmarks   *bookmarks;
-    guint           session_timer;
     GtkWidget      *downloads_win;
     GtkWidget      *downloads_list;
 } ProcWindow;
@@ -155,12 +155,10 @@ static void
 procwindow_free(gpointer data)
 {
     ProcWindow *pw = data;
-    if (pw->session_timer)
-        g_source_remove(pw->session_timer);
     if (pw->status_timer)
         g_source_remove(pw->status_timer);
-    if (pw->fullscreen_timer)
-        g_source_remove(pw->fullscreen_timer);
+    if (pw->page_notice_timer)
+        g_source_remove(pw->page_notice_timer);
     GtkSettings *settings = gtk_settings_get_default();
     for (int i = 0; settings && i < 2; i++)
         if (pw->theme_watch[i])
@@ -217,7 +215,7 @@ install_status_css(void)
         "  border-right: 1px solid alpha(currentColor, 0.15);"
         "  font-size: smaller;"
         "}"
-        ".ns-fullscreen-notice {"
+        ".ns-page-notice {"
         "  margin-top: 24px;"
         "  padding: 10px 22px;"
         "  border-radius: 8px;"
@@ -1009,22 +1007,34 @@ pw_start_download(ProcWindow *pw, const char *url, const char *suggested)
 }
 
 static gboolean
-pw_fullscreen_notice_expire(gpointer data)
+pw_page_notice_expire(gpointer data)
 {
     ProcWindow *pw = data;
-    pw->fullscreen_timer = 0;
-    gtk_widget_set_visible(pw->fullscreen_notice, FALSE);
+    pw->page_notice_timer = 0;
+    gtk_widget_set_visible(pw->page_notice, FALSE);
     return G_SOURCE_REMOVE;
 }
 
 static void
-pw_hide_fullscreen_notice(ProcWindow *pw)
+pw_hide_page_notice(ProcWindow *pw)
 {
-    if (pw->fullscreen_timer) {
-        g_source_remove(pw->fullscreen_timer);
-        pw->fullscreen_timer = 0;
+    if (pw->page_notice_timer) {
+        g_source_remove(pw->page_notice_timer);
+        pw->page_notice_timer = 0;
     }
-    gtk_widget_set_visible(pw->fullscreen_notice, FALSE);
+    gtk_widget_set_visible(pw->page_notice, FALSE);
+}
+
+/* Shows a short notice over the top of the page for the given number of seconds. */
+static void
+pw_show_page_notice(ProcWindow *pw, const char *text, guint seconds)
+{
+    gtk_label_set_text(GTK_LABEL(pw->page_notice), text);
+    gtk_widget_set_visible(pw->page_notice, TRUE);
+    if (pw->page_notice_timer)
+        g_source_remove(pw->page_notice_timer);
+    pw->page_notice_timer = g_timeout_add_seconds(seconds,
+                                                  pw_page_notice_expire, pw);
 }
 
 /* Shows the "host is now full screen, press Esc" notice for five seconds. */
@@ -1041,13 +1051,8 @@ pw_show_fullscreen_notice(ProcWindow *pw)
                           host, slot + 2)
         : g_strdup(ns_i18n("You are now in full screen. Press Esc to exit."));
     g_free(host);
-    gtk_label_set_text(GTK_LABEL(pw->fullscreen_notice), text);
+    pw_show_page_notice(pw, text, 5);
     g_free(text);
-    gtk_widget_set_visible(pw->fullscreen_notice, TRUE);
-    if (pw->fullscreen_timer)
-        g_source_remove(pw->fullscreen_timer);
-    pw->fullscreen_timer = g_timeout_add_seconds(5, pw_fullscreen_notice_expire,
-                                                 pw);
 }
 
 static void
@@ -1058,7 +1063,7 @@ on_window_fullscreened(GObject *window, GParamSpec *pspec, gpointer user_data)
     if (gtk_window_is_fullscreen(GTK_WINDOW(window)))
         pw_show_fullscreen_notice(pw);
     else
-        pw_hide_fullscreen_notice(pw);
+        pw_hide_page_notice(pw);
 }
 
 static void
@@ -2181,22 +2186,22 @@ proc_window_new(GtkApplication *app, const char *home_url,
     gtk_widget_set_can_target(pw->status, FALSE);
     gtk_widget_set_visible(pw->status, FALSE);
 
-    pw->fullscreen_notice = gtk_label_new("");
-    gtk_label_set_ellipsize(GTK_LABEL(pw->fullscreen_notice),
+    pw->page_notice = gtk_label_new("");
+    gtk_label_set_ellipsize(GTK_LABEL(pw->page_notice),
                             PANGO_ELLIPSIZE_MIDDLE);
-    gtk_label_set_max_width_chars(GTK_LABEL(pw->fullscreen_notice), 80);
-    gtk_widget_add_css_class(pw->fullscreen_notice, "ns-fullscreen-notice");
-    gtk_widget_set_halign(pw->fullscreen_notice, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(pw->fullscreen_notice, GTK_ALIGN_START);
-    gtk_widget_set_can_target(pw->fullscreen_notice, FALSE);
-    gtk_widget_set_visible(pw->fullscreen_notice, FALSE);
+    gtk_label_set_max_width_chars(GTK_LABEL(pw->page_notice), 80);
+    gtk_widget_add_css_class(pw->page_notice, "ns-page-notice");
+    gtk_widget_set_halign(pw->page_notice, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(pw->page_notice, GTK_ALIGN_START);
+    gtk_widget_set_can_target(pw->page_notice, FALSE);
+    gtk_widget_set_visible(pw->page_notice, FALSE);
     g_signal_connect(pw->window, "notify::fullscreened",
                      G_CALLBACK(on_window_fullscreened), pw);
 
     GtkWidget *page_overlay = gtk_overlay_new();
     gtk_overlay_set_child(GTK_OVERLAY(page_overlay), page);
     gtk_overlay_add_overlay(GTK_OVERLAY(page_overlay), pw->status);
-    gtk_overlay_add_overlay(GTK_OVERLAY(page_overlay), pw->fullscreen_notice);
+    gtk_overlay_add_overlay(GTK_OVERLAY(page_overlay), pw->page_notice);
     gtk_widget_set_hexpand(page_overlay, TRUE);
     gtk_widget_set_vexpand(page_overlay, TRUE);
     gtk_box_append(GTK_BOX(vbox), page_overlay);
@@ -2436,30 +2441,8 @@ on_bookmarks_clicked(GtkButton *button, gpointer user_data)
 
 typedef struct {
     char    *url;
-    gboolean url_given;
     gboolean private_mode;
 } ProcAppCtx;
-
-/* Returns TRUE for http, https, ftp and file URLs that may be restored after a crash. */
-static gboolean
-session_url_recoverable(const char *u)
-{
-    return u && (g_str_has_prefix(u, "http://") ||
-                 g_str_has_prefix(u, "https://") ||
-                 g_str_has_prefix(u, "ftp://") ||
-                 g_str_has_prefix(u, "file://"));
-}
-
-/* Periodically records the current URL for crash recovery (empty when private). */
-static gboolean
-write_session_cb(gpointer data)
-{
-    ProcWindow *pw = data;
-    const char *url = ns_proc_view_url(pw->view);
-    ns_session_file_write(!ns_proc_view_is_private(pw->view) &&
-                          session_url_recoverable(url) ? url : "");
-    return G_SOURCE_CONTINUE;
-}
 
 typedef struct {
     GtkWindow *win;
@@ -2516,7 +2499,8 @@ show_cert_warning(ProcWindow *pw, const char *url)
     g_object_unref(dlg);
 }
 
-/* App activate: sets up media, icons and CSS, opens a window, loads recovered or start URL. */
+/* App activate: sets up media, icons and CSS, opens a window on the start URL and
+ * says so when the browser crashed the last time it ran. */
 static void
 on_proc_activate(GtkApplication *app, gpointer user_data)
 {
@@ -2528,28 +2512,17 @@ on_proc_activate(GtkApplication *app, gpointer user_data)
     install_status_css();
     ProcWindow *pw = proc_window_new(app, "about:start", ctx->private_mode);
 
-    gboolean recording = !ctx->private_mode && ns_session_file_open();
-    char *recovered_url = recording ? ns_session_file_take_crashed_url() : NULL;
-    if (recovered_url && (ctx->url_given ||
-                          !session_url_recoverable(recovered_url)))
-        g_clear_pointer(&recovered_url, g_free);
+    gboolean crashed = ns_crashmark_open();
     gtk_window_present(GTK_WINDOW(pw->window));
     apply_color_scheme(pw);
-    const char *first_url = recovered_url ? recovered_url
-                          : ctx->url ? ctx->url : "about:start";
+    const char *first_url = ctx->url ? ctx->url : "about:start";
     if (ns_net_ignore_cert_errors())
         show_cert_warning(pw, first_url);
     else
         proc_window_load(pw, first_url);
-    if (recovered_url) {
-        ns_session_file_restored(recovered_url);
-        pw_set_status(pw, ns_i18n("Recovered the previous session after "
-                                  "an unexpected exit"));
-    }
-    g_free(recovered_url);
-
-    if (recording)
-        pw->session_timer = g_timeout_add_seconds(4, write_session_cb, pw);
+    if (crashed)
+        pw_show_page_notice(pw, ns_i18n("Northstar crashed the last time it ran."),
+                            NS_CRASH_NOTE_SECONDS);
 }
 
 /* Recursively deletes files older than min_age_s (all if <= 0) under a cache subdir. */
@@ -2608,13 +2581,11 @@ procapp_clear_http_caches(gboolean at_exit)
 
 /* Runs the GTK browser app, pruning caches before and after and shutting audio down. */
 int
-ns_procapp_run(const char *startup_url, gboolean url_given,
-               gboolean private_mode)
+ns_procapp_run(const char *startup_url, gboolean private_mode)
 {
     procapp_clear_http_caches(FALSE);
     ProcAppCtx ctx = {
         .url = g_strdup(startup_url),
-        .url_given = url_given,
         .private_mode = private_mode,
     };
     GtkApplication *app =
@@ -2622,7 +2593,7 @@ ns_procapp_run(const char *startup_url, gboolean url_given,
     g_signal_connect(app, "activate", G_CALLBACK(on_proc_activate), &ctx);
     int status = g_application_run(G_APPLICATION(app), 0, NULL);
     g_object_unref(app);
-    ns_session_file_close();
+    ns_crashmark_close();
     ns_audio_shutdown();
     procapp_clear_http_caches(TRUE);
     g_free(ctx.url);

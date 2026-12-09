@@ -8,6 +8,14 @@ Significant changes in each release:
   page goes quiet before its first frame: once the ready work is drained
   and nothing is animating or still downloading a web font, the frame goes
   out at once.
+* Dependencies: lexbor moves to master `c78ea52` (10 commits after
+  `7f9812f`, still no release after v3.0.1). The HTML tokenizer no longer
+  drops the character after a DOCTYPE `PUBLIC` or `SYSTEM` keyword split
+  between chunks, matches `[CDATA[` case-insensitively when it is split
+  between chunks, and gives truncated markup declarations the right bogus
+  comment data; images foster-parented out of a table are kept. The HTTP
+  parser in lexbor's utils accepts HTTP/1.1 on 32-bit x86, and
+  `lexbor_fs_dir_read()` finds files on Windows.
 
 1.0.28:
 =======

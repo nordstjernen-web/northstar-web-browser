@@ -204,7 +204,7 @@ dependencies:
 
 | Dependency | Pinned to | Resolution |
 |------------|-----------|------------|
-| [lexbor](https://github.com/lexbor/lexbor) — HTML parser and WHATWG URL module | master commit `7f9812f` (after v3.0.1) | A system lexbor ≥ 3.0.0 is used when `pkg-config` finds one; otherwise the wrap is cloned and built as a static library by `subprojects/packagefiles/lexbor/meson.build`, which stands in for lexbor's CMake build. |
+| [lexbor](https://github.com/lexbor/lexbor) — HTML parser and WHATWG URL module | master commit `c78ea52` (after v3.0.1) | A system lexbor ≥ 3.0.0 is used when `pkg-config` finds one; otherwise the wrap is cloned and built as a static library by `subprojects/packagefiles/lexbor/meson.build`, which stands in for lexbor's CMake build. |
 | [QuickJS](https://github.com/bellard/quickjs) — JavaScript | master commit `1febd3c` (after the `2026-06-04` release) | Always the subproject, built by the meson file in `subprojects/packagefiles/quickjs/`; upstream ships none. A system QuickJS is never used: it lacks the patches. See [quickjs.md](quickjs.md). |
 
 [quickjs.md](quickjs.md) covers how QuickJS is built and patched, and the

@@ -25,7 +25,7 @@ Server:=サーバー:
 New Window=新しいウィンドウ
 Quit=終了
 Continue=続行
-Recovered the previous session after an unexpected exit=予期しない終了の後、前回のセッションを復元しました
+Northstar crashed the last time it ran.=Northstar は前回の実行時にクラッシュしました。
 Failed to load page=ページを読み込めませんでした
 Stopped after too many redirects=リダイレクトが多すぎるため中止しました
 # --- Security indicator in the address bar ---

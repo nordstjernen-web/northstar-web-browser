@@ -25,7 +25,7 @@ Server:=Sabar:
 New Window=Sabuwar taga
 Quit=Fita
 Continue=Ci gaba
-Recovered the previous session after an unexpected exit=An dawo da zaman da ya gabata bayan fita ba zato ba tsammani
+Northstar crashed the last time it ran.=Northstar ya tsaya ba zato ba tsammani a lokacin da ya gudana na ƙarshe.
 Failed to load page=An kasa lodawa shafin
 Stopped after too many redirects=An tsaya bayan juyawa da yawa
 # --- Security indicator in the address bar ---

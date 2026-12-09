@@ -25,7 +25,7 @@ Server:=سرور:
 New Window=نئی ونڈو
 Quit=باہر نکلیں
 Continue=جاری رکھیں
-Recovered the previous session after an unexpected exit=غیر متوقع طور پر بند ہونے کے بعد پچھلا سیشن بحال کر دیا گیا
+Northstar crashed the last time it ran.=پچھلی بار چلتے وقت Northstar کریش ہو گیا تھا۔
 Failed to load page=صفحہ لوڈ کرنے میں ناکام
 Stopped after too many redirects=بہت زیادہ ری ڈائریکٹس کے بعد روک دیا گیا
 # --- Security indicator in the address bar ---

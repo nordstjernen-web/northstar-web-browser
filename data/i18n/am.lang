@@ -25,7 +25,7 @@ Server:=አገልጋይ:
 New Window=አዲስ መስኮት
 Quit=ውጣ
 Continue=ቀጥል
-Recovered the previous session after an unexpected exit=ካልተጠበቀ መውጣት በኋላ ያለፈው ክፍለ ጊዜ ተመልሷል
+Northstar crashed the last time it ran.=Northstar ባለፈው ሲሠራ በድንገት ተዘግቷል።
 Failed to load page=ገጹን መጫን አልተሳካም
 Stopped after too many redirects=ከብዙ አቅጣጫ ማዞሪያዎች በኋላ ቆሟል
 # --- Security indicator in the address bar ---

@@ -25,7 +25,7 @@ Server:=Διακομιστής:
 New Window=Νέο παράθυρο
 Quit=Έξοδος
 Continue=Συνέχεια
-Recovered the previous session after an unexpected exit=Η προηγούμενη συνεδρία ανακτήθηκε μετά από απρόσμενο τερματισμό
+Northstar crashed the last time it ran.=Το Northstar κατέρρευσε την τελευταία φορά που εκτελέστηκε.
 Failed to load page=Αποτυχία φόρτωσης σελίδας
 Stopped after too many redirects=Διακόπηκε μετά από πάρα πολλές ανακατευθύνσεις
 # --- Security indicator in the address bar ---

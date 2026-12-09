@@ -25,7 +25,7 @@ Server:=服务器：
 New Window=新建窗口
 Quit=退出
 Continue=继续
-Recovered the previous session after an unexpected exit=已在意外退出后恢复上次的会话
+Northstar crashed the last time it ran.=Northstar 上次运行时崩溃了。
 Failed to load page=页面加载失败
 Stopped after too many redirects=重定向次数过多，已停止
 # --- Security indicator in the address bar ---

@@ -25,7 +25,7 @@ Server:=Server:
 New Window=Fereastră nouă
 Quit=Ieșire
 Continue=Continuă
-Recovered the previous session after an unexpected exit=Sesiunea anterioară a fost restaurată după o închidere neașteptată
+Northstar crashed the last time it ran.=Northstar s-a blocat ultima dată când a rulat.
 Failed to load page=Pagina nu a putut fi încărcată
 Stopped after too many redirects=Oprit după prea multe redirecționări
 # --- Security indicator in the address bar ---

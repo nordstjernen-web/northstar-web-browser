@@ -25,7 +25,7 @@ Server:=Servidor:
 New Window=Nueva ventana
 Quit=Salir
 Continue=Continuar
-Recovered the previous session after an unexpected exit=Se ha recuperado la sesión anterior tras un cierre inesperado
+Northstar crashed the last time it ran.=Northstar se cerró inesperadamente la última vez que se ejecutó.
 Failed to load page=No se ha podido cargar la página
 Stopped after too many redirects=Detenido tras demasiadas redirecciones
 # --- Security indicator in the address bar ---

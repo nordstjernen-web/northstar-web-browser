@@ -25,7 +25,7 @@ Server:=Máy chủ:
 New Window=Cửa sổ mới
 Quit=Thoát
 Continue=Tiếp tục
-Recovered the previous session after an unexpected exit=Đã khôi phục phiên trước sau khi thoát bất ngờ
+Northstar crashed the last time it ran.=Northstar đã gặp sự cố trong lần chạy trước.
 Failed to load page=Không thể tải trang
 Stopped after too many redirects=Đã dừng do có quá nhiều lần chuyển hướng
 # --- Security indicator in the address bar ---

@@ -85,7 +85,8 @@ jobs:
 
       - name: Build SDL3
         # Northstar needs SDL3 >= 3.2 for audio, and Ubuntu 24.04 has none.
-        # Build only its audio side as a shared library in /usr/local, where
+        # Build only its audio side (a console build: no X11 or Wayland) as a
+        # shared library in /usr/local, where
         # meson finds it and linuxdeploy bundles libSDL3.so.0. The ALSA,
         # PulseAudio and PipeWire backends load the host's libraries at run
         # time, so the AppImage plays sound through whichever one the
@@ -109,7 +110,8 @@ jobs:
             -DSDL_AUDIO=ON -DSDL_ALSA=ON -DSDL_PULSEAUDIO=ON -DSDL_PIPEWIRE=ON \
             -DSDL_VIDEO=OFF -DSDL_RENDER=OFF -DSDL_GPU=OFF -DSDL_CAMERA=OFF \
             -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF -DSDL_HIDAPI=OFF \
-            -DSDL_SENSOR=OFF -DSDL_POWER=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF
+            -DSDL_SENSOR=OFF -DSDL_POWER=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF \
+            -DSDL_UNIX_CONSOLE_BUILD=ON
           cmake --build "$src/build"
           sudo cmake --install "$src/build"
           sudo ldconfig

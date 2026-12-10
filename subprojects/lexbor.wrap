@@ -2,6 +2,6 @@
 # master after v3.0.1 (no newer release), pinned to its commit for its
 # memory-safety fixes.
 url = https://github.com/lexbor/lexbor.git
-revision = c78ea52653240bd2ccd08c7c54b37433342ac872
+revision = 515d0d3693281305d2f12fb3740ad9729f04f5fa
 depth = 1
 patch_directory = lexbor

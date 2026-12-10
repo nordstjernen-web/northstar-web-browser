@@ -59,6 +59,19 @@
   </branding>
 
   <releases>
+    <release version="1.0.29" date="2026-12-10">
+      <description>
+        <p>Bug fix and performance release.</p>
+        <ul>
+          <li>The crash watchdog is removed. After a crash, the next launch opens the start page with a short note instead of reopening the crashed page.</li>
+          <li>Memory leaks fixed: pages using WebAssembly, observers or matchMedia() are now freed when closed.</li>
+          <li>Pages show sooner: the first frame goes out as soon as the page is ready.</li>
+          <li>Underlines and overlines break around descenders, and text-decoration-skip-ink is supported.</li>
+          <li>Faster line wrapping, taken from Pango 1.59.0.</li>
+          <li>lexbor is updated, with fixes in the HTML tokenizer.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.28" date="2026-12-06">
       <description>
         <p>Security and maintenance release.</p>

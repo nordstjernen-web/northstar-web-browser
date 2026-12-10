@@ -2,8 +2,8 @@ Changelog:
 =========
 Significant changes in each release:
 
-1.0.29-dev:
-===========
+1.0.29:
+=======
 * The crash watchdog is gone. Like Chrome and Firefox, Northstar now runs
   with the browser as the top process, and nothing restarts it after a
   crash. The next launch opens the start page as usual, or the URL given

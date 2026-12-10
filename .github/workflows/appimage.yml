@@ -60,9 +60,12 @@ jobs:
           }
           for attempt in 1 2 3; do
             # dpkg-dev, file and librsvg2-* are for linuxdeploy's GTK
-            # plugin and the icon; libsdl3-dev is not in Ubuntu 24.04.
+            # plugin and the icon. libsdl3-dev is not in Ubuntu 24.04, so
+            # SDL3 is built below; libasound2, libpulse and libpipewire
+            # headers give it its audio backends.
             if apt_get 120 update && apt_get 300 install -y \
-                gcc g++ pkg-config meson ninja-build git \
+                gcc g++ pkg-config meson ninja-build git cmake \
+                libasound2-dev libpulse-dev libpipewire-0.3-dev \
                 libgtk-4-dev libcurl4-openssl-dev libssl-dev \
                 libharfbuzz-dev libfribidi-dev libcairo2-dev \
                 libfontconfig-dev libfreetype-dev \
@@ -79,6 +82,38 @@ jobs:
             sleep 10
           done
           exit 1
+
+      - name: Build SDL3
+        # Northstar needs SDL3 >= 3.2 for audio, and Ubuntu 24.04 has none.
+        # Build only its audio side as a shared library in /usr/local, where
+        # meson finds it and linuxdeploy bundles libSDL3.so.0. The ALSA,
+        # PulseAudio and PipeWire backends load the host's libraries at run
+        # time, so the AppImage plays sound through whichever one the
+        # desktop runs.
+        env:
+          SDL3_VERSION: 3.4.22
+          SDL3_SHA256: 60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/SDL3-$SDL3_VERSION"
+          tarball="$src.tar.gz"
+          curl -fsSL --retry 3 -o "$tarball" \
+            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL3_VERSION/SDL3-$SDL3_VERSION.tar.gz"
+          echo "$SDL3_SHA256  $tarball" | sha256sum -c -
+          tar -xzf "$tarball" -C "$RUNNER_TEMP"
+          cmake -S "$src" -B "$src/build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr/local \
+            -DSDL_SHARED=ON -DSDL_STATIC=OFF \
+            -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF -DSDL_EXAMPLES=OFF \
+            -DSDL_AUDIO=ON -DSDL_ALSA=ON -DSDL_PULSEAUDIO=ON -DSDL_PIPEWIRE=ON \
+            -DSDL_VIDEO=OFF -DSDL_RENDER=OFF -DSDL_GPU=OFF -DSDL_CAMERA=OFF \
+            -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF -DSDL_HIDAPI=OFF \
+            -DSDL_SENSOR=OFF -DSDL_POWER=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF
+          cmake --build "$src/build"
+          sudo cmake --install "$src/build"
+          sudo ldconfig
+          pkg-config --modversion sdl3
 
       - name: Fetch subprojects
         run: meson subprojects download
@@ -101,6 +136,12 @@ jobs:
             exit 1
           fi
           echo "APPIMAGE=$want" >> "$GITHUB_ENV"
+          # A build without SDL3 would play no sound; make sure it is inside.
+          (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/$want" --appimage-extract 'usr/lib/libSDL3.so*' >/dev/null)
+          if ! ls "$RUNNER_TEMP"/squashfs-root/usr/lib/libSDL3.so* >/dev/null 2>&1; then
+            echo "::error::$want does not bundle libSDL3"
+            exit 1
+          fi
 
       - name: Smoke test
         run: |

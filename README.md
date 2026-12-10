@@ -58,9 +58,9 @@ gaps.
 runs on the main thread and the page engine on one dedicated thread with
 its own main loop, so a slow page never freezes the window; the shell posts
 requests to that thread and gets rendered frames back, all inside the
-same process. The engine is a compact body of C — about 234,000 lines of
-original C, excluding the vendored web-text-lib, WAMR, Wuffs and audio
-decoders — small enough for one person to read and audit end-to-end. See
+same process. The engine is a compact body of C — about 238,000 lines of
+original C, excluding the vendored web-text-lib and audio decoders and the
+fetched lexbor, QuickJS, WAMR and Wuffs subprojects — small enough for one person to read and audit end-to-end. See
 [docs/architecture.md](docs/architecture.md) for how it fits together.
 
 ## What this edition is
@@ -93,8 +93,8 @@ through libavif when available, and SVG in the engine).
   **CSS** by the engine's own cascade — flex, grid and subgrid,
   transforms, gradients, `@keyframes`, scroll snap, container queries,
   cascade layers, `@scope`, `:has()`, nesting, `@property`, `oklch()`
-  and `color-mix()` colours, and typed `calc()` math over lengths,
-  angles, times and resolutions.
+  and `color-mix()` colours, `text-decoration-skip-ink`, and typed
+  `calc()` math over lengths, angles, times and resolutions.
 - **JavaScript** on Fabrice Bellard's QuickJS interpreter — DOM, Shadow DOM, Mutation/Intersection/Resize/
   Performance observers, `Intl`, Canvas 2D (`Path2D`, `ImageBitmap`,
   `DOMMatrix`, `OffscreenCanvas`), WebCrypto (`crypto.subtle` over
@@ -250,9 +250,11 @@ meson compile -C builddir
 ./builddir/src/gtk/northstar
 ```
 
-Ubuntu packages `libsdl3-dev` only from 26.04, and Debian from version 13.
-If it is missing, the browser builds without audio output; or, follow the
-install steps described [here](docs/building.md#installing-sdl3).
+SDL3 3.2 or newer is required for audio, and `meson setup` stops without
+it. Ubuntu packages `libsdl3-dev` only from 26.04, and Debian from version
+13; on older releases, follow the install steps described
+[here](docs/building.md#installing-sdl3), or configure with
+`-Daudio=disabled` to build a browser that plays no sound.
 
 For macOS (Homebrew or MacPorts), other Linux distributions and Windows,
 see [docs/building.md](docs/building.md); for the Arch Linux package, see
@@ -288,8 +290,8 @@ Meson feature options include `-Davif=disabled`, `-Daudio=disabled`, `-Dwebgl=di
 binaries carry Cisco's H.264 patent licence, so `-Dh264=disabled` drops
 it where that matters.
 
-WAMR, Wuffs, pl_mpeg, minimp3 and web-text-lib are vendored in-tree.
-lexbor and QuickJS are pinned upstream subprojects (see
+pl_mpeg, minimp3 and web-text-lib are vendored in-tree. lexbor,
+QuickJS, WAMR, Wuffs and PDF.js are pinned upstream subprojects (see
 `subprojects/*.wrap`) that `meson setup` fetches; see
 [docs/building.md](docs/building.md#updating-a-pinned-dependency) for how
 a pin is moved.
@@ -308,17 +310,17 @@ browser engine (no Gecko, WebKit, or Blink). It is the GPL edition of the
 | [lexbor](https://github.com/lexbor/lexbor) master commit `515d0d3` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
 | [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `1febd3c`) | JavaScript engine — no JIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 | Mozilla's PDF.js, embedded at build time for the PDF viewer (`-Dpdfjs`) |
+| [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime) 2.4.6 | WebAssembly fast interpreter (`-Dwasm`), release archive pinned by SHA-256 with Northstar's patch applied |
+| [Wuffs](https://github.com/google/wuffs) 0.4.0-alpha.12 | Memory-safe image decoding — PNG/APNG, GIF, BMP, JPEG, WebP — release archive pinned by SHA-256 |
 
 lexbor (3.0 or newer) takes a system copy instead when the build finds
 one; QuickJS is always the patched subproject.
 
 **Vendored in-tree** (checked into this repository — under `src/`, or
-`subprojects/` for Wuffs and pl_mpeg — so no network or submodules):
+`subprojects/plmpeg/` — so no network or submodules):
 
 | Component | Role |
 |-----------|------|
-| [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime) 2.4.6 (subset) | WebAssembly fast interpreter |
-| [Wuffs](https://github.com/google/wuffs) 0.4.0-alpha.12 | Memory-safe image decoding — PNG/APNG, GIF, BMP, JPEG, WebP |
 | [pl_mpeg](https://github.com/phoboslab/pl_mpeg) (MIT) | In-process MPEG-1 video and MP2 audio decode |
 | [minimp3](https://github.com/lieff/minimp3) (CC0) | In-process MP3 audio decode |
 | web-text-lib (`src/web-text-lib/`, LGPL 2.1+) | Text itemization, shaping and line breaking — Nordstjernen's Pango fork with a cross-layout shaping cache, shared with Nordstjernen Sol |
@@ -340,6 +342,7 @@ one; QuickJS is always the patched subproject.
 | SQLite | any | IndexedDB |
 | zlib | any | |
 | libseccomp | any | Linux only: the syscall filter |
+| SDL3 | 3.2 | Audio output; `-Daudio=disabled` builds without it and plays no sound |
 
 Ubuntu 24.04, Debian 13 and Fedora 40 meet every minimum; Ubuntu 22.04
 and older cannot build it. The engine lays text out through
@@ -352,7 +355,6 @@ option set to `enabled` makes it required, and `disabled` leaves it out:
 
 | Library | Minimum version | Provides | Option |
 |---------|-----------------|----------|--------|
-| SDL3 | 3.2 | Audio output | `audio` |
 | opusfile, vorbisfile | any | In-process Ogg Opus and Vorbis audio (with SDL3) | |
 | libopus | any | Opus audio in WebM and MP4 | |
 | GStreamer with gst-plugins-base (`gstreamer-1.0`, `-app-1.0`, `-video-1.0`) | 1.18 | The default video decoder on Linux, through whichever decoder plugins are installed: gst-plugins-good for VP9, gst-plugins-bad for AV1 and the H.264 parser, gst-libav. Off by default on other systems. | `gstreamer` |

@@ -350,7 +350,7 @@ once (`apt install ccache` / `dnf install ccache`). Optionally use the
 
 | Option | Default | Effect |
 |--------|---------|--------|
-| `wasm` | `auto` | Build the WebAssembly JS API over vendored WAMR. `auto` turns it off on 32-bit x86, which WAMR does not support; disable it on other platforms WAMR does not support. |
+| `wasm` | `auto` | Build the WebAssembly JS API over the WAMR interpreter pinned in `subprojects/wamr.wrap`. `auto` turns it off on 32-bit x86, which WAMR does not support; disable it on other platforms WAMR does not support. |
 | `av1`, `vp9`, `h264` | `auto` | The built-in AV1 (libdav1d), VP9 (libvpx) and H.264 (OpenH264) `<video>` decoders, each built when its library is present. They decode where GStreamer or Media Foundation is not built in or has no decoder for the codec, and with `NS_VIDEO_DECODER=native`. Only Cisco-built OpenH264 binaries are covered by the H.264 patent license Cisco pays for. |
 | `mediafoundation` | `auto` | Decode `<video>` through Windows Media Foundation, the Windows default. Not built elsewhere. |
 | `audio` | `auto` | Enable in-process audio playback (needs SDL3 3.2 or newer). |

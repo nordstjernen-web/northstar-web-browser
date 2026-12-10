@@ -1,3 +1,13 @@
+northstar (1.0.29+ds-1) unstable; urgency=medium
+
+  * New upstream release: memory leaks fixed in WebAssembly externrefs,
+    observers and MediaQueryLists; pages show sooner after loading;
+    underlines skip ink around descenders (text-decoration-skip-ink);
+    web-text-lib takes the Pango 1.59.0 line-wrapping work; lexbor moves
+    to master with HTML tokenizer fixes.
+
+ -- Andreas Røsdal <andreas.rosdal@gmail.com>  Thu, 10 Dec 2026 12:00:00 +0100
+
 northstar (1.0.28+ds-1) unstable; urgency=medium
 
   * New upstream release: QuickJS is the only JavaScript engine and

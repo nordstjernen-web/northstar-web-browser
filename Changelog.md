@@ -2,8 +2,8 @@ Changelog:
 =========
 Significant changes in each release:
 
-1.0.29-dev:
-===========
+1.0.29:
+=======
 * Memory leaks fixed, ported from Nordstjernen. A WebAssembly instance
   holding a JavaScript object as an externref formed a cycle the garbage
   collector could not see, so the whole page's JS heap was never freed.

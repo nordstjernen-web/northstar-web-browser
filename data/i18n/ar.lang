@@ -25,7 +25,7 @@ Server:=الخادم:
 New Window=نافذة جديدة
 Quit=إنهاء
 Continue=متابعة
-Recovered the previous session after an unexpected exit=تمت استعادة الجلسة السابقة بعد خروج غير متوقع
+Northstar crashed the last time it ran.=تعطّل Northstar في آخر مرة تم تشغيله فيها.
 Failed to load page=تعذّر تحميل الصفحة
 Stopped after too many redirects=توقف بعد عدد كبير جدًا من عمليات إعادة التوجيه
 # --- Security indicator in the address bar ---

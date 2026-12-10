@@ -25,7 +25,7 @@ Server:=서버:
 New Window=새 창
 Quit=종료
 Continue=계속
-Recovered the previous session after an unexpected exit=예기치 않은 종료 후 이전 세션을 복구했습니다
+Northstar crashed the last time it ran.=지난번 실행 때 Northstar이(가) 비정상적으로 종료되었습니다.
 Failed to load page=페이지를 로드하지 못했습니다
 Stopped after too many redirects=리디렉션이 너무 많아 중지했습니다
 # --- Security indicator in the address bar ---

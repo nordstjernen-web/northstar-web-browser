@@ -34,11 +34,11 @@
 <text class="title" x="600.0" y="40" text-anchor="middle">Northstar Web Browser — software architecture</text>
 <text class="sub" x="600.0" y="62" text-anchor="middle">Hand-written HTML/CSS/JS engine in C · GTK 4 shell · libcurl · one process · no Gecko, WebKit or Blink</text>
 <rect class="g-ext dash" x="20" y="84" width="360" height="92" rx="12"/>
-<text class="gtitle" x="36" y="110" text-anchor="start">Watchdog supervisor — GUI launches only</text>
+<text class="gtitle" x="36" y="110" text-anchor="start">After a crash — in the config directory</text>
 <rect class="mod" x="36" y="118" width="328" height="48" rx="8"/>
 <rect class="bar a-ext" x="36" y="118" width="5" height="48" rx="2"/>
-<text class="file" x="50" y="138" text-anchor="start">watchdog.c</text>
-<text class="desc" x="50" y="155" text-anchor="start">no network, sandbox or UI · restarts on crash or hang</text>
+<text class="file" x="50" y="138" text-anchor="start">running-&lt;id&gt;</text>
+<text class="desc" x="50" y="155" text-anchor="start">lock free at startup → note on the start page</text>
 <rect class="g-ext dash" x="820" y="84" width="360" height="92" rx="12"/>
 <text class="gtitle" x="836" y="110" text-anchor="start">Headless / tooling — same binary</text>
 <rect class="mod" x="836" y="118" width="328" height="48" rx="8"/>
@@ -46,10 +46,10 @@
 <text class="file" x="850" y="138" text-anchor="start">headless.c</text>
 <text class="desc" x="850" y="155" text-anchor="start">--dump= · --eval= · --act= · --wpt · --inspect=</text>
 <text class="ptitle" x="600" y="112" text-anchor="middle">one executable: northstar</text>
-<text class="lbl" x="600" y="132" text-anchor="middle">GUI, supervisor and headless modes</text>
+<text class="lbl" x="600" y="132" text-anchor="middle">GUI and headless modes</text>
 <text class="lbl" x="600" y="148" text-anchor="middle">are chosen by command-line flags</text>
-<line class="arr" x1="200" y1="176" x2="200" y2="200" marker-end="url(#ah)"/>
-<text class="lbl" x="210" y="194" text-anchor="start">runs the browser as --watchdog-child</text>
+<line class="arrd" x1="200" y1="200" x2="200" y2="176" marker-end="url(#ah)"/>
+<text class="lbl" x="210" y="194" text-anchor="start">held by crashmark.c, checked at the next launch</text>
 <rect class="proc dash" x="14" y="204" width="1172" height="1004" rx="14"/>
 <text class="ptitle" x="30" y="226" text-anchor="start">Browser process — GTK shell + page engine in one address space</text>
 <rect class="g-shell" x="30" y="236" width="1140" height="100" rx="12"/>
@@ -58,7 +58,7 @@
 <rect class="bar a-shell" x="46" y="270" width="5" height="56" rx="2"/>
 <text class="file" x="60" y="290" text-anchor="start">appmain.c</text>
 <text class="desc" x="60" y="307" text-anchor="start">flags · refuse root · i18n · config</text>
-<text class="desc" x="60" y="322" text-anchor="start">watchdog decision · sandbox → shell or headless</text>
+<text class="desc" x="60" y="322" text-anchor="start">sandbox → shell or headless</text>
 <rect class="mod" x="392" y="270" width="380" height="56" rx="8"/>
 <rect class="bar a-shell" x="392" y="270" width="5" height="56" rx="2"/>
 <text class="file" x="406" y="290" text-anchor="start">procwindow.c</text>

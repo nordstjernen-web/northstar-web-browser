@@ -25,7 +25,7 @@ Server:=Server:
 New Window=Nieuw venster
 Quit=Afsluiten
 Continue=Doorgaan
-Recovered the previous session after an unexpected exit=Vorige sessie hersteld na een onverwachte afsluiting
+Northstar crashed the last time it ran.=Northstar is de vorige keer gecrasht.
 Failed to load page=Pagina laden mislukt
 Stopped after too many redirects=Gestopt na te veel omleidingen
 # --- Security indicator in the address bar ---

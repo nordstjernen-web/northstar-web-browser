@@ -25,7 +25,7 @@ Server:=Сервер:
 New Window=Новое окно
 Quit=Выйти
 Continue=Продолжить
-Recovered the previous session after an unexpected exit=Предыдущая сессия восстановлена после неожиданного завершения
+Northstar crashed the last time it ran.=При последнем запуске Northstar аварийно завершил работу.
 Failed to load page=Не удалось загрузить страницу
 Stopped after too many redirects=Остановлено после слишком большого числа перенаправлений
 # --- Security indicator in the address bar ---

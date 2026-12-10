@@ -25,7 +25,7 @@ Server:=Server:
 New Window=Jendela baru
 Quit=Keluar
 Continue=Lanjutkan
-Recovered the previous session after an unexpected exit=Sesi sebelumnya dipulihkan setelah keluar secara tak terduga
+Northstar crashed the last time it ran.=Northstar mengalami crash saat terakhir kali dijalankan.
 Failed to load page=Gagal memuat halaman
 Stopped after too many redirects=Dihentikan setelah terlalu banyak pengalihan
 # --- Security indicator in the address bar ---

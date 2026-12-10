@@ -25,7 +25,7 @@ Server:=Sunucu:
 New Window=Yeni pencere
 Quit=Çık
 Continue=Devam et
-Recovered the previous session after an unexpected exit=Beklenmedik bir kapanmanın ardından önceki oturum geri yüklendi
+Northstar crashed the last time it ran.=Northstar son çalıştığında çöktü.
 Failed to load page=Sayfa yüklenemedi
 Stopped after too many redirects=Çok fazla yönlendirme nedeniyle durduruldu
 # --- Security indicator in the address bar ---

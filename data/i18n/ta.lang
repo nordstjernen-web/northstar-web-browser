@@ -25,7 +25,7 @@ Server:=சேவையகம்:
 New Window=புதிய சாளரம்
 Quit=வெளியேறு
 Continue=தொடர்க
-Recovered the previous session after an unexpected exit=எதிர்பாராத வெளியேற்றத்திற்குப் பிறகு முந்தைய அமர்வு மீட்டெடுக்கப்பட்டது
+Northstar crashed the last time it ran.=கடந்த முறை இயங்கியபோது Northstar செயலிழந்தது.
 Failed to load page=பக்கத்தை ஏற்ற முடியவில்லை
 Stopped after too many redirects=அதிகமான திசைதிருப்பல்களுக்குப் பிறகு நிறுத்தப்பட்டது
 # --- Security indicator in the address bar ---

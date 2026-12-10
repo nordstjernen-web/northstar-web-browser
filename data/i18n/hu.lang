@@ -25,7 +25,7 @@ Server:=Kiszolgáló:
 New Window=Új ablak
 Quit=Kilépés
 Continue=Folytatás
-Recovered the previous session after an unexpected exit=Az előző munkamenet helyreállítva egy váratlan kilépés után
+Northstar crashed the last time it ran.=A Northstar a legutóbbi futásakor összeomlott.
 Failed to load page=Az oldal betöltése sikertelen
 Stopped after too many redirects=Leállítva túl sok átirányítás miatt
 # --- Security indicator in the address bar ---

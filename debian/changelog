@@ -1,6 +1,7 @@
 northstar (1.0.29+ds-1) unstable; urgency=medium
 
-  * New upstream release: memory leaks fixed in WebAssembly externrefs,
+  * New upstream release: the crash watchdog is removed and a crash is
+    noted at the next launch; memory leaks fixed in WebAssembly externrefs,
     observers and MediaQueryLists; pages show sooner after loading;
     underlines skip ink around descenders (text-decoration-skip-ink);
     web-text-lib takes the Pango 1.59.0 line-wrapping work; lexbor moves

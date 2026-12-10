@@ -25,7 +25,7 @@ Server:=Seva:
 New Window=Dirisha Jipya
 Quit=Ondoka
 Continue=Endelea
-Recovered the previous session after an unexpected exit=Kipindi kilichopita kimerejeshwa baada ya kufungwa bila kutarajiwa
+Northstar crashed the last time it ran.=Northstar ilifungwa ghafla mara ya mwisho ilipokuwa ikiendeshwa.
 Failed to load page=Imeshindwa kupakia ukurasa
 Stopped after too many redirects=Imesimama baada ya kuelekezwa upya mara nyingi mno
 # --- Security indicator in the address bar ---

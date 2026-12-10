@@ -21,8 +21,8 @@ AV1 or VP9.
 .PP
 When started without arguments, Northstar Web Browser opens its start page.
 Passing a URL or the path of a local file opens that page instead.
-A normal launch runs the browser under a small watchdog process that
-restarts it, with its session, after a crash or a hang.
+After a crash, the next launch opens the start page with a note that the
+browser crashed.
 .PP
 Any of
 .BR \-\-headless ,
@@ -70,9 +70,6 @@ Select the GTK renderer:
 .BR vulkan
 or
 .BR cairo .
-.TP
-.B \-\-no\-watchdog
-Run the browser without the watchdog process.
 .TP
 .B \-\-print\-config
 Print the effective configuration and exit.
@@ -196,9 +193,6 @@ GTK renderer, as for
 .TP
 .B NS_PRIVATE
 Start in private mode.
-.TP
-.B NS_NO_WATCHDOG
-Run without the watchdog process.
 .TP
 .BR NS_NO_CACHE ", " NS_NO_IMAGES ", " NS_NO_LOCAL_STORAGE ", " NS_NO_HTTPS_FIRST
 Turn the HTTP cache, image loading, web storage or HTTPS-first

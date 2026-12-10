@@ -25,7 +25,7 @@ Server:=സെർവർ:
 New Window=പുതിയ ജാലകം
 Quit=പുറത്തുകടക്കുക
 Continue=തുടരുക
-Recovered the previous session after an unexpected exit=അപ്രതീക്ഷിതമായ പുറത്തുകടക്കലിന് ശേഷം മുമ്പത്തെ സെഷൻ വീണ്ടെടുത്തു
+Northstar crashed the last time it ran.=കഴിഞ്ഞ തവണ പ്രവർത്തിച്ചപ്പോൾ Northstar ക്രാഷ് ആയി.
 Failed to load page=പേജ് ലോഡ് ചെയ്യുന്നതിൽ പരാജയപ്പെട്ടു
 Stopped after too many redirects=വളരെയധികം റീഡയറക്‌ടുകൾക്ക് ശേഷം നിർത്തി
 # --- Security indicator in the address bar ---

@@ -25,7 +25,7 @@ Server:=సర్వర్:
 New Window=కొత్త విండో
 Quit=నిష్క్రమించు
 Continue=కొనసాగించు
-Recovered the previous session after an unexpected exit=ఊహించని నిష్క్రమణ తర్వాత మునుపటి సెషన్ పునరుద్ధరించబడింది
+Northstar crashed the last time it ran.=చివరిసారి నడుస్తున్నప్పుడు Northstar క్రాష్ అయింది.
 Failed to load page=పేజీని లోడ్ చేయడం విఫలమైంది
 Stopped after too many redirects=చాలా ఎక్కువ దారిమళ్లింపుల తర్వాత ఆపివేయబడింది
 # --- Security indicator in the address bar ---

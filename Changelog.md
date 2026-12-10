@@ -2,6 +2,18 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.30-dev:
+===========
+* Dependencies: lexbor moves to master `515d0d3` (13 commits after
+  `c78ea52`, still no release after v3.0.1). The HTML tree builder keeps
+  whitespace in a `<colgroup>`, puts table text inside `<template>` where
+  it belongs, uses fresh positions in the adoption agency algorithm,
+  handles end tags in fragments parsed with an SVG or MathML context, and
+  drops a duplicate `xmlns` attribute on SVG and MathML elements. The DOM
+  keeps the case of SVG and MathML names such as `foreignObject`,
+  `viewBox` and `definitionURL` in their local names, and updates an
+  attribute's qualified name when it is renamed.
+
 1.0.29:
 =======
 * The crash watchdog is gone. Like Chrome and Firefox, Northstar now runs

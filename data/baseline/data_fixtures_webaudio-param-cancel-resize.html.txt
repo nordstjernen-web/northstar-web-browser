@@ -1,0 +1,4 @@
+plain cancel: events=3 held=2 at=2.5
+resized mid-call: events=0 same buffer=true length=4
+done
+

@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>AudioParam cancelAndHoldAtTime with an event buffer resized mid-call</title>
+<pre id="out"></pre>
+<script>
+/* cancelAndHoldAtTime reads the event count, the event buffer and _base from
+ * its receiver. A _base getter that shrinks the buffer must not leave the
+ * call reading events past the new end: the count no longer fits, so the
+ * automation is dropped and nothing is held. */
+var out = document.getElementById("out");
+function log(s) { out.textContent += s + "\n"; }
+
+try {
+  var p = new AudioContext().createGain().gain;
+
+  p.setValueAtTime(1, 1);
+  p.setValueAtTime(2, 2);
+  p.setValueAtTime(3, 3);
+  p.cancelAndHoldAtTime(2.5);
+  log("plain cancel: events=" + p._evn + " held=" + p._ev[9] + " at=" + p._ev[10]);
+
+  var rab = new ArrayBuffer(32 * 64, { maxByteLength: 32 * 64 });
+  var ev = new Float64Array(rab);
+  var fake = { _evn: 64, _ev: ev, value: 0,
+               get _base() { rab.resize(32); return 0; } };
+  p.cancelAndHoldAtTime.call(fake, 1e300);
+  log("resized mid-call: events=" + fake._evn + " same buffer=" + (fake._ev === ev) +
+      " length=" + fake._ev.length);
+} catch (e) {
+  log("error: " + e);
+}
+log("done");
+</script>

@@ -338,6 +338,9 @@ ns_wa_param_cancel(JSContext *ctx, JSValueConst p, double time, gboolean hold)
 {
     uint32_t n = ns_wa_param_sync(ctx, p);
     if (!n) return;
+    /* Read every property first: a getter may resize the event buffer, so
+     * no script may run between the bounds check and the last read. */
+    double base = hold ? ns_wa_num(ctx, p, "_base", 0.0) : 0.0;
     JSValue arr = JS_GetPropertyStr(ctx, p, "_ev");
     uint32_t cap = 0;
     double *ev = ns_wa_float64(ctx, arr, &cap);
@@ -345,14 +348,11 @@ ns_wa_param_cancel(JSContext *ctx, JSValueConst p, double time, gboolean hold)
     if (ev && n <= cap / 4) {
         if (hold) {
             uint32_t m = n;
-            double base = ns_wa_num(ctx, p, "_base", 0.0);
-            ev = ns_wa_float64(ctx, arr, &cap);
-            if (ev) held = ns_wa_param_eval(ev, &m, base, time, FALSE);
+            held = ns_wa_param_eval(ev, &m, base, time, FALSE);
         }
-        ev = ns_wa_float64(ctx, arr, &cap);
         uint32_t keep = 0;
-        while (ev && keep < n && ev[4 * keep + 2] < time) keep++;
-        n = ev ? keep : 0;
+        while (keep < n && ev[4 * keep + 2] < time) keep++;
+        n = keep;
     } else {
         n = 0;
     }

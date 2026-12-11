@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>WebCrypto: CryptoKey dictionary member read through a getter</title>
+<pre id="out"></pre>
+<script>
+/* The ECDH "public" member may be a getter that hands back the only
+ * reference to its CryptoKey. Reading the member must take its own reference
+ * on the native key before dropping the getter's return value; otherwise the
+ * key is freed while deriveBits still uses it. */
+var out = document.getElementById("out");
+function log(s) { out.textContent += s + "\n"; }
+function hex(buf) {
+  return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+    return (b < 16 ? "0" : "") + b.toString(16);
+  }).join("");
+}
+
+(async function () {
+  try {
+    var alg = { name: "ECDH", namedCurve: "P-256" };
+    var mine = await crypto.subtle.generateKey(alg, false, ["deriveBits"]);
+    var other = await crypto.subtle.generateKey(alg, true, ["deriveBits"]);
+    var raw = await crypto.subtle.exportKey("raw", other.publicKey);
+    var expected = hex(await crypto.subtle.deriveBits(
+      { name: "ECDH", public: other.publicKey }, mine.privateKey, 256));
+
+    /* Import the keys up front and let a timer turn pass, so the array is
+     * the only thing still holding each key when the getter pops it. */
+    var same = 0, rounds = 4, holder = [];
+    for (var i = 0; i < rounds; i++)
+      holder.push(await crypto.subtle.importKey("raw", raw, alg, true, []));
+    await new Promise(function (r) { setTimeout(r, 50); });
+    for (var i = 0; i < rounds; i++) {
+      var bits = await crypto.subtle.deriveBits(
+        { name: "ECDH", get public() { return holder.pop(); } },
+        mine.privateKey, 256);
+      if (hex(bits) === expected) same++;
+    }
+    log("getter-supplied key derives same bits=" + (same === rounds));
+
+    var threw = false;
+    try {
+      await crypto.subtle.deriveBits(
+        { name: "ECDH", get public() { return {}; } }, mine.privateKey, 256);
+    } catch (e) { threw = e instanceof TypeError; }
+    log("non-key member rejected=" + threw);
+  } catch (e) {
+    log("error: " + e);
+  }
+  log("done");
+})();
+</script>

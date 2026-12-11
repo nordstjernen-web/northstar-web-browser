@@ -618,12 +618,12 @@ ns_wc_member_key(JSContext *ctx, JSValueConst obj, const char *key,
     int r = ns_wc_member(ctx, obj, key, TRUE, &v);
     if (r <= 0) return r;
     *out = ns_wc_key_of(v);
+    if (*out) (*out)->refcount++;
     JS_FreeValue(ctx, v);
     if (!*out) {
         JS_ThrowTypeError(ctx, "Algorithm: member '%s' is not a CryptoKey", key);
         return -1;
     }
-    (*out)->refcount++;
     return 1;
 }
 

@@ -50,6 +50,7 @@ data/fixtures/dom-moves.html
 data/fixtures/dom-collection-setter.html
 data/fixtures/frame-element-children.html
 data/fixtures/webaudio-close-reentrancy.html
+data/fixtures/webcrypto-member-key-getter.html
 data/fixtures/wasm-js-api.html
 data/fixtures/wasm-exceptions.html
 layout data/fixtures/geo-flex.html

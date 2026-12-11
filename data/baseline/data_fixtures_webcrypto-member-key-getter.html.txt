@@ -1,0 +1,4 @@
+getter-supplied key derives same bits=true
+non-key member rejected=true
+done
+

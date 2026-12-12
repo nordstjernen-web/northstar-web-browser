@@ -10131,12 +10131,13 @@ ns_js_fetch_for(JSContext *ctx, JSValueConst frame_url, int argc,
     }
     g_ptr_array_add(extras, g_strdup_printf("X-ND-Credentials: %s",
                                             ns_fetch_credentials_mode(credentials)));
-    if (method && (g_ascii_strcasecmp(method, "CONNECT") == 0 ||
+    if (method && (!ns_header_name_is_token(method) ||
+                   g_ascii_strcasecmp(method, "CONNECT") == 0 ||
                    g_ascii_strcasecmp(method, "TRACE") == 0 ||
                    g_ascii_strcasecmp(method, "TRACK") == 0)) {
         JS_FreeCString(ctx, url);
         g_ptr_array_free(extras, TRUE);
-        JS_ThrowTypeError(ctx, "fetch: '%s' is a forbidden method", method);
+        JS_ThrowTypeError(ctx, "fetch: '%s' is not an allowed method", method);
         JSValue ex = JS_GetException(ctx);
         JSValueConst rargs[1] = { ex };
         JSValue r = JS_Call(ctx, resolving[1], JS_UNDEFINED, 1, rargs);

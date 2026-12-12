@@ -29,6 +29,14 @@ Significant changes in each release:
 * Security: compiling a regular expression no longer writes outside its
   bytecode buffer when memory runs out part-way through an alternation
   or a `v`-flag class string list. From Nordstjernen.
+* Security: `fetch()` rejects a method that is not an HTTP token, as
+  `XMLHttpRequest.open` already did. Only CR and LF were removed, so a
+  method with spaces could put a forged request line on the wire.
+* Security: a CSS `attr()` nested more than 64 brackets deep, where the
+  URL context can no longer be tracked, cannot become a resource URL.
+* Security: an MPEG-1 audio frame with a bitrate field of 0 (free
+  format) is rejected instead of indexing the bitrate and quantiser
+  tables at -1. All three from Nordstjernen.
 
 1.0.29:
 =======

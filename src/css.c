@@ -29718,7 +29718,9 @@ substitute_attrs(const char *text, const ns_node *node, int depth,
             p = q + 1;
             continue;
         }
-        if (*p == '(' && stack_n < 64) {
+        if (*p == '(' && stack_n == (int)G_N_ELEMENTS(depth_stack)) {
+            if (tainted) *tainted = TRUE;
+        } else if (*p == '(') {
             depth_stack[stack_n++] = url_function_at(text, p);
             if (depth_stack[stack_n - 1]) url_depth++;
         } else if (*p == ')' && stack_n > 0) {

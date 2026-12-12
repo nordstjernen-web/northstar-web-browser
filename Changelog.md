@@ -57,6 +57,11 @@ Significant changes in each release:
   a profile under macOS's `/tmp`. Every `indexedDB.open()` failed there
   with an UnknownError. A link in place of the database file itself is
   still refused. From Nordstjernen.
+* Tables: a header or data cell with `position: sticky` sticks for the
+  whole height of its table, as in Chrome. It was held inside its own
+  row, so `th { position: sticky; top: 0 }`, the usual way to keep a
+  table's header in view, scrolled away with the rows. A sticky row
+  also sticks within its table. From Nordstjernen.
 
 1.0.29:
 =======

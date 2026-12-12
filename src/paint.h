@@ -63,6 +63,8 @@ NsPangoDirection ns_paint_box_base_dir(const ns_box *b);
 int ns_paint_base_dir_slot(NsPangoDirection dir);
 void ns_paint_apply_i18n(NsPangoLayout *layout, NsPangoAttrList *attrs,
                          const ns_box *box);
+void ns_paint_apply_keep_all(NsPangoAttrList *attrs, const ns_box *box,
+                             const ns_style *style);
 void ns_paint_apply_font_features(NsPangoAttrList *attrs, const ns_style *style,
                                   guint start, guint end);
 NsPangoAttribute *ns_paint_inline_font_attr(const ns_inline_attr *r);

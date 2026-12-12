@@ -14,6 +14,7 @@
 #define NS_ES_MAX_LINE  (1 << 20)
 #define NS_ES_MAX_EVENT (8 << 20)
 #define NS_ES_MAX_PENDING 256
+#define NS_ES_MAX_REDIRECTS 20
 
 struct ns_es {
     char     *url;
@@ -163,8 +164,22 @@ typedef struct {
     gboolean    fatal;
     gboolean    is_event_stream;
     gboolean    cors_allowed;    /* Access-Control-Allow-Origin admits us */
-    char       *cur_url;
+    const char *cur_url;
+    const char *origin;          /* request origin; "null" once tainted */
+    char       *next_url;        /* vetted redirect target of this response */
 } ns_es_parse;
+
+/* TRUE if the response at p->cur_url may be read by the request's origin:
+ * it is same-origin, or it opted in with Access-Control-Allow-Origin. */
+static gboolean
+ns_es_cors_allows(const ns_es_parse *p)
+{
+    if (p->cors_allowed) return TRUE;
+    if (!p->origin || !*p->origin || strcmp(p->origin, "null") == 0)
+        return FALSE;
+    g_autofree char *o = ns_url_origin_from(p->cur_url);
+    return o && g_ascii_strcasecmp(o, p->origin) == 0;
+}
 
 /* SSE "dispatch the event": posts buffered data (trailing LF stripped) with type and id. */
 static void
@@ -288,8 +303,8 @@ ns_es_header_cb(char *buffer, size_t size, size_t nitems, void *userdata)
         p->cors_allowed = FALSE;
     } else if (p->status >= 300 && p->status < 400 && total > 9 &&
                !g_ascii_strncasecmp(buffer, "Location:", 9)) {
-        /* curl follows the redirect after these headers; vet the target
-         * against mixed-content / connect-src first. */
+        /* The caller follows the redirect; vet the target against
+         * mixed-content / connect-src first. */
         g_autofree char *loc = g_strndup(buffer + 9, total - 9);
         g_strstrip(loc);
         char *next = ns_url_resolve(p->cur_url, loc);
@@ -302,27 +317,30 @@ ns_es_header_cb(char *buffer, size_t size, size_t nitems, void *userdata)
             p->fatal = TRUE;
             return 0;
         }
-        g_free(p->cur_url);
-        p->cur_url = next;
+        g_free(p->next_url);
+        p->next_url = next;
     } else if (total > 28 &&
                !g_ascii_strncasecmp(buffer, "Access-Control-Allow-Origin:", 28)) {
         g_autofree char *v = g_strndup(buffer + 28, total - 28);
         g_strstrip(v);
         p->cors_allowed = strcmp(v, "*") == 0 ||
-            (p->es->origin && g_ascii_strcasecmp(v, p->es->origin) == 0);
+            (p->origin && *p->origin && g_ascii_strcasecmp(v, p->origin) == 0);
     } else if (total >= 13 &&
                !g_ascii_strncasecmp(buffer, "Content-Type:", 13)) {
         if (g_strstr_len(buffer, total, "text/event-stream"))
             p->is_event_stream = TRUE;
     } else if (total <= 2) {
+        if (p->status >= 300 && p->status < 400 && p->next_url) {
+            /* A redirect from another origin is followed only when the
+             * redirect response itself passes the CORS check. */
+            if (!ns_es_cors_allows(p)) p->fatal = TRUE;
+            return 0;
+        }
         if (!p->opened) {
             /* A stream from another origin is only readable when it
              * opts in with Access-Control-Allow-Origin. */
-            g_autofree char *stream_origin = ns_url_origin_from(p->cur_url);
-            gboolean same_origin = stream_origin && p->es->origin &&
-                g_ascii_strcasecmp(stream_origin, p->es->origin) == 0;
             if (p->status == 200 && p->is_event_stream &&
-                !same_origin && !p->cors_allowed) {
+                !ns_es_cors_allows(p)) {
                 p->fatal = TRUE;
             } else if (p->status == 200 && p->is_event_stream) {
                 p->opened = TRUE;
@@ -361,10 +379,14 @@ ns_es_progress(void *clientp, curl_off_t dt, curl_off_t dn, curl_off_t ut,
     return g_atomic_int_get(&es->exit_requested) ? 1 : 0;
 }
 
-/* Performs one SSE connection with Last-Event-ID; returns FALSE if the failure is fatal. */
+/* Performs one SSE request to url with Last-Event-ID, as origin; returns
+ * FALSE if the failure is fatal.  A redirect is not followed here: its
+ * vetted target is returned in *location_out for the caller to request. */
 static gboolean
-ns_es_connect_once(ns_es *es, gboolean *opened_out)
+ns_es_connect_once(ns_es *es, const char *url, const char *origin,
+                   gboolean *opened_out, char **location_out)
 {
+    *location_out = NULL;
     CURL *curl = curl_easy_init();
     if (!curl) return FALSE;
 
@@ -373,24 +395,22 @@ ns_es_connect_once(ns_es *es, gboolean *opened_out)
     p.line = g_byte_array_new();
     p.data = g_string_new(NULL);
     p.status = 0;
-    p.cur_url = g_strdup(es->url);
+    p.cur_url = url;
+    p.origin = origin;
 
-    curl_easy_setopt(curl, CURLOPT_URL, es->url);
+    curl_easy_setopt(curl, CURLOPT_URL, url);
     curl_easy_setopt(curl, CURLOPT_USERAGENT, NS_USER_AGENT);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     ns_net_apply_curl_tls(curl);
     /* An unverified stream (--ignore-certificate-errors, accepted host)
      * does not follow redirects: curl would carry the lifted verification
      * to whatever host the redirect names. */
-    gboolean unverified = ns_net_apply_curl_tls_exception(curl, es->url);
-    ns_net_apply_curl_proxy(curl, es->url);
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, unverified ? 0L : 1L);
+    gboolean unverified = ns_net_apply_curl_tls_exception(curl, url);
+    ns_net_apply_curl_proxy(curl, url);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 0L);
     /* CURLOPT_* names are enum constants, not macros: an #ifdef around
      * these never compiled them in.  The build requires libcurl 8.5. */
     curl_easy_setopt(curl, CURLOPT_PROTOCOLS_STR, "http,https");
-    curl_easy_setopt(curl, CURLOPT_REDIR_PROTOCOLS_STR,
-                     g_str_has_prefix(es->url, "https://") ? "https"
-                                                            : "http,https");
     curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 30L);
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, 0L);
     curl_easy_setopt(curl, CURLOPT_ACCEPT_ENCODING, "");
@@ -405,8 +425,8 @@ ns_es_connect_once(ns_es *es, gboolean *opened_out)
     struct curl_slist *hdrs = NULL;
     hdrs = curl_slist_append(hdrs, "Accept: text/event-stream");
     hdrs = curl_slist_append(hdrs, "Cache-Control: no-cache");
-    if (es->origin && *es->origin) {
-        char *h = g_strconcat("Origin: ", es->origin, NULL);
+    if (origin && *origin) {
+        char *h = g_strconcat("Origin: ", origin, NULL);
         hdrs = curl_slist_append(hdrs, h);
         g_free(h);
     }
@@ -426,11 +446,51 @@ ns_es_connect_once(ns_es *es, gboolean *opened_out)
     curl_easy_cleanup(curl);
     *opened_out = p.opened;
     gboolean fatal = p.fatal;
+    if (!fatal && !unverified && p.status >= 300 && p.status < 400)
+        *location_out = g_steal_pointer(&p.next_url);
     g_byte_array_free(p.line, TRUE);
     g_string_free(p.data, TRUE);
     g_free(p.event_type);
-    g_free(p.cur_url);
+    g_free(p.next_url);
     return !fatal;
+}
+
+/* Connects to the stream, following up to NS_ES_MAX_REDIRECTS redirects by
+ * hand so each hop is sent with the right Origin: after a cross-origin
+ * redirect from a URL that is not the page's own origin, the origin is
+ * "null", as in fetch.  A https stream never redirects to http. */
+static gboolean
+ns_es_connect_following_redirects(ns_es *es, gboolean *opened_out)
+{
+    char *url = g_strdup(es->url);
+    const char *origin = es->origin;
+    gboolean https_only = g_str_has_prefix(es->url, "https://");
+    int hops = 0;
+    gboolean retriable;
+    for (;;) {
+        char *next = NULL;
+        retriable = ns_es_connect_once(es, url, origin, opened_out, &next);
+        if (!next || g_atomic_int_get(&es->exit_requested)) {
+            g_free(next);
+            break;
+        }
+        gboolean next_https = g_str_has_prefix(next, "https://");
+        if (hops >= NS_ES_MAX_REDIRECTS ||
+            !(next_https || (!https_only && g_str_has_prefix(next, "http://")))) {
+            g_free(next);
+            retriable = FALSE;
+            break;
+        }
+        if (!ns_url_same_origin(url, next) &&
+            !(origin && *origin && strcmp(origin, "null") != 0 &&
+              ns_url_same_origin(origin, url)))
+            origin = "null";
+        g_free(url);
+        url = next;
+        hops++;
+    }
+    g_free(url);
+    return retriable;
 }
 
 /* Worker thread loop: connect, report errors, wait the retry interval, reconnect. */
@@ -440,7 +500,7 @@ ns_es_worker(gpointer data)
     ns_es *es = data;
     while (!g_atomic_int_get(&es->exit_requested)) {
         gboolean opened = FALSE;
-        gboolean retriable = ns_es_connect_once(es, &opened);
+        gboolean retriable = ns_es_connect_following_redirects(es, &opened);
         if (g_atomic_int_get(&es->exit_requested)) break;
         if (!retriable) {
             ns_es_emit_error(es, TRUE);

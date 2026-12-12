@@ -5789,6 +5789,7 @@ inline_layout_apply_attrs(NsPangoLayout *layout, const ns_box *box,
     NsPangoAttrList *i18n = ns_pango_attr_list_new();
     ns_paint_apply_i18n(layout, i18n, box);
     ns_paint_apply_font_features(i18n, parent_style, 0, G_MAXUINT);
+    ns_paint_apply_keep_all(i18n, box, parent_style);
     ns_inline_apply_atomic_shapes(i18n, box);
     apply_inline_spacing(i18n, parent_style, box->text);
     apply_inline_layout_attrs(i18n, box);
@@ -6816,6 +6817,7 @@ inline_box_fragment_layout(const ns_box *box, double content_width,
     NsPangoAttrList *i18n = ns_pango_attr_list_new();
     ns_paint_apply_i18n(layout, i18n, box);
     ns_paint_apply_font_features(i18n, parent_style, 0, G_MAXUINT);
+    ns_paint_apply_keep_all(i18n, box, parent_style);
     apply_inline_spacing(i18n, parent_style, box->text);
     apply_inline_layout_attrs(i18n, box);
     ns_inline_layout_set_attrs(layout, i18n, box);

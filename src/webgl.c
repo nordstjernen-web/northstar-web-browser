@@ -1405,8 +1405,12 @@ wgl_flip_fits(int w, int h, int bpp, size_t len)
 static uint8_t *
 wgl_flip_rows(const uint8_t *src, int w, int h, int bpp)
 {
-    size_t row = (size_t)w * (size_t)bpp;
-    uint8_t *dst = g_try_malloc(row * (size_t)h);
+    size_t row = 0, total = 0;
+    if (w <= 0 || h <= 0 || bpp <= 0 ||
+        __builtin_mul_overflow((size_t)w, (size_t)bpp, &row) ||
+        __builtin_mul_overflow(row, (size_t)h, &total))
+        return NULL;
+    uint8_t *dst = g_try_malloc(total);
     if (!dst) return NULL;
     for (int y = 0; y < h; y++)
         memcpy(dst + (size_t)y * row,
@@ -3547,10 +3551,20 @@ wgl_tex_source_pixels(JSContext *ctx, ns_webgl *g, JSValueConst src,
     JSValue hold;
     const uint8_t *idata = wgl_imagedata_bytes(ctx, src, &sw, &sh, &len, &hold);
     if (idata) {
-        size_t need = (size_t)sw * (size_t)sh * 4u;
-        if (format == GL_RGBA && len >= need)
-            px = g->unpack_flip_y ? wgl_flip_rows(idata, sw, sh, 4)
-                                  : g_memdup2(idata, need);
+        size_t need = 0;
+        if (sw <= 0 || sh <= 0 ||
+            __builtin_mul_overflow((size_t)sw, (size_t)sh, &need) ||
+            __builtin_mul_overflow(need, (size_t)4, &need))
+            need = 0;
+        if (format == GL_RGBA && need > 0 && need <= NS_WEBGL_MAX_ALLOC &&
+            len >= need) {
+            if (g->unpack_flip_y) {
+                px = wgl_flip_rows(idata, sw, sh, 4);
+            } else {
+                px = g_try_malloc(need);
+                if (px) memcpy(px, idata, need);
+            }
+        }
         if (!JS_IsUndefined(hold)) JS_FreeValue(ctx, hold);
     } else {
         px = wgl_source_rgba(ctx, src, format, g->unpack_flip_y, g->premultiply,

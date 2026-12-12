@@ -8810,6 +8810,7 @@ ns_element_replace_children_converted(JSContext *ctx, JSValueConst this_val,
                 ns_node *c = child->first_child;
                 while (c) {
                     ns_node *next = c->next_sibling;
+                    if (_j) ns_node_iters_pre_remove(_j, c);
                     if (_j) ns_ce_disconnect_subtree(_j, c);
                     ns_node_remove(c);
                     if (_j) g_hash_table_remove(_j->orphan_nodes, c);
@@ -8818,6 +8819,7 @@ ns_element_replace_children_converted(JSContext *ctx, JSValueConst this_val,
                 }
             } else {
                 if (_j) {
+                    if (child->parent) ns_node_iters_pre_remove(_j, child);
                     ns_ce_disconnect_subtree(_j, child);
                     if (child->parent != self)
                         ns_js_record_move_removal(_j, child);
@@ -8834,6 +8836,7 @@ ns_element_replace_children_converted(JSContext *ctx, JSValueConst this_val,
     ns_node *oc;
     while ((oc = self->first_child) != NULL) {
         if (_j) {
+            ns_node_iters_pre_remove(_j, oc);
             ns_ce_disconnect_subtree(_j, oc);
             ns_node_remove(oc);
             g_hash_table_add(_j->orphan_nodes, oc);
@@ -10131,12 +10134,13 @@ ns_js_fetch_for(JSContext *ctx, JSValueConst frame_url, int argc,
     }
     g_ptr_array_add(extras, g_strdup_printf("X-ND-Credentials: %s",
                                             ns_fetch_credentials_mode(credentials)));
-    if (method && (g_ascii_strcasecmp(method, "CONNECT") == 0 ||
+    if (method && (!ns_header_name_is_token(method) ||
+                   g_ascii_strcasecmp(method, "CONNECT") == 0 ||
                    g_ascii_strcasecmp(method, "TRACE") == 0 ||
                    g_ascii_strcasecmp(method, "TRACK") == 0)) {
         JS_FreeCString(ctx, url);
         g_ptr_array_free(extras, TRUE);
-        JS_ThrowTypeError(ctx, "fetch: '%s' is a forbidden method", method);
+        JS_ThrowTypeError(ctx, "fetch: '%s' is not an allowed method", method);
         JSValue ex = JS_GetException(ctx);
         JSValueConst rargs[1] = { ex };
         JSValue r = JS_Call(ctx, resolving[1], JS_UNDEFINED, 1, rargs);
@@ -32668,6 +32672,7 @@ ns_element_insertAdjacentElement(JSContext *ctx, JSValueConst this_val,
     int chk = ns_insert_adjacent_check(ctx, self, pos, FALSE, child);
     if (chk <= 0) { JS_FreeCString(ctx, pos); return chk < 0 ? JS_EXCEPTION : JS_NULL; }
     ns_js *_j = js_from_ctx(ctx);
+    if (_j && child->parent) ns_node_iters_pre_remove(_j, child);
     if (_j) g_hash_table_remove(_j->orphan_nodes, child);
     ns_node *parent = NULL;
     gboolean ok = ns_insert_adjacent_node(self, pos, child, &parent);
@@ -50165,7 +50170,8 @@ ns_ni_traverse(JSContext *ctx, JSValueConst obj, gboolean forward)
     ns_node *node = ns_unwrap_element_mut(it->ref);
     gboolean before = it->before;
     int resets = 0;
-    if (!root || !node) return JS_NULL;
+    if (!root || !node || !ns_ni_is_inclusive_ancestor(root, node))
+        return JS_NULL;
     for (;;) {
         if (forward) {
             if (!before) {
@@ -50467,6 +50473,7 @@ ns_document_adopt_node(JSContext *ctx, JSValueConst this_val,
     if (node->parent) {
         ns_node *p = node->parent;
         ns_node *sp = node->prev_sibling, *sn = node->next_sibling;
+        if (_j) ns_node_iters_pre_remove(_j, node);
         ns_node_remove(node);
         if (_j) {
             g_hash_table_add(_j->orphan_nodes, node);

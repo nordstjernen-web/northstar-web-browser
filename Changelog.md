@@ -13,6 +13,55 @@ Significant changes in each release:
   keeps the case of SVG and MathML names such as `foreignObject`,
   `viewBox` and `definitionURL` in their local names, and updates an
   attribute's qualified name when it is renamed.
+* Security: an SVG animation value that contains the control character
+  U+0001 is no longer interpolated as numbers. The animation code uses
+  that byte to mark where each number goes, so such a value made it read
+  past the end of its list of numbers. From Nordstjernen.
+* Security: a WebAssembly module instantiated at the same time on two
+  threads, by a page and a worker it was posted to, has its imports
+  linked once. Both threads could link it, and the second freed the
+  import table the first instance was calling through. From Nordstjernen.
+* JavaScript: `Date.parse` and `new Date(string)` read a narrow or
+  non-breaking space as a space, as Chrome does. `toLocaleString` writes
+  such spaces, so a date a page had formatted itself parsed as invalid;
+  foxnews.com retries until it parses and kept a CPU core busy. From
+  Nordstjernen.
+* Security: compiling a regular expression no longer writes outside its
+  bytecode buffer when memory runs out part-way through an alternation
+  or a `v`-flag class string list. From Nordstjernen.
+* Security: `fetch()` rejects a method that is not an HTTP token, as
+  `XMLHttpRequest.open` already did. Only CR and LF were removed, so a
+  method with spaces could put a forged request line on the wire.
+* Security: a CSS `attr()` nested more than 64 brackets deep, where the
+  URL context can no longer be tracked, cannot become a resource URL.
+* Security: an MPEG-1 audio frame with a bitrate field of 0 (free
+  format) is rejected instead of indexing the bitrate and quantiser
+  tables at -1. All three from Nordstjernen.
+* Security: WebGL texture uploads compute their buffer sizes with
+  overflow checks. On 32-bit builds a very large `ImageData` or flipped
+  upload could wrap the size and copy past a too-small buffer. From
+  Nordstjernen.
+* Security: the Content-Security-Policy directive `script-src-attr` is
+  honoured. It was ignored, so a policy that allows inline scripts but
+  sets `script-src-attr 'none'` still ran `onclick` and other inline
+  event handler attributes. From Nordstjernen.
+* DOM: a `NodeIterator` steps back when its current node is moved away
+  with `replaceChildren()`, `insertAdjacentElement()` or
+  `document.adoptNode()`, as it already did for `appendChild()`,
+  `remove()` and the rest. It kept pointing at the moved node and
+  returned it from every `nextNode()`, so a page walking one tree while
+  moving its nodes never finished; switching to AI Mode on google.com
+  hung this way in Nordstjernen. From Nordstjernen.
+* IndexedDB: databases open when the profile path goes through a
+  symbolic link, such as a linked home directory or `XDG_DATA_HOME`, or
+  a profile under macOS's `/tmp`. Every `indexedDB.open()` failed there
+  with an UnknownError. A link in place of the database file itself is
+  still refused. From Nordstjernen.
+* Tables: a header or data cell with `position: sticky` sticks for the
+  whole height of its table, as in Chrome. It was held inside its own
+  row, so `th { position: sticky; top: 0 }`, the usual way to keep a
+  table's header in view, scrolled away with the rows. A sticky row
+  also sticks within its table. From Nordstjernen.
 
 1.0.29:
 =======

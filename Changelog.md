@@ -41,6 +41,10 @@ Significant changes in each release:
   overflow checks. On 32-bit builds a very large `ImageData` or flipped
   upload could wrap the size and copy past a too-small buffer. From
   Nordstjernen.
+* Security: the Content-Security-Policy directive `script-src-attr` is
+  honoured. It was ignored, so a policy that allows inline scripts but
+  sets `script-src-attr 'none'` still ran `onclick` and other inline
+  event handler attributes. From Nordstjernen.
 
 1.0.29:
 =======

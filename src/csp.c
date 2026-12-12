@@ -14,6 +14,7 @@
 typedef struct {
     GPtrArray *sources[NS_CSP_KIND_COUNT];
     gboolean   set[NS_CSP_KIND_COUNT];
+    GPtrArray *script_attr;
 } ns_csp_policy;
 
 struct ns_csp {
@@ -93,6 +94,10 @@ policy_parse(const char *policy_text)
             elem = &script_elem;
         else if (g_ascii_strcasecmp(toks[0], "style-src-elem") == 0)
             elem = &style_elem;
+        /* script-src-attr governs inline event handlers only, ahead of
+         * script-src and default-src. */
+        if (g_ascii_strcasecmp(toks[0], "script-src-attr") == 0)
+            elem = &p->script_attr;
         if (elem && !*elem) {
             *elem = g_ptr_array_new_with_free_func(g_free);
             for (int j = 1; toks[j]; j++) {
@@ -135,6 +140,7 @@ policy_free(ns_csp_policy *p)
     if (!p) return;
     for (int i = 0; i < NS_CSP_KIND_COUNT; i++)
         if (p->sources[i]) g_ptr_array_free(p->sources[i], TRUE);
+    if (p->script_attr) g_ptr_array_free(p->script_attr, TRUE);
     g_free(p);
 }
 
@@ -591,9 +597,12 @@ ns_csp_inline_script_allowed(const ns_csp *csp,
 static gboolean
 policy_inline_event_handler_allowed(const ns_csp_policy *p)
 {
-    ns_csp_kind k = inline_script_kind(p);
-    if (k == NS_CSP_KIND_COUNT) return TRUE;
-    const GPtrArray *list = p->sources[k];
+    const GPtrArray *list = p->script_attr;
+    if (!list) {
+        ns_csp_kind k = inline_script_kind(p);
+        if (k == NS_CSP_KIND_COUNT) return TRUE;
+        list = p->sources[k];
+    }
     if (!list) return FALSE;
     if (list_has_token(list, "'strict-dynamic'")) return FALSE;
     if (list_has_nonce_or_hash(list)) return FALSE;

@@ -16,7 +16,7 @@
   <a class="skip-link" href="#about">Skip to content</a>
 
   <header class="header">
-    <a class="bestviewed" href="https://github.com/northstar-browser/nordstjernen-sol-browser">
+    <a class="bestviewed" href="https://github.com/nordstjernen-web/nordstjernen-sol-browser">
       <img src="assets/best-viewed-in-nordstjernen.png" width="144" height="50" alt="Best viewed in Nordstjernen">
     </a>
     <div class="brand">
@@ -31,14 +31,14 @@
     <a href="index.html#news">News</a>
     <a href="screenshots.html">Screenshots</a>
     <a href="download.html">Download</a>
-    <a href="https://github.com/northstar-browser/nordstjernen-sol-browser">GitHub</a>
+    <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser">GitHub</a>
     <input type="checkbox" id="nav-more" class="nav-more-toggle">
     <label class="nav-more-btn" for="nav-more">More <span aria-hidden="true">&#9662;</span></label>
     <div class="nav-sec">
       <a href="specs.html">Specifications</a>
       <a href="northstar-browser/">Northstar</a>
-      <a href="https://github.com/northstar-browser/southstar-browser">Southstar</a>
-      <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases">Releases</a>
+      <a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a>
+      <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases">Releases</a>
       <a href="https://discord.gg/4W959nW5vF">Discord</a>
     </div>
   </nav>
@@ -49,7 +49,7 @@
         <h1>Nordstjernen Browser 1.0.20 released!</h1>
         <p>Today, 22 July 2026, we are pleased to announce the release of <b>Nordstjernen 1.0.20</b>. This release turns WebGL on by default, adds a blinking text caret, hardens site compatibility for dynamic pages, and fixes a series of script-reachable memory-safety issues. Nordstjernen is a web browser, written from scratch in C, focused on supporting the HTML and CSS standards. It runs on Windows, macOS and Linux, with builds for Android, iOS, FreeBSD, NetBSD and the JVM. Nordstjernen is built in Norway.</p>
 
-        <p>Nordstjernen Browser version 1.0.20 is available now! <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.20">Read the full release notes here</a>, or <a href="#download">jump straight to the downloads</a>.</p>
+        <p>Nordstjernen Browser version 1.0.20 is available now! <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.20">Read the full release notes here</a>, or <a href="#download">jump straight to the downloads</a>.</p>
 
         <p>It ships alongside <a href="northstar-release-1-0-3.html">Northstar 1.0.3</a>, the GPL-licensed single-process edition of the same engine.</p>
 
@@ -70,7 +70,7 @@
           <li><b>A calmer <code>about:start</code>.</b> The start page de-emphasizes the local-AI entry and refreshes the civilization panorama splash for 1.0.20. Platform fixes landed for Android and NetBSD.</li>
         </ul>
 
-        <p><b>HTML Standard.</b> Behaviour is measured against the spec text, section by section, not against another browser &mdash; 140 spec rows fully implemented, 31 partial, 0 absent across WHATWG HTML sections 1&ndash;16 as of July 2026. Against the <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a>, the full wpt-fast tree passes 88.4% of subtests overall &mdash; 91.7% of the HTML suite. See <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
+        <p><b>HTML Standard.</b> Behaviour is measured against the spec text, section by section, not against another browser &mdash; 140 spec rows fully implemented, 31 partial, 0 absent across WHATWG HTML sections 1&ndash;16 as of July 2026. Against the <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a>, the full wpt-fast tree passes 88.4% of subtests overall &mdash; 91.7% of the HTML suite. See <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p><b>Secure.</b> Process-per-tab design &mdash; each tab's engine runs in its own sandboxed process (seccomp + Landlock on Linux), talking to the UI over IPC and shared-memory framebuffers &middot; no JIT.</p>
         <p><b>Minimalism.</b> The whole engine is about 145,000 lines of clean-room C (plus a thin GTK 4 shell), excluding the vendored libraries &mdash; small enough for one person to read and audit end-to-end.</p>
         <p><b>Local AI.</b> Nordstjernen can chat with a small language model running entirely on your machine via <a href="https://github.com/ggml-org/llama.cpp">llama.cpp</a> &mdash; no cloud, no network at inference time. Build with <code>-Dai=disabled</code> for a fully offline binary.</p>
@@ -80,61 +80,61 @@
         <h2>news</h2>
         <p><span class="date">22&nbsp;JUL&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.20</b> released &mdash; WebGL on by default, a blinking caret, site-compatibility and memory-safety work.
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.20">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.20">Release notes &raquo;</a></p>
 
         <p><span class="date">22&nbsp;JUL&nbsp;2026</span> &middot;
         Northstar <b>1.0.3</b> released &mdash; the GPL-licensed single-process edition.
         <a href="northstar-release-1-0-3.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.3">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.3">Release notes &raquo;</a></p>
 
         <p><span class="date">17&nbsp;JUL&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.19</b> released &mdash; web-standards conformance, a new animated splash, and an iOS port.
         <a href="release-1-0-19.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.19">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.19">Release notes &raquo;</a></p>
 
         <p><span class="date">6&nbsp;JUL&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.18</b> released &mdash; a maintenance release.
         <a href="release-1-0-18.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.18">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.18">Release notes &raquo;</a></p>
 
         <p><span class="date">30&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.17</b> released &mdash; a maintenance release.
         <a href="release-1-0-17.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.17">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.17">Release notes &raquo;</a></p>
 
         <p><span class="date">27&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.16</b> released &mdash; a maintenance release.
         <a href="release-1-0-16.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.16">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.16">Release notes &raquo;</a></p>
 
         <p><span class="date">25&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.15</b> released &mdash; a maintenance release.
         <a href="release-1-0-15.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.15">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.15">Release notes &raquo;</a></p>
 
         <p><span class="date">23&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.14</b> released &mdash; a maintenance release.
         <a href="release-1-0-14.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.14">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.14">Release notes &raquo;</a></p>
 
         <p><span class="date">21&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.12</b> released &mdash; a maintenance release.
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.12">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.12">Release notes &raquo;</a></p>
 
         <p><span class="date">19&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.11</b> released &mdash; a maintenance release.
         <a href="release-1-0-11.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.11">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.11">Release notes &raquo;</a></p>
 
         <p><span class="date">5&nbsp;JUN&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.0</b> released &mdash; the first stable release.
         <a href="release-1-0-0.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.0">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.0">Release notes &raquo;</a></p>
 
         <a id="download"></a>
         <h2>download</h2>
         <p>Latest tagged release: Nordstjernen <b>1.0.20</b> &mdash; released 22 July 2026.
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.20">full release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.20">full release notes &raquo;</a></p>
 
         <p>Nordstjernen is also available on the
         <a href="https://apps.microsoft.com/detail/9nw8t7w5z4pl">Microsoft Store</a>.</p>
@@ -146,7 +146,7 @@
 
   <footer class="footer">
     Copyright &copy; 2026 the Nordstjernen project &middot;
-    <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/blob/main/License.md">GPL-3.0-or-later or NSL-1.0</a> &middot;
+    <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md">GPL-3.0-or-later or NSL-1.0</a> &middot;
     <a href="https://discord.gg/4W959nW5vF">Discord</a> &middot;
     <a href="privacy/">Privacy</a>
   </footer>

@@ -16,7 +16,7 @@
   <a class="skip-link" href="#about">Skip to content</a>
 
   <header class="header">
-    <a class="bestviewed" href="https://github.com/northstar-browser/nordstjernen-sol-browser">
+    <a class="bestviewed" href="https://github.com/nordstjernen-web/nordstjernen-sol-browser">
       <img src="assets/best-viewed-in-nordstjernen.png" width="144" height="50" alt="Best viewed in Nordstjernen">
     </a>
     <div class="brand">
@@ -31,14 +31,14 @@
     <a href="index.html#news">News</a>
     <a href="screenshots.html">Screenshots</a>
     <a href="download.html">Download</a>
-    <a href="https://github.com/northstar-browser/nordstjernen-sol-browser">GitHub</a>
+    <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser">GitHub</a>
     <input type="checkbox" id="nav-more" class="nav-more-toggle">
     <label class="nav-more-btn" for="nav-more">More <span aria-hidden="true">&#9662;</span></label>
     <div class="nav-sec">
       <a href="specs.html">Specifications</a>
       <a href="northstar-browser/">Northstar</a>
-      <a href="https://github.com/northstar-browser/southstar-browser">Southstar</a>
-      <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases">Releases</a>
+      <a href="https://github.com/nordstjernen-web/southstar-browser">Southstar</a>
+      <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases">Releases</a>
       <a href="https://discord.gg/4W959nW5vF">Discord</a>
     </div>
   </nav>
@@ -51,7 +51,7 @@
 
         <p>This release teaches the browser to print, rebuilds the <code>about:start</code> sky and earth, and closes the layout and framing gaps that kept WebAssembly-driven applications from running at all &mdash; frames can now reach their parent, each framed document carries its own Content-Security-Policy, and <code>fetch()</code> resolves with a real <code>Response</code>.</p>
 
-        <p>Northstar Browser version 1.0.7 is available now! <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.7">Read the full release notes here</a>, or <a href="#download">jump straight to the downloads</a>. This release adds Linux binaries &mdash; a portable zip, an AppImage and a Debian package &mdash; alongside the Windows build.</p>
+        <p>Northstar Browser version 1.0.7 is available now! <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.7">Read the full release notes here</a>, or <a href="#download">jump straight to the downloads</a>. This release adds Linux binaries &mdash; a portable zip, an AppImage and a Debian package &mdash; alongside the Windows build.</p>
 
         <p>It ships alongside <a href="release-1-0-23.html">Nordstjernen 1.0.23</a>, the source-available flagship built from the same engine.</p>
 
@@ -105,7 +105,7 @@
         <p>HarfBuzz answers this directly &mdash; asked for unsafe-to-concat flags it marks the clusters whose glyphs depend on the text beyond them &mdash; so a piece is now stored only when the shaper cleared both of its cuts, and an item whose pieces do not all survive that is stored whole instead. Verified by rendering the 45 pages in <code>data/render-tests/</code> with the cache on and with it off: identical layout on every one.</p>
 
         <h2>documentation and known limitations</h2>
-        <p><a href="https://github.com/northstar-browser/northstar-web-browser/blob/main/docs/compliance.md">docs/compliance.md</a> records where the engine stands against the HTML and CSS specifications, how to reproduce the web-platform-tests scores, and the known structural gaps. <code>docs/building.md</code> gains a section on how a dependency is actually resolved and how to move a pin &mdash; lexbor and quickjs-ng take a system copy whenever the build finds one new enough and only fall back to the wrap, while ns-pango is always the subproject, because the renamed symbols are the whole reason it can sit beside the system Pango that GTK loads.</p>
+        <p><a href="https://github.com/nordstjernen-web/northstar-web-browser/blob/main/docs/compliance.md">docs/compliance.md</a> records where the engine stands against the HTML and CSS specifications, how to reproduce the web-platform-tests scores, and the known structural gaps. <code>docs/building.md</code> gains a section on how a dependency is actually resolved and how to move a pin &mdash; lexbor and quickjs-ng take a system copy whenever the build finds one new enough and only fall back to the wrap, while ns-pango is always the subproject, because the renamed symbols are the whole reason it can sit beside the system Pango that GTK loads.</p>
         <ul class="news">
           <li>Web Audio renders mono, and <code>AudioParam</code> automation curves are ignored &mdash; a parameter reads as its current value for the whole render.</li>
           <li>The stop button ends the loading state and marks the frame stale, but does not abort the network request behind it.</li>
@@ -125,58 +125,58 @@
         <h2>news</h2>
         <p><span class="date">8&nbsp;AUG&nbsp;2026</span> &middot;
         Northstar <b>1.0.7</b> released &mdash; printing, a rebuilt about:start sky and earth, CSS Scroll Snap, frames that talk to their parent, and quickjs-ng 0.16.1.
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.7">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.7">Release notes &raquo;</a></p>
 
         <p><span class="date">8&nbsp;AUG&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.23</b> released &mdash; printing with <code>@page</code> and print stylesheets, correct <code>offsetLeft</code>/<code>offsetTop</code>, CSS Scroll Snap, and quickjs-ng 0.16.1.
         <a href="release-1-0-23.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.23">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.23">Release notes &raquo;</a></p>
 
         <p><span class="date">31&nbsp;JUL&nbsp;2026</span> &middot;
         Northstar <b>1.0.6</b> released &mdash; a rebuilt grid, an indexed CSS cascade, faster text through ns-pango, Web Audio that renders, and relative colour syntax.
         <a href="northstar-release-1-0-6.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.6">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.6">Release notes &raquo;</a></p>
 
         <p><span class="date">31&nbsp;JUL&nbsp;2026</span> &middot;
         Nordstjernen <b>1.0.22</b> released &mdash; real-site layout fixes, faster text and regular expressions, and a much more capable Android app.
         <a href="release-1-0-22.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/nordstjernen-sol-browser/releases/tag/1.0.22">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.22">Release notes &raquo;</a></p>
 
         <p><span class="date">28&nbsp;JUL&nbsp;2026</span> &middot;
         Northstar <b>1.0.5</b> released &mdash; in-engine SVG, WebP/APNG, MPEG-1 video playback, and much better HTML, CSS and JavaScript compatibility.
         <a href="northstar-release-1-0-5.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.5">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.5">Release notes &raquo;</a></p>
 
         <p><span class="date">23&nbsp;JUL&nbsp;2026</span> &middot;
         Northstar <b>1.0.4</b> released &mdash; a maintenance release.
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.4">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.4">Release notes &raquo;</a></p>
 
         <p><span class="date">22&nbsp;JUL&nbsp;2026</span> &middot;
         Northstar <b>1.0.3</b> released &mdash; Media Queries Level 4, CSSOM used values, and use-after-free fixes.
         <a href="northstar-release-1-0-3.html">Announcement &raquo;</a> &middot;
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.3">Release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.3">Release notes &raquo;</a></p>
 
         <a id="download"></a>
         <h2>download</h2>
         <p>Latest tagged release: Northstar <b>1.0.7</b> &mdash; released 8 August 2026.
-        <a href="https://github.com/northstar-browser/northstar-web-browser/releases/tag/1.0.7">full release notes &raquo;</a></p>
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.7">full release notes &raquo;</a></p>
 
         <table class="spec dl">
           <tr>
             <th>Windows</th>
-            <td><a href="https://github.com/northstar-browser/northstar-web-browser/releases/download/1.0.7/northstar-1.0.7-windows-x86_64.zip">northstar-1.0.7-windows-x86_64.zip</a> &mdash; self-contained, no installer</td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.7/northstar-1.0.7-windows-x86_64.zip">northstar-1.0.7-windows-x86_64.zip</a> &mdash; self-contained, no installer</td>
           </tr>
           <tr>
             <th>Linux (portable)</th>
-            <td><a href="https://github.com/northstar-browser/northstar-web-browser/releases/download/1.0.7/northstar-1.0.7-linux-x86_64.zip">northstar-1.0.7-linux-x86_64.zip</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.7/northstar-1.0.7-linux-x86_64.zip">northstar-1.0.7-linux-x86_64.zip</a></td>
           </tr>
           <tr>
             <th>Linux (AppImage)</th>
-            <td><a href="https://github.com/northstar-browser/northstar-web-browser/releases/download/1.0.7/northstar-1.0.7-x86_64.AppImage">northstar-1.0.7-x86_64.AppImage</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.7/northstar-1.0.7-x86_64.AppImage">northstar-1.0.7-x86_64.AppImage</a></td>
           </tr>
           <tr>
             <th>Debian / Ubuntu</th>
-            <td><a href="https://github.com/northstar-browser/northstar-web-browser/releases/download/1.0.7/northstar_1.0.7_amd64.deb">northstar_1.0.7_amd64.deb</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.7/northstar_1.0.7_amd64.deb">northstar_1.0.7_amd64.deb</a></td>
           </tr>
           <tr>
             <th>macOS</th>
@@ -184,12 +184,12 @@
           </tr>
           <tr>
             <th>Source</th>
-            <td><a href="https://github.com/northstar-browser/northstar-web-browser/archive/refs/tags/1.0.7.tar.gz">1.0.7.tar.gz</a> &middot;
-                <a href="https://github.com/northstar-browser/northstar-web-browser/archive/refs/tags/1.0.7.zip">1.0.7.zip</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.7.tar.gz">1.0.7.tar.gz</a> &middot;
+                <a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.7.zip">1.0.7.zip</a></td>
           </tr>
           <tr>
             <th>All releases</th>
-            <td><a href="https://github.com/northstar-browser/northstar-web-browser/releases">github.com/northstar-browser/northstar-web-browser/releases</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases">github.com/nordstjernen-web/northstar-web-browser/releases</a></td>
           </tr>
         </table>
 
@@ -201,7 +201,7 @@
         copied to every file extracted from a blocked archive.</p>
 
         <p>On macOS, build from source with meson &mdash; see the
-        <a href="https://github.com/northstar-browser/northstar-web-browser">README</a> or the
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser">README</a> or the
         <a href="northstar-browser/#build">build instructions</a>.</p>
 
   </main>

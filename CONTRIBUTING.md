@@ -5,26 +5,26 @@ the project website, [nordstjernen.org](https://nordstjernen.org). The
 browsers themselves live in their own repositories:
 
 - **Nordstjernen** —
-  [northstar-browser/nordstjernen-sol-browser](https://github.com/northstar-browser/nordstjernen-sol-browser)
+  [nordstjernen-web/nordstjernen-sol-browser](https://github.com/nordstjernen-web/nordstjernen-sol-browser)
 - **Northstar** —
-  [northstar-browser/northstar-web-browser](https://github.com/northstar-browser/northstar-web-browser)
+  [nordstjernen-web/northstar-web-browser](https://github.com/nordstjernen-web/northstar-web-browser)
 - **Southstar** —
-  [northstar-browser/southstar-browser](https://github.com/northstar-browser/southstar-browser)
+  [nordstjernen-web/southstar-browser](https://github.com/nordstjernen-web/southstar-browser)
 
 ## Where to file what
 
 - **Bug in a browser** (crash, wrong rendering, broken site) → open an
   issue in that browser's repository:
-  [Nordstjernen](https://github.com/northstar-browser/nordstjernen-sol-browser/issues),
-  [Northstar](https://github.com/northstar-browser/northstar-web-browser/issues) or
-  [Southstar](https://github.com/northstar-browser/southstar-browser/issues).
+  [Nordstjernen](https://github.com/nordstjernen-web/nordstjernen-sol-browser/issues),
+  [Northstar](https://github.com/nordstjernen-web/northstar-web-browser/issues) or
+  [Southstar](https://github.com/nordstjernen-web/southstar-browser/issues).
 - **Question or idea** → start a
-  [discussion](https://github.com/northstar-browser/nordstjernen-sol-browser/discussions).
+  [discussion](https://github.com/nordstjernen-web/nordstjernen-sol-browser/discussions).
 - **Pull request against browser code** → open it in that browser's
   repository.
 - **Fix to the website** → open a pull request against the `website`
   branch of
-  [northstar-browser/northstar-web-browser](https://github.com/northstar-browser/northstar-web-browser).
+  [nordstjernen-web/northstar-web-browser](https://github.com/nordstjernen-web/northstar-web-browser).
 
 ## Filing a good bug report
 
@@ -47,7 +47,7 @@ from a shell.
 If you believe you've found a security vulnerability, please **do not**
 open a public issue. Report it privately as described in the browser's
 `SECURITY.md` — for example
-[Nordstjernen's](https://github.com/northstar-browser/nordstjernen-sol-browser/blob/main/SECURITY.md#reporting) —
+[Nordstjernen's](https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/SECURITY.md#reporting) —
 so the bug can be triaged before disclosure.
 
 ## Code of conduct

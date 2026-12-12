@@ -21,6 +21,11 @@ Significant changes in each release:
   threads, by a page and a worker it was posted to, has its imports
   linked once. Both threads could link it, and the second freed the
   import table the first instance was calling through. From Nordstjernen.
+* JavaScript: `Date.parse` and `new Date(string)` read a narrow or
+  non-breaking space as a space, as Chrome does. `toLocaleString` writes
+  such spaces, so a date a page had formatted itself parsed as invalid;
+  foxnews.com retries until it parses and kept a CPU core busy. From
+  Nordstjernen.
 
 1.0.29:
 =======

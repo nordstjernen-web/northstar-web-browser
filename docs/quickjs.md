@@ -70,6 +70,10 @@ Nine source patches ride on top, named by `diff_files`:
   Upstream master tests the looked-up key, so `weakMap.get(null)` or
   `weakSet.has(1)` read through a value that is not a pointer; YouTube
   does this and crashed or hung.
+- `quickjs-date-parse-unicode-space.patch`: `Date.parse` reads every
+  white space character as a space, as V8 does. `toLocaleString` puts
+  U+202F and U+00A0 in dates; upstream turned them into `x`, so such a
+  string did not parse.
 
 The browser does not link without them, which is why a system QuickJS is
 never taken.

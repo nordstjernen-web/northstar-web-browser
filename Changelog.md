@@ -52,6 +52,11 @@ Significant changes in each release:
   returned it from every `nextNode()`, so a page walking one tree while
   moving its nodes never finished; switching to AI Mode on google.com
   hung this way in Nordstjernen. From Nordstjernen.
+* IndexedDB: databases open when the profile path goes through a
+  symbolic link, such as a linked home directory or `XDG_DATA_HOME`, or
+  a profile under macOS's `/tmp`. Every `indexedDB.open()` failed there
+  with an UnknownError. A link in place of the database file itself is
+  still refused. From Nordstjernen.
 
 1.0.29:
 =======

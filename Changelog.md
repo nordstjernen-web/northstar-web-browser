@@ -13,6 +13,11 @@ Significant changes in each release:
   keeps the case of SVG and MathML names such as `foreignObject`,
   `viewBox` and `definitionURL` in their local names, and updates an
   attribute's qualified name when it is renamed.
+* Security: an `EventSource` follows a redirect from another origin only
+  when the redirect response passes the CORS check, and after such a hop
+  it sends `Origin: null`, as fetch does. Before, a server on another
+  origin could redirect the stream back to the page's own origin and it
+  was opened as a same-origin one. From Nordstjernen.
 * Security: an SVG animation value that contains the control character
   U+0001 is no longer interpolated as numbers. The animation code uses
   that byte to mark where each number goes, so such a value made it read

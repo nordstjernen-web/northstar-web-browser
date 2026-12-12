@@ -17,6 +17,10 @@ Significant changes in each release:
   U+0001 is no longer interpolated as numbers. The animation code uses
   that byte to mark where each number goes, so such a value made it read
   past the end of its list of numbers. From Nordstjernen.
+* Security: a WebAssembly module instantiated at the same time on two
+  threads, by a page and a worker it was posted to, has its imports
+  linked once. Both threads could link it, and the second freed the
+  import table the first instance was calling through. From Nordstjernen.
 
 1.0.29:
 =======

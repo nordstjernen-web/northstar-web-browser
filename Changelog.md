@@ -13,6 +13,10 @@ Significant changes in each release:
   keeps the case of SVG and MathML names such as `foreignObject`,
   `viewBox` and `definitionURL` in their local names, and updates an
   attribute's qualified name when it is renamed.
+* Security: an SVG animation value that contains the control character
+  U+0001 is no longer interpolated as numbers. The animation code uses
+  that byte to mark where each number goes, so such a value made it read
+  past the end of its list of numbers. From Nordstjernen.
 
 1.0.29:
 =======

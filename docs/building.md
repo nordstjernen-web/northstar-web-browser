@@ -35,6 +35,20 @@ sudo zypper install gcc git pkgconf meson ninja gtk4-devel \
     libpsl-devel sqlite3-devel libseccomp-devel SDL3-devel zlib-devel
 ```
 
+Alpine Linux (as root, with the `community` repository enabled):
+
+```sh
+apk add build-base git pkgconf meson ninja gtk4.0-dev \
+    curl-dev openssl-dev harfbuzz-dev \
+    fribidi-dev cairo-dev fontconfig-dev freetype-dev \
+    libpsl-dev sqlite-dev libseccomp-dev sdl3-dev zlib-dev linux-headers
+```
+
+Alpine uses musl libc; `scripts/ci-musl.sh` holds the full list the CI
+build installs, including the optional decoders. A page's Chinese,
+Japanese or Korean text and emoji need `font-noto-cjk` and
+`font-noto-emoji` in addition to `font-noto`.
+
 `libseccomp` is required on Linux — `meson setup` fails without it. On
 macOS and Windows it is unused and the syscall filter is a no-op.
 

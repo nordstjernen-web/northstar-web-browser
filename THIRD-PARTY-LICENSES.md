@@ -387,6 +387,9 @@ and separable:
   the key being looked up, which need not be an object.
 - `subprojects/packagefiles/quickjs-date-parse-unicode-space.patch` —
   `Date.parse` reads every white space character as a space.
+- `subprojects/packagefiles/quickjs-regexp-backpatch-oom.patch` — the
+  regexp compiler checks for an allocation failure before patching a
+  jump offset into its bytecode buffer.
 
 Meson applies them to the fetched sources at `meson setup`; the wrap
 files name them under `diff_files`. QuickJS ships no meson

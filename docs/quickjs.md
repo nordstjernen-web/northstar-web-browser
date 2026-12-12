@@ -74,6 +74,10 @@ Nine source patches ride on top, named by `diff_files`:
   white space character as a space, as V8 does. `toLocaleString` puts
   U+202F and U+00A0 in dates; upstream turned them into `x`, so such a
   string did not parse.
+- `quickjs-regexp-backpatch-oom.patch`: the regexp compiler checks its
+  bytecode buffer for an allocation failure before it patches a jump
+  offset into it. The buffer stops growing when memory runs out, and the
+  patch then wrote outside it.
 
 The browser does not link without them, which is why a system QuickJS is
 never taken.

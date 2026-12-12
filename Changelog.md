@@ -26,6 +26,9 @@ Significant changes in each release:
   such spaces, so a date a page had formatted itself parsed as invalid;
   foxnews.com retries until it parses and kept a CPU core busy. From
   Nordstjernen.
+* Security: compiling a regular expression no longer writes outside its
+  bytecode buffer when memory runs out part-way through an alternation
+  or a `v`-flag class string list. From Nordstjernen.
 
 1.0.29:
 =======

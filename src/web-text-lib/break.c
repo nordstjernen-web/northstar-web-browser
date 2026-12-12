@@ -2094,6 +2094,26 @@ remove_breaks_from_range (const char   *text,
 }
 
 static gboolean
+keep_all_letter (gunichar c)
+{
+  switch ((int) g_unichar_break_type (c))
+    {
+    case G_UNICODE_BREAK_IDEOGRAPHIC:
+    case G_UNICODE_BREAK_HANGUL_L_JAMO:
+    case G_UNICODE_BREAK_HANGUL_V_JAMO:
+    case G_UNICODE_BREAK_HANGUL_T_JAMO:
+    case G_UNICODE_BREAK_HANGUL_LV_SYLLABLE:
+    case G_UNICODE_BREAK_HANGUL_LVT_SYLLABLE:
+    case G_UNICODE_BREAK_CONDITIONAL_JAPANESE_STARTER:
+    case G_UNICODE_BREAK_ALPHABETIC:
+    case G_UNICODE_BREAK_NUMERIC:
+      return TRUE;
+    default:
+      return FALSE;
+    }
+}
+
+static gboolean
 handle_allow_breaks (const char    *text,
                      int            length,
                      NsPangoAttrList *attrs,
@@ -2137,6 +2157,47 @@ handle_allow_breaks (const char    *text,
               log_attrs[pos].is_char_break = FALSE;
               if (!log_attrs[pos].is_mandatory_break)
                 log_attrs[pos].is_line_break = FALSE;
+            }
+
+          tailored = TRUE;
+        }
+      else if (((NsPangoAttrInt*)attr)->value == NS_PANGO_BREAKS_KEEP_ALL)
+        {
+          int start, end;
+          int start_pos, end_pos;
+          int pos;
+          const char *p;
+          gunichar prev;
+
+          start = attr->start_index;
+          end = (int) MIN (attr->end_index, (guint) G_MAXINT);
+          if (start >= offset + length || end <= offset)
+            continue;
+          if (start < offset)
+            start_pos = 0;
+          else
+            start_pos = g_utf8_pointer_to_offset (text, text + start - offset);
+          if (end >= offset + length)
+            end_pos = log_attrs_len;
+          else
+            end_pos = g_utf8_pointer_to_offset (text, text + end - offset);
+
+          p = g_utf8_offset_to_pointer (text, MAX (start_pos, 1) - 1);
+          if (p >= text + length)
+            continue;
+          prev = g_utf8_get_char (p);
+          for (pos = MAX (start_pos, 1); pos < end_pos; pos++)
+            {
+              gunichar cur;
+              p = g_utf8_next_char (p);
+              if (p >= text + length)
+                break;
+              cur = g_utf8_get_char (p);
+              if (log_attrs[pos].is_line_break &&
+                  !log_attrs[pos].is_mandatory_break &&
+                  keep_all_letter (prev) && keep_all_letter (cur))
+                log_attrs[pos].is_line_break = FALSE;
+              prev = cur;
             }
 
           tailored = TRUE;

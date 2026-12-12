@@ -18,6 +18,10 @@ Significant changes in each release:
   it sends `Origin: null`, as fetch does. Before, a server on another
   origin could redirect the stream back to the page's own origin and it
   was opened as a same-origin one. From Nordstjernen.
+* `word-break: keep-all` is supported: Korean, Japanese and Chinese text
+  no longer breaks in the middle of a word, only at spaces and
+  punctuation, and a `min-content` box is as wide as its longest word.
+  From Nordstjernen.
 * Security: an SVG animation value that contains the control character
   U+0001 is no longer interpolated as numbers. The animation code uses
   that byte to mark where each number goes, so such a value made it read

@@ -1971,6 +1971,37 @@ nearest_node_attr(const ns_node *n, const char *attr)
     return NULL;
 }
 
+static gboolean
+style_keeps_all(const ns_style *style)
+{
+    return style && keyword_is(style->values[NS_CSS_WORD_BREAK], "keep-all");
+}
+
+/* word-break: keep-all: removes the line breaks between letters (CJK ones
+ * included) for a block with it, and for the inline elements of the box
+ * whose word-break differs from the block's. */
+void
+ns_paint_apply_keep_all(NsPangoAttrList *attrs, const ns_box *box,
+                        const ns_style *style)
+{
+    if (!attrs) return;
+    gboolean block_keeps = style_keeps_all(style);
+    if (block_keeps)
+        attr_insert_range(attrs,
+            ns_pango_attr_allow_breaks_new(NS_PANGO_BREAKS_KEEP_ALL),
+            0, G_MAXUINT);
+    for (guint i = 0; box && box->attrs && i < box->attrs->len; i++) {
+        const ns_inline_attr *r = &g_array_index(box->attrs, ns_inline_attr, i);
+        if (r->kind != NS_INLINE_ELEMENT || !r->style || r->len == 0) continue;
+        gboolean keeps = style_keeps_all(r->style);
+        if (keeps != block_keeps)
+            attr_insert_range(attrs,
+                ns_pango_attr_allow_breaks_new(
+                    keeps ? NS_PANGO_BREAKS_KEEP_ALL : TRUE),
+                r->start, r->len);
+    }
+}
+
 /* Maps word-break and overflow-wrap to a Pango wrap mode; word wrap by default. */
 NsPangoWrapMode
 ns_paint_wrap_mode_for(const ns_style *style)
@@ -3226,6 +3257,7 @@ paint_inline_layout_new(const ns_box *b, const ns_style *s,
     NsPangoAttrList *attrs = ns_pango_attr_list_new();
     ns_paint_apply_i18n(layout, attrs, b);
     ns_paint_apply_font_features(attrs, s, 0, G_MAXUINT);
+    ns_paint_apply_keep_all(attrs, b, s);
     ns_inline_apply_atomic_shapes(attrs, b);
     *attrs_out = attrs;
     return layout;

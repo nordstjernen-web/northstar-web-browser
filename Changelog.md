@@ -37,6 +37,10 @@ Significant changes in each release:
 * Security: an MPEG-1 audio frame with a bitrate field of 0 (free
   format) is rejected instead of indexing the bitrate and quantiser
   tables at -1. All three from Nordstjernen.
+* Security: WebGL texture uploads compute their buffer sizes with
+  overflow checks. On 32-bit builds a very large `ImageData` or flipped
+  upload could wrap the size and copy past a too-small buffer. From
+  Nordstjernen.
 
 1.0.29:
 =======

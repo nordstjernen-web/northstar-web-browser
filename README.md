@@ -9,7 +9,7 @@ engine targets practical HTML5, modern CSS and JavaScript compatibility
 without embedding Gecko, WebKit, Blink or another browser engine. Linux
 is the primary platform; macOS, Windows and the BSDs are also supported.
 
-![Northstar Web Browser showing the Wikipedia main page](docs/screenshot.png)
+![Northstar Web Browser 1.0.30 playing a YouTube video](docs/screenshot.png)
 
 Repository: <https://github.com/nordstjernen-web/northstar-web-browser>.  
 Windows store: https://apps.microsoft.com/detail/9p39zb79jv0t  
@@ -50,7 +50,9 @@ filter, which also refuses executable memory, new namespaces and signals
 to other processes, in both GUI and headless/tooling modes. On macOS a
 sandbox profile confines writes, and on Windows the process runs with
 mitigation policies. There is no JIT. Frames, workers and extensions are
-held to their own origin and Content-Security-Policy. See
+held to their own origin and Content-Security-Policy, and a frame from
+another origin runs in a JavaScript realm of its own, sharing no objects
+with the page that embeds it. See
 [docs/security-model.md](docs/security-model.md) for the exact per-mode posture and the known
 gaps.
 
@@ -58,7 +60,7 @@ gaps.
 runs on the main thread and the page engine on one dedicated thread with
 its own main loop, so a slow page never freezes the window; the shell posts
 requests to that thread and gets rendered frames back, all inside the
-same process. The engine is a compact body of C — about 238,000 lines of
+same process. The engine is a compact body of C — about 239,000 lines of
 original C, excluding the vendored web-text-lib and audio decoders and the
 fetched lexbor, QuickJS, WAMR and Wuffs subprojects — small enough for one person to read and audit end-to-end. See
 [docs/architecture.md](docs/architecture.md) for how it fits together.
@@ -93,7 +95,8 @@ through libavif when available, and SVG in the engine).
   **CSS** by the engine's own cascade — flex, grid and subgrid,
   transforms, gradients, `@keyframes`, scroll snap, container queries,
   cascade layers, `@scope`, `:has()`, nesting, `@property`, `oklch()`
-  and `color-mix()` colours, `text-decoration-skip-ink`, and typed
+  and `color-mix()` colours, `text-decoration-skip-ink`, `word-break:
+  keep-all`, sticky positioning (table headers included), and typed
   `calc()` math over lengths, angles, times and resolutions.
 - **JavaScript** on Fabrice Bellard's QuickJS interpreter — DOM, Shadow DOM, Mutation/Intersection/Resize/
   Performance observers, `Intl`, Canvas 2D (`Path2D`, `ImageBitmap`,
@@ -198,8 +201,8 @@ through libavif when available, and SVG in the engine).
   ends.
 - **MathML** — a minimalist presentation-MathML renderer.
 - **Spell checking** — optional, via the Enchant library.
-- **WebAssembly** — the JavaScript API over WAMR's fast interpreter,
-  vendored in-tree; no JIT and no ahead-of-time compilation. Exception
+- **WebAssembly** — the JavaScript API over WAMR's fast interpreter, a
+  pinned subproject; no JIT and no ahead-of-time compilation. Exception
   handling (`-fwasm-exceptions`) and threads (shared memory, atomics,
   modules and memories posted to workers, for cross-origin isolated
   pages) are supported, enough to run Emscripten ports such as
@@ -311,10 +314,10 @@ browser engine (no Gecko, WebKit, or Blink). It is the GPL edition of the
 | [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `1cbb32a`) | JavaScript engine — no JIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 | Mozilla's PDF.js, embedded at build time for the PDF viewer (`-Dpdfjs`) |
 | [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime) 2.4.6 | WebAssembly fast interpreter (`-Dwasm`), release archive pinned by SHA-256 with Northstar's patch applied |
-| [Wuffs](https://github.com/google/wuffs) 0.4.0-alpha.13 | Memory-safe image decoding — PNG/APNG, GIF, BMP, JPEG, WebP — release archive pinned by SHA-256 |
+| [Wuffs](https://github.com/google/wuffs) 0.4.0-alpha.13 | Memory-safe image decoding — PNG/APNG, GIF, BMP, JPEG, WebP — release archive pinned by SHA-256 with one Northstar patch applied |
 
-lexbor (3.0 or newer) takes a system copy instead when the build finds
-one; QuickJS is always the patched subproject.
+lexbor (3.0 or newer) and Wuffs take a system copy instead when the
+build finds one; QuickJS and WAMR are always the patched subprojects.
 
 **Vendored in-tree** (checked into this repository — under `src/`, or
 `subprojects/plmpeg/` — so no network or submodules):
@@ -344,8 +347,10 @@ one; QuickJS is always the patched subproject.
 | libseccomp | any | Linux only: the syscall filter |
 | SDL3 | 3.2 | Audio output; `-Daudio=disabled` builds without it and plays no sound |
 
-Ubuntu 24.04, Debian 13 and Fedora 40 meet every minimum; Ubuntu 22.04
-and older cannot build it. The engine lays text out through
+Ubuntu 24.04, Debian 13 and Fedora 40 meet every minimum except, on
+Ubuntu 24.04, SDL3, which Ubuntu packages only from 26.04 (see
+[Installing SDL3](docs/building.md#installing-sdl3)); Ubuntu 22.04 and
+older cannot build it. The engine lays text out through
 web-text-lib rather than the system Pango; GTK still links the system
 Pango for its own widgets, and the two coexist because every symbol in
 the fork is renamed.
@@ -384,5 +389,6 @@ Project home: <https://nordstjernen.org/northstar-browser/> · Copyright 2026 An
 [![linux](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/linux.yml)
 [![linux-i386](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/linux-i386.yml/badge.svg?branch=main)](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/linux-i386.yml)
 [![musl](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/musl.yml/badge.svg?branch=main)](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/musl.yml)
+[![muon](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/muon.yml/badge.svg?branch=main)](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/muon.yml)
 [![macos](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/macos.yml/badge.svg?branch=main)](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/macos.yml)
 [![windows](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/nordstjernen-web/northstar-web-browser/actions/workflows/windows.yml)

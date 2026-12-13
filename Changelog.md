@@ -2,8 +2,8 @@ Changelog:
 =========
 Significant changes in each release:
 
-1.0.30-dev:
-===========
+1.0.30:
+=======
 * Security: a frame of another origin no longer shares JavaScript objects
   with the page that embeds it. Every frame used to get the page's DOM
   prototypes, constructors, `Promise` and script polyfills, so a

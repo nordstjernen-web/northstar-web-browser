@@ -6,16 +6,36 @@ Files-Excluded:
  data/render-tests/assets/wiki-*
  data/render-tests/assets/wikipedia-*.css
  data/render-tests/realworld-wikipedia*.html
+ subprojects/packagecache
+ subprojects/lexbor/test
+ subprojects/quickjs/*.orig
+ subprojects/quickjs/tests
+ subprojects/wasm-micro-runtime-*/build-scripts
+ subprojects/wasm-micro-runtime-*/ci
+ subprojects/wasm-micro-runtime-*/doc
+ subprojects/wasm-micro-runtime-*/language-bindings
+ subprojects/wasm-micro-runtime-*/product-mini
+ subprojects/wasm-micro-runtime-*/samples
+ subprojects/wasm-micro-runtime-*/test-tools
+ subprojects/wasm-micro-runtime-*/tests
+ subprojects/wasm-micro-runtime-*/wamr-compiler
+ subprojects/wasm-micro-runtime-*/wamr-sdk
+ subprojects/wasm-micro-runtime-*/wamr-wasi-extensions
+ subprojects/wasm-micro-runtime-*/zephyr
+ subprojects/wuffs-*/test
 Comment:
  Northstar Web Browser is the GPL edition of the Nordstjernen
  project. The browser engine is original C; it is not
  a fork of Gecko, WebKit, or Blink.
  .
- The orig tarball is repacked (+ds): it adds the lexbor and QuickJS
- meson subprojects, which meson would otherwise download at configure time,
- and drops render-test fixtures copied from Wikipedia (the Wikipedia logos
- and stylesheets), which are not needed for the build and whose licensing
- is not DFSG-compatible. See debian/README.source.
+ The orig tarball is repacked (+ds). It adds the lexbor, QuickJS, WAMR and
+ Wuffs meson subprojects, which meson would otherwise download at configure
+ time. It drops the render-test fixtures copied from Wikipedia (the
+ Wikipedia logos and stylesheets), whose licensing is not DFSG-compatible.
+ It also drops the parts of the subprojects that the build does not use:
+ their test suites and test data (which include prebuilt WebAssembly
+ binaries and minified JavaScript), and WAMR's samples, tools, language bindings and platform
+ ports. See debian/README.source.
 
 Files: *
 Copyright: 2025-2026 Andreas Røsdal

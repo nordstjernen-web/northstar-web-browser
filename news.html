@@ -59,6 +59,26 @@
     <h1 id="news">news</h1>
     <p>Releases and articles from the Nordstjernen project, newest first.</p>
         <ul class="news">
+        <li><time class="date" datetime="2026-12-13">13&nbsp;DEC&nbsp;2026</time> &middot;
+        Southstar <b>1.0.13</b> released &mdash; security fixes for <code>srcdoc</code> and blank frames, service workers, <code>file:</code> URLs and WebGL; on Linux the renderer&rsquo;s seccomp filter loads again and the sandbox is applied before any thread starts; pages show sooner; the watchdog is gone; <code>Intl</code> runs on ICU4X 2.4 with CLDR 49 and Unicode 18; and the Windows and macOS packages bundle FFmpeg 9.1.
+        <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-13">13&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.30</b> released &mdash; a security release: frames from another origin now run in a JavaScript realm of their own, so a frame and the page around it exchange only <code>postMessage</code> data; eleven further fixes, among them a use-after-free in WebCrypto, an out-of-bounds read in Web Audio and CSP <code>script-src-attr</code>; sticky table headers and <code>word-break: keep-all</code>; and QuickJS, lexbor and Wuffs updated.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-10">10&nbsp;DEC&nbsp;2026</time> &middot;
+        Weststar <b>1.0.2</b> released &mdash; the crash watchdog is removed; pages show about 50&nbsp;ms sooner; the release builds include a Debian package; four fixes keep a frame of another origin from reaching the page&rsquo;s nodes; a WebAssembly <code>rethrow</code> fix; and a macOS build in CI.
+        <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-10">10&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.29</b> released &mdash; two high-severity fixes from the December security audit; the crash watchdog is gone, and the launch after a crash opens the start page with a short note; memory leaks from WebAssembly <code>externref</code>, observers and <code>matchMedia()</code> fixed; the first frame shown sooner; faster line wrapping from Pango 1.59.0; and underlines that skip descenders, with <code>text-decoration-skip-ink</code>.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.29">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-10">10&nbsp;DEC&nbsp;2026</time> &middot;
+        Nordstjernen <b>1.0.56</b> released &mdash; a security review with fixes across fetch, CSS, SVG, WebGL, WebAssembly and media; computed styles shared between elements, so pages use less memory; the first frame out sooner; the crash watchdog removed; the whole web-platform-tests suite run under <code>wptrunner</code> for the first time, 73,879 tests at 49.4%; Pango 1.59.0&rsquo;s line wrapping; and GronnFalk as a search engine preset.
+        <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-12-06">06&nbsp;DEC&nbsp;2026</time> &middot;
         Weststar <b>1.0.1</b> released &mdash; WebGL 1 and 2 are back, and so are <code>&lt;video&gt;</code> and Media Source Extensions, so YouTube plays; <code>requestPointerLock()</code> takes the mouse, enough for Quake in WebAssembly; cameras are listed on Linux again; positioned boxes are painted in place on scaled displays; and Windows gets an installer.
         <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.1">Release notes &raquo;</a></li>

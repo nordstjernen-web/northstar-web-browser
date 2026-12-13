@@ -382,9 +382,6 @@ and separable:
 - `subprojects/packagefiles/quickjs-serialize-map-set-regexp.patch` —
   `JS_WriteObject` and `JS_ReadObject` carry `Map`, `Set` and `RegExp`
   values.
-- `subprojects/packagefiles/quickjs-weak-lookup-key.patch` — a `WeakMap`
-  or `WeakSet` lookup tests whether the stored key is alive rather than
-  the key being looked up, which need not be an object.
 - `subprojects/packagefiles/quickjs-date-parse-unicode-space.patch` —
   `Date.parse` reads every white space character as a space.
 - `subprojects/packagefiles/quickjs-regexp-backpatch-oom.patch` — the

@@ -47,23 +47,23 @@ optdepends=(
   'gst-plugins-bad: AV1 video and the H.264 parser through GStreamer'
   'gst-libav: H.264 and other video through GStreamer'
 )
-_lexbor_commit=515d0d3693281305d2f12fb3740ad9729f04f5fa
-_quickjs_commit=1febd3c32a91a246a452428b33020a4a5ebc2c21
+_lexbor_commit=a3ef34984689fe514716ccc561234a5a8266db4d
+_quickjs_commit=1cbb32a0b5d235b04cfffb55889958b4ea147fed
 source=("$pkgname-$pkgver.tar.gz::https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/$pkgver.tar.gz"
         "lexbor::git+https://github.com/lexbor/lexbor.git#commit=$_lexbor_commit"
         "quickjs::git+https://github.com/bellard/quickjs.git#commit=$_quickjs_commit"
         "wasm-micro-runtime-WAMR-2.4.6.tar.gz::https://github.com/bytecodealliance/wasm-micro-runtime/archive/refs/tags/WAMR-2.4.6.tar.gz"
-        "wuffs-0.4.0-alpha.12.tar.gz::https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.12.tar.gz")
+        "wuffs-0.4.0-alpha.13.tar.gz::https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.13.tar.gz")
 # WAMR and Wuffs are wrap-file subprojects: meson extracts and patches them
 # itself from subprojects/packagecache/, which arch-meson's
 # --wrap-mode=nodownload still reads.
 noextract=(wasm-micro-runtime-WAMR-2.4.6.tar.gz
-           wuffs-0.4.0-alpha.12.tar.gz)
+           wuffs-0.4.0-alpha.13.tar.gz)
 sha256sums=('af2ff9195da62e4bf0e72a43ac2e6fbb4d298e02aaaa3b9eaaab5c61a963c9d3'
             'SKIP'
             'SKIP'
             '6a8de3f74671a72698b4bd61a96c1ce8966db077b2adad7b720757cfd9caff62'
-            '0c1c84aa93fcaeda523ed517848b1555e72e679c37780aaa2db8d7e5b8ff78f1')
+            '1e3c403a5741c80945d2cfcc3f917ac676de121e202e33ac7a08411bfd8d3c0f')
 
 _srcdir=northstar-web-browser-$pkgver
 
@@ -89,7 +89,7 @@ prepare() {
   _add_subproject lexbor "$_lexbor_commit"
   _add_subproject quickjs "$_quickjs_commit"
   mkdir -p "$_srcdir/subprojects/packagecache"
-  cp wasm-micro-runtime-WAMR-2.4.6.tar.gz wuffs-0.4.0-alpha.12.tar.gz \
+  cp wasm-micro-runtime-WAMR-2.4.6.tar.gz wuffs-0.4.0-alpha.13.tar.gz \
     "$_srcdir/subprojects/packagecache/"
 }
 

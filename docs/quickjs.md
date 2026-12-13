@@ -12,7 +12,7 @@ comparison of the two from that time.
 |---|---|
 | Source | [bellard/quickjs](https://github.com/bellard/quickjs) |
 | Wrap | `subprojects/quickjs.wrap`, always the subproject; a system QuickJS is never used |
-| Version | master `1febd3c` (after the 2026-06-04 release) |
+| Version | master `1cbb32a` (after the 2026-06-04 release) |
 | `about:northstar` | `JavaScript (QuickJS) 2026-06-04` |
 
 ## How the engine is built
@@ -26,7 +26,7 @@ compiles the library objects the Makefile builds (`quickjs.c`, `dtoa.c`,
 on Windows) into a static library. Nothing is installed, and no `qjs` or
 `qjsc` is built.
 
-Nine source patches ride on top, named by `diff_files`:
+Eleven source patches ride on top, named by `diff_files`:
 
 - `quickjs-external-buffer-transfer.patch`:
   `ArrayBuffer.prototype.transfer()` refuses a buffer created without a
@@ -65,11 +65,6 @@ Nine source patches ride on top, named by `diff_files`:
   worker and IndexedDB records go through them; PDF.js posts a `Map` to
   its worker. A `RegExp` travels as source and flags and is compiled
   again by the reader, so no regexp bytecode is taken from the input.
-- `quickjs-weak-lookup-key.patch`: a `WeakMap` or `WeakSet` lookup tests
-  whether the stored key is still alive, not the key being looked up.
-  Upstream master tests the looked-up key, so `weakMap.get(null)` or
-  `weakSet.has(1)` read through a value that is not a pointer; YouTube
-  does this and crashed or hung.
 - `quickjs-date-parse-unicode-space.patch`: `Date.parse` reads every
   white space character as a space, as V8 does. `toLocaleString` puts
   U+202F and U+00A0 in dates; upstream turned them into `x`, so such a

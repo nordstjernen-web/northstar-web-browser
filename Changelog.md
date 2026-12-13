@@ -16,6 +16,18 @@ Significant changes in each release:
   exchange only `postMessage` data and the restricted cross-origin
   window view. Frames of the page's own origin are unchanged. Such a
   frame costs about 20 ms more to set up. The design is Nordstjernen's.
+* Dependencies: QuickJS moves to master `1cbb32a` (7 commits after
+  `1febd3c`): a double free in `Iterator.zip`, compaction and lookup of
+  `Map` records, the writable check when an array's `length` is set, the
+  array iterator reading its index before the length, spread no longer
+  calling `return()` on an iterator whose `next()` threw, and fixes to
+  immutable array buffers. The `WeakMap` lookup fix Northstar carried as
+  a patch is now upstream, so that patch is dropped. lexbor moves to
+  master `a3ef349` (3 commits after `515d0d3`), which stops ill-formed
+  UTF-8 from being misread in URL parsing, Punycode encoding, Unicode
+  normalization and IDNA. Wuffs moves to 0.4.0-alpha.13: PNG text chunks
+  may hold line feeds, and deflate streams with an empty or degenerate
+  distance table decode as zlib decodes them.
 * Dependencies: lexbor moves to master `515d0d3` (13 commits after
   `c78ea52`, still no release after v3.0.1). The HTML tree builder keeps
   whitespace in a `<colgroup>`, puts table text inside `<template>` where

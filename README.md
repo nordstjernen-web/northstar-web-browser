@@ -307,11 +307,11 @@ browser engine (no Gecko, WebKit, or Blink). It is the GPL edition of the
 
 | Component | Role |
 |-----------|------|
-| [lexbor](https://github.com/lexbor/lexbor) master commit `515d0d3` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
-| [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `1febd3c`) | JavaScript engine — no JIT |
+| [lexbor](https://github.com/lexbor/lexbor) master commit `a3ef349` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
+| [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `1cbb32a`) | JavaScript engine — no JIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 | Mozilla's PDF.js, embedded at build time for the PDF viewer (`-Dpdfjs`) |
 | [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime) 2.4.6 | WebAssembly fast interpreter (`-Dwasm`), release archive pinned by SHA-256 with Northstar's patch applied |
-| [Wuffs](https://github.com/google/wuffs) 0.4.0-alpha.12 | Memory-safe image decoding — PNG/APNG, GIF, BMP, JPEG, WebP — release archive pinned by SHA-256 |
+| [Wuffs](https://github.com/google/wuffs) 0.4.0-alpha.13 | Memory-safe image decoding — PNG/APNG, GIF, BMP, JPEG, WebP — release archive pinned by SHA-256 |
 
 lexbor (3.0 or newer) takes a system copy instead when the build finds
 one; QuickJS is always the patched subproject.

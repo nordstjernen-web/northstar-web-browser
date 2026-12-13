@@ -46,6 +46,22 @@ typedef struct ns_perf_observer {
 
 #define NS_SVG_SMIL_IFACES 6
 
+typedef enum {
+    NS_HELPER_COMPUTED_STYLE,
+    NS_HELPER_URL,
+    NS_HELPER_SEARCH_PARAMS,
+    NS_HELPER_FORM_DATA,
+    NS_HELPER_BODY_CONSUMER,
+    NS_HELPER_NODELIST,
+    NS_HELPER_COUNT
+} ns_helper_id;
+
+/* Lazily compiled script helpers of one realm; see ns_js_helpers(). */
+typedef struct {
+    JSValue value[NS_HELPER_COUNT];
+    int     set[NS_HELPER_COUNT];
+} ns_realm_helpers;
+
 struct ns_js {
     JSRuntime    *rt;
     JSContext    *ctx;
@@ -300,22 +316,15 @@ struct ns_js {
     int           throw_on_dynamic_markup;
     int           ignore_destructive_writes;
     int           in_error_report;
-    JSValue       nodelist_decorator;
-    int           nodelist_decorator_set;
+    ns_realm_helpers main_helpers;
+    GHashTable   *realm_helpers;
+    GHashTable   *native_realms;
+    JSContext    *realm_state_owner;
+    gpointer      main_realm_state;
     JSValue       live_html_proto;
     JSValue       live_node_proto;
     JSValue       live_radionode_proto;
     int           live_protos_set;
-    JSValue       computed_style_proxy;
-    int           computed_style_proxy_set;
-    JSValue       url_helper;
-    int           url_helper_set;
-    JSValue       search_params_helper;
-    int           search_params_helper_set;
-    JSValue       form_data_helper;
-    int           form_data_helper_set;
-    JSValue       body_consumer_helper;
-    int           body_consumer_helper_set;
     JSAtom        atom_capture;
     JSAtom        atom_once;
     JSAtom        atom_signal;

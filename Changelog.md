@@ -4,6 +4,18 @@ Significant changes in each release:
 
 1.0.30-dev:
 ===========
+* Security: a frame of another origin no longer shares JavaScript objects
+  with the page that embeds it. Every frame used to get the page's DOM
+  prototypes, constructors, `Promise` and script polyfills, so a
+  cross-origin frame could replace `Node.prototype.appendChild` and read
+  the page's document the next time the page called it, and a page could
+  read a cross-origin frame's document and `fetch()` responses the same
+  way. A frame of another origin, a frame sandboxed into an opaque
+  origin, and any frame inside one now runs in a realm of its own, with
+  the platform built again on its own context; the page and the frame
+  exchange only `postMessage` data and the restricted cross-origin
+  window view. Frames of the page's own origin are unchanged. Such a
+  frame costs about 20 ms more to set up. The design is Nordstjernen's.
 * Dependencies: lexbor moves to master `515d0d3` (13 commits after
   `c78ea52`, still no release after v3.0.1). The HTML tree builder keeps
   whitespace in a `<colgroup>`, puts table text inside `<template>` where

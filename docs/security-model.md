@@ -233,10 +233,19 @@ from memory.
   renderbuffers and immutable textures are left to the driver.
 - **No process isolation** between pages, or between a page and the
   browser.
-- **Frame isolation is JS-level.** Frames share the page's runtime and
-  DOM prototypes. The engine keeps one current URL, so `location` read
-  from a page callback during a frame's turn can report the frame's URL,
-  and a frame's `performance` entries include the page's.
+- **Frame isolation is JS-level.** Frames share the page's runtime (one
+  process, one heap). A frame of another origin, a frame sandboxed into
+  an opaque origin, and every frame inside such a frame runs in a realm
+  of its own: the platform (DOM prototypes, constructors, `Promise`, the
+  script polyfills) is built again on the frame's context, its nodes are
+  wrapped there, and the only things that pass between it and its
+  embedder are `postMessage` data and the restricted cross-origin window
+  view. That separation is kept by the engine's own code, not by the
+  JavaScript engine: an engine-made object handed to the wrong realm
+  would break it. Frames of the page's own origin share the page's
+  prototypes. The engine keeps one current URL, so `location` read from
+  a page callback during a frame's turn can report the frame's URL, and
+  a frame's `performance` entries include the page's.
 - **`style-src` is not enforced** for parser-inserted `<link>`,
   `@import`, inline `<style>` and `style=` attributes.
 - **Web fonts are registered process-wide** with fontconfig under the

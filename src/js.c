@@ -18299,14 +18299,24 @@ ns_window_open_method(JSContext *ctx, JSValueConst this_val,
     return JS_DupValue(ctx, this_val);
 }
 
-/* window.prompt() stub returning the default value. */
+/* window.confirm(): no dialog is shown, so the answer is the cancel outcome. */
+static JSValue
+ns_window_confirm(JSContext *ctx, JSValueConst this_val,
+                  int argc, JSValueConst *argv)
+{
+    (void)this_val;
+    ns_js_emit(js_from_ctx(ctx), "[confirm]", ctx, argc, argv);
+    return JS_FALSE;
+}
+
+/* window.prompt(): no dialog is shown, so the answer is the cancel outcome. */
 static JSValue
 ns_window_prompt(JSContext *ctx, JSValueConst this_val,
                  int argc, JSValueConst *argv)
 {
     (void)this_val;
-    if (argc >= 2) return JS_DupValue(ctx, argv[1]);
-    return JS_NewString(ctx, "");
+    ns_js_emit(js_from_ctx(ctx), "[prompt]", ctx, argc > 1 ? 1 : argc, argv);
+    return JS_NULL;
 }
 
 static JSValue ns_event_prevent_default(JSContext *ctx, JSValueConst this_val,
@@ -54863,7 +54873,7 @@ ns_js_setup_window_globals(ns_js *js, JSContext *ctx)
     ns_bind_fn(ctx, global, "scrollByLines", ns_window_scroll_by_lines, 1);
     ns_bind_fn(ctx, global, "scrollByPages", ns_window_scroll_by_pages, 1);
     ns_bind_fn(ctx, global, "open",                  ns_window_open_method,            3);
-    ns_bind_fn(ctx, global, "confirm",               ns_returns_true,                1);
+    ns_bind_fn(ctx, global, "confirm",               ns_window_confirm,              1);
     ns_bind_fn(ctx, global, "prompt",                ns_window_prompt,                 2);
     ns_bind_fn(ctx, global, "matchMedia",            ns_window_matchMedia,             1);
     ns_bind_fn(ctx, global, "__ndMediaListSerialize", ns_window_nd_media_serialize,    1);

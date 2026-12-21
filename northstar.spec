@@ -107,7 +107,6 @@ fi
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
 %{_datadir}/northstar/
-%{_datadir}/icons/hicolor/scalable/apps/northstar.gif
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog

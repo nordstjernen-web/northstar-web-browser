@@ -59,6 +59,14 @@
   </branding>
 
   <releases>
+    <release version="1.0.31" date="2026-12-21">
+      <description>
+        <p>Packaging release.</p>
+        <ul>
+          <li>Northstar is packaged for Fedora and built in the COPR repository andreasrosdal/northstar-browser.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.30" date="2026-12-13">
       <description>
         <p>Security and bug fix release.</p>

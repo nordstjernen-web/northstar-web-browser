@@ -4,6 +4,9 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Fedora: the package requires the default sans, serif and monospace
+  fonts. On a minimal install with no serif font, fontconfig answered
+  `serif` with a symbol font and serif text was drawn in Greek letters.
 * Documentation: `README.md` is shortened to a summary, a download table,
   the build commands and links. The feature list and the browser editions
   moved to `docs/Overview.md`, and the dependency tables to

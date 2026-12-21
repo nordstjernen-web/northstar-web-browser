@@ -4,6 +4,10 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Documentation: `README.md` is shortened to a summary, a download table,
+  the build commands and links. The feature list and the browser editions
+  moved to `docs/Overview.md`, and the dependency tables to
+  `docs/Dependencies.md`.
 * Dependencies: QuickJS moves to master `6daaa0f` (9 commits after
   `1cbb32a`): exception propagation from property definition during
   assignment, the already-called flag of `Promise.allSettled` element

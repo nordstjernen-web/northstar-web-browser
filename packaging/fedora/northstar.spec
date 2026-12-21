@@ -1,6 +1,12 @@
+# The 1.0.31 tag still carries minimp3, so the package builds the commit
+# that removed it.
+%global commit      ba22028981030613efc8a4ab349c8905b3740757
+%global shortcommit %{sub %{commit} 1 7}
+%global commitdate  20261221
+
 Name:           northstar
-Version:        1.0.31
-Release:        3%{?dist}
+Version:        1.0.31^%{commitdate}git%{shortcommit}
+Release:        1%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -11,24 +17,33 @@ Summary:        Small GTK web browser written in C
 #                                   Apache-2.0 and ICU parts
 #   wuffs                           Apache-2.0 OR MIT
 #   wasm-micro-runtime              Apache-2.0 WITH LLVM-exception
-#   minimp3                         CC0-1.0
 #   Unicode tables                  Unicode-3.0
-# The AppStream metainfo file is CC0-1.0.
+# CC0-1.0 is the AppStream metainfo file, which is content, not code.
 License:        GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND Apache-2.0 AND (Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception AND ICU AND Unicode-3.0 AND CC0-1.0
 URL:            https://nordstjernen.org
-Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
-# The sources that subprojects/*.wrap would download. Wuffs and WAMR are
-# release tarballs meson takes from subprojects/packagecache; QuickJS and
-# lexbor are pinned commits, unpacked into subprojects/ in prep.
+Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archive/%{commit}/northstar-%{shortcommit}.tar.gz
+# The sources that subprojects/*.wrap would download, unpacked into
+# subprojects/ in prep. QuickJS and lexbor are pinned commits. Wuffs and WAMR
+# are the upstream releases the wraps name, repacked by
+# packaging/fedora/clean-sources.sh without test data that has no licence,
+# prebuilt WebAssembly modules and code the browser does not compile:
+#   sh packaging/fedora/clean-sources.sh .
+%global wuffs_dir wuffs-0.4.0-alpha.13
+%global wamr_dir  wasm-micro-runtime-WAMR-2.4.6
 %global quickjs_commit 6daaa0f12ac4614ffe81376f6f86cc962d4693e7
 %global lexbor_commit  ebcc90bd1826e14149fb5a024d27f1c5a57b55e4
-Source1:        https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.13.tar.gz#/wuffs-0.4.0-alpha.13.tar.gz
-Source2:        https://github.com/bytecodealliance/wasm-micro-runtime/archive/refs/tags/WAMR-2.4.6.tar.gz#/wasm-micro-runtime-WAMR-2.4.6.tar.gz
+Source1:        %{wuffs_dir}-clean.tar.gz
+Source2:        %{wamr_dir}-clean.tar.gz
 Source3:        https://github.com/bellard/quickjs/archive/%{quickjs_commit}.tar.gz#/quickjs-%{quickjs_commit}.tar.gz
 Source4:        https://github.com/lexbor/lexbor/archive/%{lexbor_commit}.tar.gz#/lexbor-%{lexbor_commit}.tar.gz
 
-# WAMR's call stubs and the seccomp filter cover x86-64 and 64-bit Arm.
-ExclusiveArch:  x86_64 aarch64
+# WAMR has call stubs for x86-64 and 64-bit Arm only; the other
+# architectures are built without WebAssembly.
+%ifarch x86_64 aarch64
+%bcond wasm 1
+%else
+%bcond wasm 0
+%endif
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -74,6 +89,8 @@ BuildRequires:  pkgconfig(vpx)
 BuildRequires:  pkgconfig(zlib)
 
 Requires:       hicolor-icon-theme
+# MP3 audio and VP9 video are decoded by GStreamer plugins.
+Recommends:     gstreamer1-plugins-good
 Recommends:     gstreamer1-plugins-bad-free
 
 # QuickJS is built with patches the browser's security checks depend on, and
@@ -81,14 +98,16 @@ Recommends:     gstreamer1-plugins-bad-free
 # renamed symbols so it can share a process with the system Pango GTK loads.
 Provides:       bundled(quickjs) = 2026.06.04
 Provides:       bundled(pango) = 1.59.0
+# Fedora packages quickjs-ng, a fork with a different API, and not QuickJS.
 # lexbor, Wuffs and WAMR are not packaged in Fedora. Wuffs is released as a
 # single generated C file meant to be compiled into its user.
 Provides:       bundled(lexbor) = 3.0.1
 Provides:       bundled(wuffs) = 0.4.0~alpha.13
+%if %{with wasm}
 Provides:       bundled(wasm-micro-runtime) = 2.4.6
-# Single-header decoders without releases or a library build.
+%endif
+# A single-header decoder without releases or a library build.
 Provides:       bundled(pl_mpeg)
-Provides:       bundled(minimp3)
 
 # A minimal Fedora install has no serif font, and fontconfig then answers
 # "serif" with Standard Symbols PS: serif text was drawn in Greek letters.
@@ -109,11 +128,15 @@ secure, and readable by a single person end to end.
   * No telemetry: it does not phone home and does not track the user.
 
 %prep
-%autosetup -n northstar-web-browser-%{version}
-mkdir -p subprojects/packagecache
-cp %{SOURCE1} %{SOURCE2} subprojects/packagecache/
-# Stand in for meson's git wraps: unpack the pinned commit, then add the
-# build file and patches the wrap names.
+%autosetup -n northstar-web-browser-%{commit}
+# Stand in for meson's wraps: unpack each source, then add the build file
+# and patches its wrap names.
+tar -xzf %{SOURCE1} -C subprojects
+cp -a subprojects/packagefiles/wuffs/. subprojects/%{wuffs_dir}/
+patch -d subprojects/%{wuffs_dir} -p1 < subprojects/packagefiles/wuffs-jpeg-16bit-dqt.patch
+tar -xzf %{SOURCE2} -C subprojects
+cp -a subprojects/packagefiles/wamr/. subprojects/%{wamr_dir}/
+patch -d subprojects/%{wamr_dir} -p1 < subprojects/packagefiles/wamr-northstar.patch
 tar -xzf %{SOURCE3} -C subprojects
 mv subprojects/quickjs-%{quickjs_commit} subprojects/quickjs
 cp -a subprojects/packagefiles/quickjs/. subprojects/quickjs/
@@ -123,13 +146,23 @@ done
 tar -xzf %{SOURCE4} -C subprojects
 mv subprojects/lexbor-%{lexbor_commit} subprojects/lexbor
 cp -a subprojects/packagefiles/lexbor/. subprojects/lexbor/
+# The licence texts of the statically linked components, under names that
+# do not collide.
+mkdir bundled-licenses
+cp subprojects/quickjs/LICENSE bundled-licenses/LICENSE.quickjs
+cp subprojects/lexbor/LICENSE bundled-licenses/LICENSE.lexbor
+cp subprojects/%{wuffs_dir}/LICENSE-APACHE bundled-licenses/LICENSE-APACHE.wuffs
+cp subprojects/%{wuffs_dir}/LICENSE-MIT bundled-licenses/LICENSE-MIT.wuffs
+cp subprojects/%{wamr_dir}/LICENSE bundled-licenses/LICENSE.wasm-micro-runtime
+cp src/web-text-lib/COPYING bundled-licenses/COPYING.web-text-lib
 
 %build
 # PDF.js is published as minified script with prebuilt WebAssembly modules.
 # Media Foundation is the Windows video backend; %%meson would require it.
 %meson \
     -Dpdfjs=disabled \
-    -Dmediafoundation=disabled
+    -Dmediafoundation=disabled \
+    %{!?with_wasm:-Dwasm=disabled}
 %meson_build
 
 %install
@@ -144,6 +177,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %dir %{_datadir}/northstar
 %license %{_datadir}/northstar/LICENSE
 %license %{_datadir}/northstar/THIRD-PARTY-LICENSES.md
+%license bundled-licenses/*
 %{_datadir}/northstar/i18n/
 %{_datadir}/northstar/safebrowsing.list
 %{_bindir}/northstar
@@ -154,6 +188,12 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31^20261221gitba22028-1
+- Build the commit that decodes MP3 through GStreamer and removes minimp3.
+- Build Wuffs and WAMR from cleaned source archives.
+- Install the licence texts of the bundled components.
+- Build on every architecture; WebAssembly stays x86_64 and aarch64 only.
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-3
 - Require the default sans, serif and monospace fonts, and recommend the
   emoji font.

@@ -4,6 +4,13 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Fedora: the package is prepared for a Fedora review. It builds the
+  commit that removed minimp3; Wuffs and WAMR come from cleaned archives
+  made by `packaging/fedora/clean-sources.sh`, without unlicensed test
+  data, prebuilt WebAssembly modules and the Dhrystone benchmark; the
+  licence text of every bundled component is installed; and the package
+  builds on `ppc64le` and `s390x` as well, without WebAssembly there.
+  Fedora packages neither QuickJS nor lexbor, so both stay bundled.
 * Audio: MP3 is decoded by the system's decoder and the vendored minimp3
   is removed. On Linux that is GStreamer (`mpg123audiodec` from
   gst-plugins-good, or `avdec_mp3`), loaded before the sandbox like the

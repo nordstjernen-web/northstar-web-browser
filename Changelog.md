@@ -4,6 +4,11 @@ Significant changes in each release:
 
 1.0.33-dev:
 ===========
+* `data/render-tests/` and `scripts/render-tests.sh` are removed. The
+  pages carried Wikipedia logos, stylesheets and page copies, and media
+  clips, whose licences the tree did not record, and the Debian tarball
+  already left the Wikipedia ones out. A fix is checked on the real site
+  or on a scratch page outside the tree.
 * Packaging: the animated logo of about: pages is installed as
   `share/northstar/northstar.gif`. It was in the icon theme's scalable
   directory, where a bitmap does not belong.

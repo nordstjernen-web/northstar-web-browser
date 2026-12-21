@@ -1,6 +1,6 @@
 Name:           northstar
-Version:        1.0.32
-Release:        4%{?dist}
+Version:        1.0.33
+Release:        1%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -42,12 +42,6 @@ ExcludeArch:    s390x
 %else
 %bcond wasm 0
 %endif
-# Installs the about-page logo, a GIF, in the browser's data directory and
-# not in the icon theme's scalable directory. Upstream, part of the release
-# after 1.0.32.
-Patch0:         https://github.com/nordstjernen-web/northstar-web-browser/commit/a70c09e636c21e3269a8de6c95fc749d83c511b2.patch#/northstar-1.0.32-logo-gif-datadir.patch
-# The browser is started as northstar only: no open-internet-browser link.
-Patch1:         https://github.com/nordstjernen-web/northstar-web-browser/commit/6e4c5556e79373a67bb2159b07c7700676083f3f.patch#/northstar-1.0.32-no-launcher-link.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -57,7 +51,8 @@ BuildRequires:  python3
 BuildRequires:  pkgconf-pkg-config
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
-# Fedora's glslang ships static libraries only.
+# glslang is linked statically: Fedora's glslang-devel holds only static
+# libraries and provides no glslang-static name to require.
 BuildRequires:  glslang-devel
 BuildRequires:  pkgconfig(cairo)
 BuildRequires:  pkgconfig(cairo-ft)
@@ -110,8 +105,9 @@ Provides:       bundled(wuffs) = 0.4.0~alpha.13
 %if %{with wasm}
 Provides:       bundled(wasm-micro-runtime) = 2.4.6
 %endif
-# A single-header decoder without releases or a library build.
-Provides:       bundled(pl_mpeg)
+# A single-header decoder without releases or a library build; the copy in
+# subprojects/plmpeg was taken from upstream on 2026-07-28.
+Provides:       bundled(pl_mpeg) = 0^20260728
 
 # A minimal Fedora install has no serif font, and fontconfig then answers
 # "serif" with Standard Symbols PS: serif text was drawn in Greek letters.
@@ -193,39 +189,5 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-4
-- Drop the open-internet-browser link: the browser is started as northstar.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-3
-- Add a man page for open-internet-browser, pointing at northstar(1).
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-2
-- Install the about-page logo in the browser's data directory.
-- Exclude s390x: the engine has never been built or run big-endian.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-1
-- Release 1.0.32, built from its tag.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31^20261221git0924ca2-1
-- Install the man page.
-- Add BSD-2-Clause to the License tag, for lexbor's number conversion.
-- Drop WAMR's unused platform layers from the cleaned archive.
-- Build the commit whose WAMR call stub is marked CET-compatible, and which
-  has the new screenshot.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31^20261221gitba22028-1
-- Build the commit that decodes MP3 through GStreamer and removes minimp3.
-- Build Wuffs and WAMR from cleaned source archives.
-- Install the licence texts of the bundled components.
-- Build on every architecture; WebAssembly stays x86_64 and aarch64 only.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-3
-- Require the default sans, serif and monospace fonts, and recommend the
-  emoji font.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-2
-- Rebuild from the moved 1.0.31 tag: ten fixes ported from Nordstjernen and
-  newer QuickJS, lexbor and minimp3.
-
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-1
-- Release 1.0.31, the first build in Fedora COPR.
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.33-1
+- Initial package.

@@ -11,7 +11,7 @@ BSDs are also supported.
 
 ![Northstar Web Browser showing the Wikipedia article on Linux](docs/screenshot.png)
 
-**Current release:** **1.0.32** (December 2026) — see [Changelog.md](Changelog.md).
+**Current release:** **1.0.33** (December 2026) — see [Changelog.md](Changelog.md).
 
 Northstar is the small research edition of
 [Nordstjernen Sol](https://github.com/nordstjernen-web/nordstjernen-sol-browser),

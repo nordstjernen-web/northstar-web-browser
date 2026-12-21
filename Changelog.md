@@ -2,8 +2,11 @@ Changelog:
 =========
 Significant changes in each release:
 
-1.0.33-dev:
-===========
+1.0.33:
+=======
+* Fedora: the spec builds the 1.0.33 tag without patches, has a single
+  changelog entry for a first submission, and gives the bundled pl_mpeg a
+  version. An `i686` test build in COPR succeeded.
 * `data/render-tests/` and `scripts/render-tests.sh` are removed. The
   pages carried Wikipedia logos, stylesheets and page copies, and media
   clips, whose licences the tree did not record, and the Debian tarball

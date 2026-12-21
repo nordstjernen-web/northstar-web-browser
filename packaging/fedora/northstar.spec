@@ -1,6 +1,6 @@
 Name:           northstar
 Version:        1.0.31
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -147,5 +147,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-2
+- Rebuild from the moved 1.0.31 tag: ten fixes ported from Nordstjernen and
+  newer QuickJS, lexbor and minimp3.
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-1
 - Release 1.0.31, the first build in Fedora COPR.

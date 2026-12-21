@@ -1,6 +1,6 @@
 Name:           northstar
 Version:        1.0.32
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -170,6 +170,8 @@ cp src/web-text-lib/COPYING bundled-licenses/COPYING.web-text-lib
 %install
 %meson_install
 install -Dpm 0644 debian/northstar.1 %{buildroot}%{_mandir}/man1/northstar.1
+# open-internet-browser is a link to northstar; its page points at that one.
+echo '.so man1/northstar.1' > %{buildroot}%{_mandir}/man1/open-internet-browser.1
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.northstar.WebBrowser.desktop
@@ -187,11 +189,15 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_bindir}/northstar
 %{_bindir}/open-internet-browser
 %{_mandir}/man1/northstar.1*
+%{_mandir}/man1/open-internet-browser.1*
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-3
+- Add a man page for open-internet-browser, pointing at northstar(1).
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-2
 - Install the about-page logo in the browser's data directory.
 - Exclude s390x: the engine has never been built or run big-endian.

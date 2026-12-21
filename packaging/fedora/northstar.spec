@@ -1,11 +1,5 @@
-# The 1.0.31 tag still carries minimp3, so the package builds a later
-# commit.
-%global commit      0924ca29534d145c609ac95b39921241926dea87
-%global shortcommit %{sub %{commit} 1 7}
-%global commitdate  20261221
-
 Name:           northstar
-Version:        1.0.31^%{commitdate}git%{shortcommit}
+Version:        1.0.32
 Release:        1%{?dist}
 Summary:        Small GTK web browser written in C
 
@@ -22,7 +16,7 @@ Summary:        Small GTK web browser written in C
 # CC0-1.0 is the AppStream metainfo file, which is content, not code.
 License:        GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND Apache-2.0 AND (Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception AND ICU AND BSD-2-Clause AND Unicode-3.0 AND CC0-1.0
 URL:            https://nordstjernen.org
-Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archive/%{commit}/northstar-%{shortcommit}.tar.gz
+Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
 # The sources that subprojects/*.wrap would download, unpacked into
 # subprojects/ in prep. QuickJS and lexbor are pinned commits. Wuffs and WAMR
 # are the upstream releases the wraps name, repacked by
@@ -129,7 +123,7 @@ secure, and readable by a single person end to end.
   * No telemetry: it does not phone home and does not track the user.
 
 %prep
-%autosetup -n northstar-web-browser-%{commit}
+%autosetup -n northstar-web-browser-%{version}
 # Stand in for meson's wraps: unpack each source, then add the build file
 # and patches its wrap names.
 tar -xzf %{SOURCE1} -C subprojects
@@ -191,6 +185,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-1
+- Release 1.0.32, built from its tag.
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31^20261221git0924ca2-1
 - Install the man page.
 - Add BSD-2-Clause to the License tag, for lexbor's number conversion.

@@ -2,7 +2,7 @@ Changelog:
 =========
 Significant changes in each release:
 
-1.0.31:
+1.0.32:
 =======
 * Fedora: the package installs the man page, and the binary is marked
   for Intel CET: WAMR's hand-written x86-64 call stub now has an
@@ -35,6 +35,9 @@ Significant changes in each release:
 * Fedora: the package requires the default sans, serif and monospace
   fonts. On a minimal install with no serif font, fontconfig answered
   `serif` with a symbol font and serif text was drawn in Greek letters.
+
+1.0.31:
+=======
 * Documentation: `README.md` is shortened to a summary, a download table,
   the build commands and links. The feature list and the browser editions
   moved to `docs/Overview.md`, and the dependency tables to

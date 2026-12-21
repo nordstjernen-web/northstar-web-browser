@@ -59,6 +59,16 @@
   </branding>
 
   <releases>
+    <release version="1.0.32" date="2026-12-21">
+      <description>
+        <p>Packaging and audio release.</p>
+        <ul>
+          <li>MP3 audio is decoded by the system: GStreamer on Linux, Media Foundation on Windows. The bundled minimp3 decoder is removed.</li>
+          <li>The Fedora package is prepared for a Fedora review, and builds on ppc64le and s390x as well.</li>
+          <li>The binary is marked for Intel CET on x86-64.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.31" date="2026-12-21">
       <description>
         <p>Packaging release.</p>

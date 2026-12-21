@@ -9,9 +9,9 @@ one page per window, with its own HTML, CSS and layout engine and no Gecko,
 WebKit or Blink code. Linux is the primary platform; macOS, Windows and the
 BSDs are also supported.
 
-![Northstar Web Browser 1.0.31 showing the Wikipedia article on Linux](docs/screenshot.png)
+![Northstar Web Browser showing the Wikipedia article on Linux](docs/screenshot.png)
 
-**Current release:** **1.0.31** (December 2026) — see [Changelog.md](Changelog.md).
+**Current release:** **1.0.32** (December 2026) — see [Changelog.md](Changelog.md).
 
 Northstar is the small research edition of
 [Nordstjernen Sol](https://github.com/nordstjernen-web/nordstjernen-sol-browser),

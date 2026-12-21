@@ -4,6 +4,12 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Security: closing a page used a freed table. Tearing a page down
+  destroyed its canvas-state table and left the pointer in place, then
+  freed the DOM nodes that scripts had detached; freeing a node looks its
+  canvas state up, in the table that was already gone. Leaving a YouTube
+  watch page for another site hung the renderer in that lookup about two
+  times in three. The pointer is cleared with the table.
 * Security: a navigation that reuses the JavaScript runtime drops its
   record of fetches that are still in flight. Their entries stayed in the
   table that an `AbortSignal` handler looks requests up in, and each

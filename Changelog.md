@@ -4,6 +4,26 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Dependencies: QuickJS moves to master `6daaa0f` (9 commits after
+  `1cbb32a`): exception propagation from property definition during
+  assignment, the already-called flag of `Promise.allSettled` element
+  functions, BigInt typed arrays built from an empty typed array, the
+  `this` value in `groupBy` callbacks, regular expression buffer
+  boundaries, and Iterator helper fixes. `quickjs-regexp-legacy-statics.patch`
+  is regenerated for it; the other ten patches apply unchanged. The script
+  bytecode cache format version is raised, because bytecode cached by the
+  previous engine crashed the new one.
+* Dependencies: lexbor moves to master `ebcc90b` (13 commits after
+  `a3ef349`): a use-after-free in `lxb_dom_element_set_attribute()`, a
+  heap overflow creating elements with reserved tag names, an
+  out-of-bounds read destroying elements in other namespaces, stack
+  overflows on deeply nested selectors and rules, an infinite loop on
+  invalid declarations, and the URL host setter.
+* Dependencies: the vendored minimp3 decoder moves to upstream `8e80fbd`,
+  whose Huffman decoder stops at the end of its input and of the granule.
+* Dependencies: the `msys2/setup-msys2` action moves to v2.35.0. WAMR
+  2.4.6, Wuffs 0.4.0-alpha.13, pdfjs-dist 6.5.438, pl_mpeg and the other
+  pinned actions are already at their latest upstream versions.
 * Security: `window.confirm()` now returns `false` and `window.prompt()`
   returns `null`, the cancel outcomes the HTML standard prescribes when
   no dialog can be shown, instead of silently approving the action;

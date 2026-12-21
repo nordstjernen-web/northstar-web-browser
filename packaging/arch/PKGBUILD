@@ -47,8 +47,8 @@ optdepends=(
   'gst-plugins-bad: AV1 video and the H.264 parser through GStreamer'
   'gst-libav: H.264 and other video through GStreamer'
 )
-_lexbor_commit=a3ef34984689fe514716ccc561234a5a8266db4d
-_quickjs_commit=1cbb32a0b5d235b04cfffb55889958b4ea147fed
+_lexbor_commit=ebcc90bd1826e14149fb5a024d27f1c5a57b55e4
+_quickjs_commit=6daaa0f12ac4614ffe81376f6f86cc962d4693e7
 source=("$pkgname-$pkgver.tar.gz::https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/$pkgver.tar.gz"
         "lexbor::git+https://github.com/lexbor/lexbor.git#commit=$_lexbor_commit"
         "quickjs::git+https://github.com/bellard/quickjs.git#commit=$_quickjs_commit"

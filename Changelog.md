@@ -4,6 +4,7 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Make external stylesheet bytes valid UTF-8 before parsing them.
 * Security: a page can no longer hang the renderer with nested CSS
   math functions. Every argument that failed to parse was retried
   wrapped in `calc()`, so about 100 bytes of nested `sqrt()` or

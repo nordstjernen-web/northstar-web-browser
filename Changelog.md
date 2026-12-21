@@ -4,6 +4,10 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Windows: the browser window starts again. The Media Foundation MP3
+  decoder joined the main thread to the multithreaded COM apartment
+  before GTK initialised OLE there, and GDK aborted with "OleInitialize
+  failed". Media Foundation is now started on a helper thread.
 * Fedora: the package is prepared for a Fedora review. It builds the
   commit that removed minimp3; Wuffs and WAMR come from cleaned archives
   made by `packaging/fedora/clean-sources.sh`, without unlicensed test

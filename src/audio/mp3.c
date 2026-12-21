@@ -337,6 +337,17 @@ com_ready(void)
     return TRUE;
 }
 
+/* Starts Media Foundation off the calling thread: GDK needs the main thread
+ * in a single-threaded apartment for OLE, and aborts if it finds it joined
+ * to the multithreaded one. */
+static gpointer
+startup_thread(gpointer data)
+{
+    ns_mf_startup_fn startup = (ns_mf_startup_fn)data;
+    if (!com_ready() || FAILED(startup(MF_VERSION, MFSTARTUP_LITE))) return NULL;
+    return GINT_TO_POINTER(1);
+}
+
 void
 ns_mp3_preinit(void)
 {
@@ -360,8 +371,8 @@ ns_mp3_preinit(void)
     if (!startup || !g_mf.create_media_type || !g_mf.stream_on_stream ||
         !g_mf.reader_from_stream || !g_mf.mem_stream)
         return;
-    if (!com_ready() || FAILED(startup(MF_VERSION, MFSTARTUP_LITE))) return;
-    g_mf.ready = TRUE;
+    g_mf.ready = g_thread_join(g_thread_new("mp3-preinit", startup_thread,
+                                            (gpointer)startup)) != NULL;
 }
 
 gboolean

@@ -3,9 +3,6 @@ Upstream-Name: Northstar
 Upstream-Contact: Andreas Røsdal <andreas.rosdal@gmail.com>
 Source: https://github.com/nordstjernen-web/northstar-web-browser
 Files-Excluded:
- data/render-tests/assets/wiki-*
- data/render-tests/assets/wikipedia-*.css
- data/render-tests/realworld-wikipedia*.html
  subprojects/packagecache
  subprojects/lexbor/test
  subprojects/quickjs/*.orig
@@ -30,9 +27,7 @@ Comment:
  .
  The orig tarball is repacked (+ds). It adds the lexbor, QuickJS, WAMR and
  Wuffs meson subprojects, which meson would otherwise download at configure
- time. It drops the render-test fixtures copied from Wikipedia (the
- Wikipedia logos and stylesheets), whose licensing is not DFSG-compatible.
- It also drops the parts of the subprojects that the build does not use:
+ time. It drops the parts of the subprojects that the build does not use:
  their test suites and test data (which include prebuilt WebAssembly
  binaries and minified JavaScript), and WAMR's samples, tools, language bindings and platform
  ports. See debian/README.source.

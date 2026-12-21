@@ -526,10 +526,18 @@ else
 endif
 
 # Every file in these two directories is installed, so a new icon or
-# translation needs no change here.
+# translation needs no change here. The animated logo of about: pages is a
+# bitmap, which has no place in the icon theme's scalable directory, so it
+# goes to the browser's own data directory.
 install_subdir(
   'data/icons/hicolor/scalable/apps',
   install_dir: get_option('datadir') / 'icons' / 'hicolor' / 'scalable',
+  exclude_files: ['northstar.gif'],
+)
+
+install_data(
+  'data/icons/hicolor/scalable/apps/northstar.gif',
+  install_dir: get_option('datadir') / 'northstar',
 )
 
 install_data(

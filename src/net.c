@@ -3066,6 +3066,8 @@ about_logo_data_uri(void)
     if (cached) return cached;
 
     static const char *const gif_paths[] = {
+        "share/northstar/northstar.gif",
+        "../share/northstar/northstar.gif",
         "share/icons/hicolor/scalable/apps/northstar.gif",
         "../share/icons/hicolor/scalable/apps/northstar.gif",
         "../../../data/icons/hicolor/scalable/apps/northstar.gif",

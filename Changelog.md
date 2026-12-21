@@ -4,6 +4,12 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Security: a navigation that reuses the JavaScript runtime drops its
+  record of fetches that are still in flight. Their entries stayed in the
+  table that an `AbortSignal` handler looks requests up in, and each
+  entry pointed at request state that was freed when the response
+  arrived, so a handler kept from the previous document could reach
+  freed memory.
 * Security: `window.find()` no longer searches the text of embedded
   frames, which let a page test whether a string occurs in a
   cross-origin `<iframe>`.

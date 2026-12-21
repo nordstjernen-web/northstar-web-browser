@@ -4,6 +4,15 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Fedora: the package installs the man page, and the binary is marked
+  for Intel CET: WAMR's hand-written x86-64 call stub now has an
+  `endbr64` landing pad and a property note, where it used to switch
+  the marking off for the whole link (an `annocheck` failure).
+* Licences: lexbor's number conversion files are BSD-2-Clause, found by
+  `fedora-review`. Their notice is in `THIRD-PARTY-LICENSES.md` and
+  `debian/copyright`, and the Fedora `License` tag lists it. The cleaned
+  WAMR archive no longer carries the platform layers the build does not
+  compile.
 * Windows: the browser window starts again. The Media Foundation MP3
   decoder joined the main thread to the multithreaded COM apartment
   before GTK initialised OLE there, and GDK aborted with "OleInitialize

@@ -134,20 +134,6 @@ licences, shipped in the package's `wasm/` directory: OpenJPEG
 package's Liberation Sans fonts, under GPL-2.0 with a font exception,
 are not embedded.
 
-### minimp3 — CC0 1.0 (public domain)
-
-> MP3 decoder for in-process audio playback. Vendored as the
-> single header `src/audio/minimp3.h`.
-> <https://github.com/lieff/minimp3>
->
-> Copyright the minimp3 authors.
-
-To the extent possible under law, the author(s) have dedicated all
-copyright and related and neighboring rights to this software to the
-public domain worldwide. See:
-
-  <https://creativecommons.org/publicdomain/zero/1.0/>
-
 ### pl_mpeg — MIT License
 
 > MPEG-1 Part 2 video decoder for `<video>` and MPEG-1 Audio Layer II

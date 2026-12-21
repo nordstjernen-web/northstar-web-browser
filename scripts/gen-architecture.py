@@ -152,7 +152,7 @@ threads = [
     ("image.c · video.c", "image decode tasks, MPEG-1 opened"),
     ("js.c", "Web Workers · service workers, own runtimes"),
     ("ws.c · eventsource.c", "WebSocket · EventSource"),
-    ("audio/audio.c", "mixer: minimp3 · pl_mpeg · Ogg → SDL3"),
+    ("audio/audio.c", "mixer: pl_mpeg · Ogg · system MP3 → SDL3"),
     ("procwindow.c", "downloads"),
     ("camera.c", "V4L2 webcam capture (Linux)"),
 ]
@@ -190,12 +190,12 @@ for (n, d), w in zip(secs, widths):
 
 group(20, 1130, 1160, 96, "Pinned subprojects (fetched by meson) and vendored code — no browser-engine fork", "g-ext")
 tp = [("lexbor — HTML + URL", 200), ("QuickJS — JS, no JIT", 200), ("web-text-lib — shaping cache", 206),
-      ("Wuffs — images", 130), ("pl_mpeg — MPEG-1, MP2", 170), ("minimp3", 90), ("WAMR", 80)]
+      ("Wuffs — images", 130), ("pl_mpeg — MPEG-1, MP2", 170), ("WAMR", 80)]
 cx = 36
 for name, w in tp:
     chip(cx, 1168, w, name)
     cx += w + 8
-text(36, 1218, "lexbor, QuickJS, Wuffs, WAMR: subprojects/*.wrap · pl_mpeg: subprojects/ · minimp3: src/audio/ · web-text-lib: src/web-text-lib/", "lbl")
+text(36, 1218, "lexbor, QuickJS, Wuffs, WAMR: subprojects/*.wrap · pl_mpeg: subprojects/ · web-text-lib: src/web-text-lib/", "lbl")
 
 group(20, 1238, 1160, 76, "System libraries", "g-ext")
 libs = ["GTK 4", "GLib", "Cairo", "HarfBuzz", "FriBidi", "fontconfig", "FreeType", "libcurl", "OpenSSL",

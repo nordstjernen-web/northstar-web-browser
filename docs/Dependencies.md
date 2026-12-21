@@ -28,7 +28,6 @@ build finds one; QuickJS and WAMR are always the patched subprojects.
 | Component | Role |
 |-----------|------|
 | [pl_mpeg](https://github.com/phoboslab/pl_mpeg) (MIT) | In-process MPEG-1 video and MP2 audio decode |
-| [minimp3](https://github.com/lieff/minimp3) (CC0) | In-process MP3 audio decode |
 | web-text-lib (`src/web-text-lib/`, LGPL 2.1+) | Text itemization, shaping and line breaking — Nordstjernen's Pango fork with a cross-layout shaping cache, shared with Nordstjernen Sol |
 
 **Required system libraries:**
@@ -84,7 +83,7 @@ Meson feature options include `-Davif=disabled`, `-Daudio=disabled`, `-Dwebgl=di
 binaries carry Cisco's H.264 patent licence, so `-Dh264=disabled` drops
 it where that matters.
 
-pl_mpeg, minimp3 and web-text-lib are vendored in-tree. lexbor,
+pl_mpeg and web-text-lib are vendored in-tree. lexbor,
 QuickJS, WAMR, Wuffs and PDF.js are pinned upstream subprojects (see
 `subprojects/*.wrap`) that `meson setup` fetches; see
 [docs/building.md](building.md#updating-a-pinned-dependency) for how

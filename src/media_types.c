@@ -8,11 +8,13 @@
 
 #include <string.h>
 
+#include "audio/mp3.h"
 #include "mse.h"
 
 typedef enum {
     NEEDS_NOTHING,
     NEEDS_MIXER,
+    NEEDS_MP3,
     NEEDS_VORBIS_OR_OPUS,
     NEEDS_OPUS,
 } ns_media_requirement;
@@ -46,8 +48,8 @@ static const char *const mpeg1_video_codecs[] = {
 };
 
 static const ns_media_type_row media_types[] = {
-    { "audio/mpeg",      NS_MEDIA_ELEMENT_AUDIO, NEEDS_MIXER,          TRUE,  mpeg_audio_codecs },
-    { "audio/mp3",       NS_MEDIA_ELEMENT_AUDIO, NEEDS_MIXER,          TRUE,  mpeg_audio_codecs },
+    { "audio/mpeg",      NS_MEDIA_ELEMENT_AUDIO, NEEDS_MP3,            TRUE,  mpeg_audio_codecs },
+    { "audio/mp3",       NS_MEDIA_ELEMENT_AUDIO, NEEDS_MP3,            TRUE,  mpeg_audio_codecs },
     { "video/mpeg",      NS_MEDIA_ELEMENT_AUDIO, NEEDS_MIXER,          TRUE,  mpeg_system_audio_codecs },
     { "video/mpg",       NS_MEDIA_ELEMENT_AUDIO, NEEDS_MIXER,          TRUE,  mpeg_system_audio_codecs },
     { "video/x-mpeg",    NS_MEDIA_ELEMENT_AUDIO, NEEDS_MIXER,          TRUE,  mpeg_system_audio_codecs },
@@ -98,6 +100,7 @@ requirement_met(ns_media_requirement requirement)
     switch (requirement) {
     case NEEDS_NOTHING:        return TRUE;
     case NEEDS_MIXER:          return have_mixer();
+    case NEEDS_MP3:            return have_mixer() && ns_mp3_available();
     case NEEDS_VORBIS_OR_OPUS: return have_vorbis() || have_opus();
     case NEEDS_OPUS:           return have_opus();
     }

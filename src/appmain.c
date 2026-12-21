@@ -38,6 +38,7 @@
 #include "debuglog.h"
 #include "font.h"
 #include "glctx.h"
+#include "audio/mp3.h"
 #include "gstvideo.h"
 #include "mfvideo.h"
 #include "engine.h"
@@ -635,6 +636,7 @@ main(int argc, char **argv)
     /* GStreamer's decoder plugins are shared objects; load them while the
      * sandbox still lets dlopen map code. */
     ns_gst_video_preinit();
+    ns_mp3_preinit();
     ns_security_sandbox_init(g_self_exe);
     if (webgl)
         ns_gl_prepare_for_sandbox();

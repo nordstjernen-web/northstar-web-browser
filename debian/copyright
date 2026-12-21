@@ -97,11 +97,6 @@ Files: subprojects/wasm-micro-runtime-*/core/shared/platform/common/math/math.c
 Copyright: 2004 David Schultz <das@FreeBSD.ORG>
 License: BSD-2-Clause
 
-Files: src/audio/minimp3.h
-       src/audio/minimp3_impl.c
-Copyright: none
-License: CC0-1.0
-
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by

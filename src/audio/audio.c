@@ -23,11 +23,7 @@
 
 #include "pl_mpeg.h"
 #include "net.h"
-
-#ifndef MINIMP3_FLOAT_OUTPUT
-#define MINIMP3_FLOAT_OUTPUT
-#endif
-#include "minimp3.h"
+#include "mp3.h"
 
 #ifdef NS_HAVE_VORBISFILE
 #include <vorbis/vorbisfile.h>
@@ -367,6 +363,13 @@ bytes_are_mpeg1(const unsigned char *b, size_t n)
            (b[3] == 0xBA || b[3] == 0xB3);
 }
 
+/* True if bytes start with the OggS capture pattern. */
+static int
+bytes_are_ogg(const unsigned char *b, size_t n)
+{
+    return n >= 4 && b[0] == 'O' && b[1] == 'g' && b[2] == 'g' && b[3] == 'S';
+}
+
 /* Decodes the audio stream of an MPEG-1 program to interleaved stereo float PCM. */
 static int
 decode_mpeg(const unsigned char *bytes, size_t n,
@@ -416,70 +419,6 @@ decode_mpeg(const unsigned char *bytes, size_t n,
     return 1;
 }
 
-/* Decodes MP3 frames with minimp3 to float PCM, ignoring format-changing frames. */
-static int
-decode_mp3(const unsigned char *bytes, size_t n,
-           float **out_pcm, size_t *out_frames, int *out_rate, int *out_ch)
-{
-    if (n > (size_t)INT_MAX) return 0;
-
-    mp3dec_t dec;
-    mp3dec_init(&dec);
-    mp3dec_frame_info_t info;
-    mp3d_sample_t frame[MINIMP3_MAX_SAMPLES_PER_FRAME];
-
-    const uint8_t *p = bytes;
-    int rem = (int)n;
-    int rate = 0, ch = 0;
-    size_t cap = 0, len = 0;
-    float *pcm = NULL;
-    size_t max_floats = 0;
-
-    while (rem > 0) {
-        int samples = mp3dec_decode_frame(&dec, p, rem, frame, &info);
-        if (info.frame_bytes <= 0) break;
-        if (samples > 0) {
-            if (rate == 0) {
-                rate = info.hz;
-                ch = info.channels;
-                if (rate <= 0 || ch < 1) { free(pcm); return 0; }
-                max_floats = (size_t)rate * (size_t)ch * NS_AUDIO_MAX_SECONDS;
-                if (max_floats > NS_AUDIO_MAX_FLOATS)
-                    max_floats = NS_AUDIO_MAX_FLOATS;
-            }
-            if (info.channels == ch && info.hz == rate) {
-                size_t add = (size_t)samples * (size_t)ch;
-                if (len + add > cap) {
-                    size_t want = cap ? cap : (size_t)rate * (size_t)ch;
-                    while (len + add > want) {
-                        if (want > SIZE_MAX / (2u * sizeof(float))) {
-                            free(pcm); return 0;
-                        }
-                        want *= 2;
-                    }
-                    float *grown = realloc(pcm, want * sizeof(float));
-                    if (!grown) { free(pcm); return 0; }
-                    pcm = grown;
-                    cap = want;
-                }
-                memcpy(pcm + len, frame, add * sizeof(float));
-                len += add;
-                if (len >= max_floats) break;
-            }
-        }
-        p += info.frame_bytes;
-        rem -= info.frame_bytes;
-    }
-
-    if (rate == 0 || len == 0) { free(pcm); return 0; }
-
-    *out_pcm = pcm;
-    *out_frames = len / (size_t)ch;
-    *out_rate = rate;
-    *out_ch = ch;
-    return 1;
-}
-
 #ifdef NS_HAVE_VORBISFILE
 typedef struct { const unsigned char *data; size_t size; size_t pos; } ns_ogg_mem;
 
@@ -517,13 +456,6 @@ ns_ogg_tell(void *src)
 {
     ns_ogg_mem *m = src;
     return (long)m->pos;
-}
-
-/* True if bytes start with the OggS capture pattern. */
-static int
-bytes_are_ogg(const unsigned char *b, size_t n)
-{
-    return n >= 4 && b[0] == 'O' && b[1] == 'g' && b[2] == 'g' && b[3] == 'S';
 }
 
 /* Decodes Ogg Vorbis from memory to interleaved float PCM. */
@@ -709,8 +641,9 @@ decode_audio_bytes(const unsigned char *bytes, size_t n,
     int ok = 0;
     if (bytes_are_mpeg1(bytes, n))
         ok = decode_mpeg(bytes, n, &src, &src_frames, &src_rate, &src_ch);
-    if (!ok)
-        ok = decode_mp3(bytes, n, &src, &src_frames, &src_rate, &src_ch);
+    if (!ok && !bytes_are_ogg(bytes, n))
+        ok = ns_mp3_decode(bytes, n, NS_AUDIO_MAX_FLOATS,
+                           &src, &src_frames, &src_rate, &src_ch);
 #ifdef NS_HAVE_VORBISFILE
     if (!ok && bytes_are_ogg(bytes, n))
         ok = decode_vorbis(bytes, n, &src, &src_frames, &src_rate, &src_ch);

@@ -104,6 +104,7 @@ northstar_engine_sources = files(
   'videoworker.c',
   'videolayer.c',
   'audiodec.c',
+  'audio/mp3.c',
   'audio/aac.c',
   'js_mse.c',
   'image_ico.c',
@@ -249,22 +250,15 @@ if host_system == 'windows'
   )
 endif
 
-# Optional in-process audio playback over SDL3, with minimp3 and pl_mpeg
-# decoding MP3 and MPEG-1 audio and, where present, vorbisfile and opusfile
-# decoding Ogg.
+# Optional in-process audio playback over SDL3: pl_mpeg decodes MPEG-1
+# audio, the system's decoder MP3 (audio/mp3.c), and vorbisfile and opusfile
+# Ogg where present.
 northstar_audio_sources = files('audio/stub.c')
 northstar_audio_deps = []
-northstar_audio_libs = []
 if sdl3_dep.found()
   northstar_audio_sources = files('audio/audio.c')
   northstar_audio_deps = [sdl3_dep, libplmpeg, libvorbisfile, libopusfile,
                           libm]
-  northstar_audio_libs = static_library(
-    'minimp3',
-    files('audio/minimp3_impl.c'),
-    include_directories: include_directories('audio'),
-    c_args: cc.get_supported_arguments(['-w']),
-  )
 else
   message('SDL3 not found — in-process audio playback disabled')
 endif

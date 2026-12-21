@@ -4,6 +4,9 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Security: `window.find()` no longer searches the text of embedded
+  frames, which let a page test whether a string occurs in a
+  cross-origin `<iframe>`.
 * Make external stylesheet bytes valid UTF-8 before parsing them.
 * Security: a page can no longer hang the renderer with nested CSS
   math functions. Every argument that failed to parse was retried

@@ -9,7 +9,7 @@
 
 
 Name:           northstar
-Version:        1.0.30
+Version:        1.0.31
 Release:        0
 Summary:        Small GTK web browser written in C
 License:        GPL-3.0-or-later

@@ -2,6 +2,14 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.31:
+=======
+* Fedora: Northstar is packaged for Fedora and built in the COPR
+  repository `andreasrosdal/northstar-browser`, for `x86_64` and
+  `aarch64`. The spec is `packaging/fedora/northstar.spec`; see
+  `docs/Fedora.md`.
+* README: brought up to date with 1.0.30.
+
 1.0.30:
 =======
 * Security: a frame of another origin no longer shares JavaScript objects

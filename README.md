@@ -261,7 +261,8 @@ it. Ubuntu packages `libsdl3-dev` only from 26.04, and Debian from version
 
 For macOS (Homebrew or MacPorts), other Linux distributions and Windows,
 see [docs/building.md](docs/building.md); for the Arch Linux package, see
-[docs/Arch.md](docs/Arch.md). To build, run and debug from
+[docs/Arch.md](docs/Arch.md), and for the Fedora package in COPR, see
+[docs/Fedora.md](docs/Fedora.md). To build, run and debug from
 Visual Studio Code, see [docs/vscode.md](docs/vscode.md). The
 [documentation index](docs/README.md) lists the rest of the developer
 documentation.

@@ -4,6 +4,10 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Security: `window.confirm()` now returns `false` and `window.prompt()`
+  returns `null`, the cancel outcomes the HTML standard prescribes when
+  no dialog can be shown, instead of silently approving the action;
+  both log their message to the console like `alert()`.
 * Free parsed URLs when the thread's URL parser is released.
 * Security: closing a page used a freed table. Tearing a page down
   destroyed its canvas-state table and left the pointer in place, then

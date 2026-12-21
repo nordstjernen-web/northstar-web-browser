@@ -21,9 +21,11 @@ sudo dnf remove northstar
 sudo dnf copr remove andreasrosdal/northstar-browser
 ```
 
-The package is built for `x86_64`, `aarch64`, `ppc64le` and `s390x`. WAMR
-has call stubs for the first two only, so the other two are built without
-WebAssembly. Only `x86_64` has been run; the others are known to compile.
+The package is built for `x86_64`, `aarch64` and `ppc64le`. WAMR has call
+stubs for the first two only, so `ppc64le` is built without WebAssembly.
+Only `x86_64` has been run; the others are known to compile. `s390x` is
+excluded in the spec: the engine has never been built or run on a
+big-endian machine.
 
 ## What the package builds
 

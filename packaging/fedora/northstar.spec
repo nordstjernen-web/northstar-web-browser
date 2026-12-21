@@ -32,6 +32,9 @@ Source2:        %{wamr_dir}-clean.tar.gz
 Source3:        https://github.com/bellard/quickjs/archive/%{quickjs_commit}.tar.gz#/quickjs-%{quickjs_commit}.tar.gz
 Source4:        https://github.com/lexbor/lexbor/archive/%{lexbor_commit}.tar.gz#/lexbor-%{lexbor_commit}.tar.gz
 
+# Big-endian is untested: the engine has never been built or run on s390x.
+ExcludeArch:    s390x
+
 # WAMR has call stubs for x86-64 and 64-bit Arm only; the other
 # architectures are built without WebAssembly.
 %ifarch x86_64 aarch64
@@ -191,6 +194,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %changelog
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-2
 - Install the about-page logo in the browser's data directory.
+- Exclude s390x: the engine has never been built or run big-endian.
 
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-1
 - Release 1.0.32, built from its tag.

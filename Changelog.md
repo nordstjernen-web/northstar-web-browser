@@ -7,6 +7,9 @@ Significant changes in each release:
 * Packaging: the animated logo of about: pages is installed as
   `share/northstar/northstar.gif`. It was in the icon theme's scalable
   directory, where a bitmap does not belong.
+* Fedora: `s390x` is excluded in the spec. The engine has never been
+  built or run on a big-endian machine, and COPR's s390x builders did
+  not pick the 1.0.32 build up.
 
 1.0.32:
 =======

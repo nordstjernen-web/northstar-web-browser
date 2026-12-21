@@ -6,6 +6,14 @@ libcurl, carrying no upstream browser engine.
 
 ## Contents
 
+- **[Overview.md](Overview.md)** — the browser editions, the principles
+  behind this one, and the full feature list.
+- **[Dependencies.md](Dependencies.md)** — pinned subprojects, vendored
+  components, and required and optional system libraries with their
+  minimum versions.
+- **[Fedora.md](Fedora.md)** and **[Arch.md](Arch.md)** — the Fedora COPR
+  and Arch Linux packages.
+- **[npm.md](npm.md)** — the npm package.
 - **[architecture.md](architecture.md)** — the process and thread model
   (single-process in this edition), the page-load pipeline, and a map of
   which source file owns which job. Its diagram, `architecture.svg`, is
@@ -40,7 +48,7 @@ root [README](../README.md).
 
 ## Related documents at the repository root
 
-- **[../README.md](../README.md)** — product overview and feature list.
+- **[../README.md](../README.md)** — short product overview and downloads.
 - **[../SECURITY.md](../SECURITY.md)** — how to report a vulnerability
 - **[security-model.md](security-model.md)** — threat model, sandbox posture
   (per run mode), origin isolation, known gaps, and the reporting contact.

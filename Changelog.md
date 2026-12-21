@@ -4,6 +4,13 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Security: `insertAdjacentHTML` with `beforebegin` or `afterend` moves
+  every parsed node into the document before any page script can run.
+  Bookkeeping for the first inserted node could call a page-defined
+  getter that detached the reference element; the remaining nodes then
+  stayed in the temporary fragment, were still entered in the document's
+  id, class and tag indexes, and were freed with the fragment, leaving
+  the indexes pointing at freed nodes.
 * Reading a Response or Request body built from a ReadableStream now
   rejects with a TypeError when the stream yields a chunk that is not a
   Uint8Array, and cancels the stream. Every chunk used to be converted with

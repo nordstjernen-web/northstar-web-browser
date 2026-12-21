@@ -12,7 +12,7 @@ comparison of the two from that time.
 |---|---|
 | Source | [bellard/quickjs](https://github.com/bellard/quickjs) |
 | Wrap | `subprojects/quickjs.wrap`, always the subproject; a system QuickJS is never used |
-| Version | master `1cbb32a` (after the 2026-06-04 release) |
+| Version | master `6daaa0f` (after the 2026-06-04 release) |
 | `about:northstar` | `JavaScript (QuickJS) 2026-06-04` |
 
 ## How the engine is built

@@ -1,7 +1,7 @@
 diff --git a/quickjs.c b/quickjs.c
 --- a/quickjs.c
 +++ b/quickjs.c
-@@ -536,6 +536,12 @@
+@@ -536,6 +536,12 @@ struct JSContext {
      JSValue function_ctor;
      JSValue array_ctor;
      JSValue regexp_ctor;
@@ -13,16 +13,16 @@ diff --git a/quickjs.c b/quickjs.c
 +    int regexp_last_capture[20];
      JSValue promise_ctor;
      JSValue native_error_proto[JS_NATIVE_ERROR_COUNT];
-     JSValue iterator_ctor;
-@@ -2785,6 +2791,7 @@
+     JSValue async_iterator_proto;
+@@ -2783,6 +2789,7 @@ JSContext *JS_NewContextRaw(JSRuntime *rt)
+         ctx->class_proto[i] = JS_NULL;
      ctx->array_ctor = JS_NULL;
-     ctx->iterator_ctor = JS_NULL;
      ctx->regexp_ctor = JS_NULL;
 +    ctx->regexp_last_input = JS_UNDEFINED;
      ctx->promise_ctor = JS_NULL;
      for(i = 0; i < JS_CONTEXT_VALUE_COUNT; i++)
          ctx->user_values[i] = JS_NULL;
-@@ -2919,6 +2926,7 @@
+@@ -2916,6 +2923,7 @@ static void JS_MarkContext(JSRuntime *rt, JSContext *ctx,
      JS_MarkValue(rt, ctx->promise_ctor, mark_func);
      JS_MarkValue(rt, ctx->array_ctor, mark_func);
      JS_MarkValue(rt, ctx->regexp_ctor, mark_func);
@@ -30,7 +30,7 @@ diff --git a/quickjs.c b/quickjs.c
      JS_MarkValue(rt, ctx->function_ctor, mark_func);
      JS_MarkValue(rt, ctx->function_proto, mark_func);
  
-@@ -2998,6 +3006,7 @@
+@@ -2994,6 +3002,7 @@ void JS_FreeContext(JSContext *ctx)
      JS_FreeValue(ctx, ctx->promise_ctor);
      JS_FreeValue(ctx, ctx->array_ctor);
      JS_FreeValue(ctx, ctx->regexp_ctor);
@@ -38,7 +38,7 @@ diff --git a/quickjs.c b/quickjs.c
      JS_FreeValue(ctx, ctx->function_ctor);
      JS_FreeValue(ctx, ctx->function_proto);
  
-@@ -51331,6 +51340,94 @@
+@@ -51385,6 +51394,94 @@ static force_inline int js_regexp_set_lastIndex(JSContext *ctx, JSValueConst thi
      return 0;
  }
  
@@ -133,7 +133,7 @@ diff --git a/quickjs.c b/quickjs.c
  static JSValue js_regexp_exec(JSContext *ctx, JSValueConst this_val,
                                int argc, JSValueConst *argv)
  {
-@@ -51427,6 +51524,8 @@
+@@ -51481,6 +51578,8 @@ static JSValue js_regexp_exec(JSContext *ctx, JSValueConst this_val,
              }
          }
  
@@ -142,7 +142,7 @@ diff --git a/quickjs.c b/quickjs.c
          props[0].u.value = JS_NewInt32(ctx, capture_count); /* length */
          props[1].u.value = JS_NewInt32(ctx, (capture[0] - str_buf) >> shift); /* index */
          props[2].u.value = str_val; /* input */
-@@ -51627,6 +51726,8 @@
+@@ -51681,6 +51780,8 @@ static JSValue js_regexp_replace(JSContext *ctx, JSValueConst this_val, JSValueC
              }
              break;
          }
@@ -151,7 +151,7 @@ diff --git a/quickjs.c b/quickjs.c
          start = (capture[0] - str_buf) >> shift;
          end = (capture[1] - str_buf) >> shift;
          last_index = end;
-@@ -52436,6 +52537,25 @@
+@@ -52490,6 +52591,25 @@ done:
  static const JSCFunctionListEntry js_regexp_funcs[] = {
      JS_CFUNC_DEF("escape", 1, js_regexp_escape ),
      JS_CGETSET_DEF("[Symbol.species]", js_get_this, NULL ),

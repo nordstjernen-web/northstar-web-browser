@@ -20,8 +20,8 @@ Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archiv
 # The sources that subprojects/*.wrap would download. Wuffs and WAMR are
 # release tarballs meson takes from subprojects/packagecache; QuickJS and
 # lexbor are pinned commits, unpacked into subprojects/ in prep.
-%global quickjs_commit 1cbb32a0b5d235b04cfffb55889958b4ea147fed
-%global lexbor_commit  a3ef34984689fe514716ccc561234a5a8266db4d
+%global quickjs_commit 6daaa0f12ac4614ffe81376f6f86cc962d4693e7
+%global lexbor_commit  ebcc90bd1826e14149fb5a024d27f1c5a57b55e4
 Source1:        https://github.com/google/wuffs/archive/refs/tags/v0.4.0-alpha.13.tar.gz#/wuffs-0.4.0-alpha.13.tar.gz
 Source2:        https://github.com/bytecodealliance/wasm-micro-runtime/archive/refs/tags/WAMR-2.4.6.tar.gz#/wasm-micro-runtime-WAMR-2.4.6.tar.gz
 Source3:        https://github.com/bellard/quickjs/archive/%{quickjs_commit}.tar.gz#/quickjs-%{quickjs_commit}.tar.gz

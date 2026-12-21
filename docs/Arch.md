@@ -38,8 +38,8 @@ The package:
   only Cisco's prebuilt OpenH264 binaries carry its patent licence.
 - installs with `--skip-subprojects`, so the statically linked lexbor and
   QuickJS headers and archives are not shipped.
-- drops the `open-internet-browser` link, an alternatives name that the
-  Debian and openSUSE packages register and that other browsers may claim.
+- drops the `open-internet-browser` link that releases up to 1.0.32
+  install.
 - links `LICENSE` into `/usr/share/licenses/northstar-browser/`.
 
 `namcap` reports nothing for the package; for `northstar-browser-debug` it

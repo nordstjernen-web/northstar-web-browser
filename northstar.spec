@@ -42,7 +42,6 @@ BuildRequires:  pkgconfig(sdl3) >= 3.2.0
 BuildRequires:  pkgconfig(sqlite3)
 Requires:       hicolor-icon-theme
 Requires(post): update-alternatives
-Requires(postun): update-alternatives
 Recommends:     myspell-en_US
 Recommends:     gstreamer-plugins-good
 Recommends:     gstreamer-plugins-bad
@@ -83,27 +82,18 @@ test -f meson.build
 
 %install
 %meson_install
-mkdir -p %{buildroot}%{_sysconfdir}/alternatives
-ln -sf %{_sysconfdir}/alternatives/open-internet-browser %{buildroot}%{_bindir}/open-internet-browser
-touch %{buildroot}%{_sysconfdir}/alternatives/open-internet-browser
 
 %suse_update_desktop_file org.northstar.WebBrowser
 
 %post
-%{_sbindir}/update-alternatives --install %{_bindir}/open-internet-browser \
-    open-internet-browser %{_bindir}/northstar 50
-
-%postun
-if [ ! -f %{_bindir}/northstar ]; then
-    %{_sbindir}/update-alternatives --remove open-internet-browser %{_bindir}/northstar
-fi
+# Releases up to 1.0.32 registered an open-internet-browser alternative.
+%{_sbindir}/update-alternatives --remove open-internet-browser %{_bindir}/northstar \
+    >/dev/null 2>&1 || :
 
 %files
 %doc README.md
 %license %{_datadir}/northstar/LICENSE
 %{_bindir}/northstar
-%{_bindir}/open-internet-browser
-%ghost %{_sysconfdir}/alternatives/open-internet-browser
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
 %{_datadir}/northstar/

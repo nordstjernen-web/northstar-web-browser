@@ -2,8 +2,8 @@
 set -e
 
 if [ "$1" = configure ]; then
-    # Up to 1.0.16 the upstream .deb registered a generic
-    # open-internet-browser alternative; drop it on upgrade.
+    # The upstream .deb registered a generic open-internet-browser
+    # alternative up to 1.0.32; drop it on upgrade.
     update-alternatives --remove open-internet-browser /usr/bin/northstar \
         >/dev/null 2>&1 || true
     update-alternatives --install /usr/bin/x-www-browser x-www-browser \

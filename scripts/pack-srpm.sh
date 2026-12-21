@@ -125,14 +125,11 @@ if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database -q %{_datadir}/applications || :
 fi
 if command -v update-alternatives >/dev/null 2>&1; then
-    update-alternatives --install %{_bindir}/open-internet-browser open-internet-browser \\
-        %{_bindir}/northstar 50 || :
+    update-alternatives --remove open-internet-browser %{_bindir}/northstar \\
+        >/dev/null 2>&1 || :
 fi
 
 %postun
-if [ "\$1" = 0 ] && command -v update-alternatives >/dev/null 2>&1; then
-    update-alternatives --remove open-internet-browser %{_bindir}/northstar || :
-fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -q -t %{_datadir}/icons/hicolor || :
 fi

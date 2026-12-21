@@ -113,9 +113,8 @@ package() {
   # are not shipped.
   meson install -C build --destdir "$pkgdir" --skip-subprojects
 
-  # open-internet-browser is a Debian/openSUSE alternatives name that other
-  # browsers may also claim; Arch has no alternatives system.
-  rm "$pkgdir/usr/bin/open-internet-browser"
+  # Releases up to 1.0.32 install an open-internet-browser link.
+  rm -f "$pkgdir/usr/bin/open-internet-browser"
 
   install -d "$pkgdir/usr/share/licenses/$pkgname"
   ln -s /usr/share/northstar/LICENSE "$pkgdir/usr/share/licenses/$pkgname/"

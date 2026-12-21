@@ -34,7 +34,3 @@ override_dh_auto_configure:
 # their headers and archives are not shipped.
 override_dh_auto_install:
 	dh_auto_install -- --skip-subprojects
-
-# x-www-browser is registered by the maintainer scripts instead.
-execute_after_dh_auto_install:
-	rm debian/tmp/usr/bin/open-internet-browser

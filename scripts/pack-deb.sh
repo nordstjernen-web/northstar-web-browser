@@ -192,19 +192,11 @@ EOF
 cp "$PKGROOT/DEBIAN/postinst" "$PKGROOT/DEBIAN/postrm"
 cat >> "$PKGROOT/DEBIAN/postinst" <<'EOF'
 if [ "$1" = configure ]; then
-    update-alternatives --install /usr/bin/open-internet-browser open-internet-browser \
-        /usr/bin/northstar 50
+    update-alternatives --remove open-internet-browser /usr/bin/northstar \
+        >/dev/null 2>&1 || true
 fi
 EOF
-cat > "$PKGROOT/DEBIAN/prerm" <<'EOF'
-#!/bin/sh
-set -e
-if [ "$1" = remove ] || [ "$1" = deconfigure ]; then
-    update-alternatives --remove open-internet-browser /usr/bin/northstar
-fi
-EOF
-chmod 755 "$PKGROOT/DEBIAN/postinst" "$PKGROOT/DEBIAN/postrm" \
-    "$PKGROOT/DEBIAN/prerm"
+chmod 755 "$PKGROOT/DEBIAN/postinst" "$PKGROOT/DEBIAN/postrm"
 
 DEB="$ROOT/dist/northstar_${VERSION}_${DEBARCH}.deb"
 rm -f "$DEB"

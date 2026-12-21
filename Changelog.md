@@ -7,8 +7,11 @@ Significant changes in each release:
 * Packaging: the animated logo of about: pages is installed as
   `share/northstar/northstar.gif`. It was in the icon theme's scalable
   directory, where a bitmap does not belong.
-* Fedora: `open-internet-browser` has a man page, which points at
-  `northstar(1)`.
+* `open-internet-browser` is gone. `meson install` no longer creates the
+  link, the packages no longer register it as an alternative and remove
+  the one an earlier release registered, the Windows installer registers
+  `northstar.exe` under App Paths, and the Store package has `northstar.exe`
+  as its only execution alias. The browser is started as `northstar`.
 * Fedora: `s390x` is excluded in the spec. The engine has never been
   built or run on a big-endian machine, and COPR's s390x builders did
   not pick the 1.0.32 build up.

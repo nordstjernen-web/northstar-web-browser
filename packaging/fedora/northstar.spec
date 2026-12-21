@@ -46,6 +46,8 @@ ExcludeArch:    s390x
 # not in the icon theme's scalable directory. Upstream, part of the release
 # after 1.0.32.
 Patch0:         https://github.com/nordstjernen-web/northstar-web-browser/commit/a70c09e636c21e3269a8de6c95fc749d83c511b2.patch#/northstar-1.0.32-logo-gif-datadir.patch
+# The browser is started as northstar only: no open-internet-browser link.
+Patch1:         https://github.com/nordstjernen-web/northstar-web-browser/commit/6e4c5556e79373a67bb2159b07c7700676083f3f.patch#/northstar-1.0.32-no-launcher-link.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -170,8 +172,6 @@ cp src/web-text-lib/COPYING bundled-licenses/COPYING.web-text-lib
 %install
 %meson_install
 install -Dpm 0644 debian/northstar.1 %{buildroot}%{_mandir}/man1/northstar.1
-# open-internet-browser is a link to northstar; its page points at that one.
-echo '.so man1/northstar.1' > %{buildroot}%{_mandir}/man1/open-internet-browser.1
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.northstar.WebBrowser.desktop
@@ -187,16 +187,14 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/northstar/safebrowsing.list
 %{_datadir}/northstar/northstar.gif
 %{_bindir}/northstar
-%{_bindir}/open-internet-browser
 %{_mandir}/man1/northstar.1*
-%{_mandir}/man1/open-internet-browser.1*
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-3
-- Add a man page for open-internet-browser, pointing at northstar(1).
+- Drop the open-internet-browser link: the browser is started as northstar.
 
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-2
 - Install the about-page logo in the browser's data directory.

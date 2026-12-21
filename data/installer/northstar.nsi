@@ -29,7 +29,8 @@ SetCompressor /SOLID lzma
 !define APP_SMIKEY "Software\Clients\StartMenuInternet\Northstar"
 !define APP_PROGID "NorthstarHTML"
 !define APP_CLASSKEY "Software\Classes\${APP_PROGID}"
-!define APP_PATHKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\open-internet-browser.exe"
+!define APP_PATHKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\northstar.exe"
+!define APP_OLDPATHKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\open-internet-browser.exe"
 
 Name "${APP_NAME} ${VERSION}"
 OutFile "${OUTFILE}"
@@ -135,6 +136,7 @@ Section "Northstar Web Browser (required)" SecMain
 
   WriteRegStr HKCU "${APP_PATHKEY}" ""     "$INSTDIR\northstar.exe"
   WriteRegStr HKCU "${APP_PATHKEY}" "Path" "$INSTDIR"
+  DeleteRegKey HKCU "${APP_OLDPATHKEY}"
 
   WriteUninstaller "$INSTDIR\uninstall.exe"
 SectionEnd
@@ -166,4 +168,5 @@ Section "Uninstall"
   ReadRegStr $0 HKCU "${APP_PATHKEY}" ""
   StrCmp $0 "$INSTDIR\northstar.exe" 0 +2
     DeleteRegKey HKCU "${APP_PATHKEY}"
+  DeleteRegKey HKCU "${APP_OLDPATHKEY}"
 SectionEnd

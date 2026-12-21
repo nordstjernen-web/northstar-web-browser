@@ -1,6 +1,6 @@
 Name:           northstar
 Version:        1.0.31
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -90,6 +90,13 @@ Provides:       bundled(wasm-micro-runtime) = 2.4.6
 Provides:       bundled(pl_mpeg)
 Provides:       bundled(minimp3)
 
+# A minimal Fedora install has no serif font, and fontconfig then answers
+# "serif" with Standard Symbols PS: serif text was drawn in Greek letters.
+Requires:       default-fonts-core-sans
+Requires:       default-fonts-core-serif
+Requires:       default-fonts-core-mono
+Recommends:     default-fonts-core-emoji
+
 %description
 Northstar Web Browser is a clean-room web browser written in C, with a
 GTK 4 user interface and a libcurl network stack. It is built to be small,
@@ -147,6 +154,10 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-3
+- Require the default sans, serif and monospace fonts, and recommend the
+  emoji font.
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31-2
 - Rebuild from the moved 1.0.31 tag: ten fixes ported from Nordstjernen and
   newer QuickJS, lexbor and minimp3.

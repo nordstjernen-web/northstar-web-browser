@@ -59,6 +59,16 @@
   </branding>
 
   <releases>
+    <release version="1.0.33" date="2026-12-21">
+      <description>
+        <p>Packaging release.</p>
+        <ul>
+          <li>The browser is started as northstar only; the open-internet-browser name is gone.</li>
+          <li>The animated logo of about: pages is installed in the browser's data directory.</li>
+          <li>The render-test pages, which carried third-party media, are removed from the source.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.32" date="2026-12-21">
       <description>
         <p>Packaging and audio release.</p>

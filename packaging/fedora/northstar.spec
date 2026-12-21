@@ -1,6 +1,6 @@
-# The 1.0.31 tag still carries minimp3, so the package builds the commit
-# that removed it.
-%global commit      ba22028981030613efc8a4ab349c8905b3740757
+# The 1.0.31 tag still carries minimp3, so the package builds a later
+# commit.
+%global commit      0924ca29534d145c609ac95b39921241926dea87
 %global shortcommit %{sub %{commit} 1 7}
 %global commitdate  20261221
 
@@ -12,14 +12,15 @@ Summary:        Small GTK web browser written in C
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
 # components listed as bundled() below:
 #   quickjs, pl_mpeg                MIT
-#   lexbor                          Apache-2.0
+#   lexbor                          Apache-2.0, with BSD-2-Clause number
+#                                   conversion (core/dtoa.c, strtod.c, diyfp.c)
 #   web-text-lib (Pango fork)       LGPL-2.0-or-later, with LGPL-2.1-or-later,
 #                                   Apache-2.0 and ICU parts
 #   wuffs                           Apache-2.0 OR MIT
 #   wasm-micro-runtime              Apache-2.0 WITH LLVM-exception
 #   Unicode tables                  Unicode-3.0
 # CC0-1.0 is the AppStream metainfo file, which is content, not code.
-License:        GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND Apache-2.0 AND (Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception AND ICU AND Unicode-3.0 AND CC0-1.0
+License:        GPL-3.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MIT AND Apache-2.0 AND (Apache-2.0 OR MIT) AND Apache-2.0 WITH LLVM-exception AND ICU AND BSD-2-Clause AND Unicode-3.0 AND CC0-1.0
 URL:            https://nordstjernen.org
 Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archive/%{commit}/northstar-%{shortcommit}.tar.gz
 # The sources that subprojects/*.wrap would download, unpacked into
@@ -167,6 +168,7 @@ cp src/web-text-lib/COPYING bundled-licenses/COPYING.web-text-lib
 
 %install
 %meson_install
+install -Dpm 0644 debian/northstar.1 %{buildroot}%{_mandir}/man1/northstar.1
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/org.northstar.WebBrowser.desktop
@@ -182,12 +184,20 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/northstar/safebrowsing.list
 %{_bindir}/northstar
 %{_bindir}/open-internet-browser
+%{_mandir}/man1/northstar.1*
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/northstar.gif
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31^20261221git0924ca2-1
+- Install the man page.
+- Add BSD-2-Clause to the License tag, for lexbor's number conversion.
+- Drop WAMR's unused platform layers from the cleaned archive.
+- Build the commit whose WAMR call stub is marked CET-compatible, and which
+  has the new screenshot.
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.31^20261221gitba22028-1
 - Build the commit that decodes MP3 through GStreamer and removes minimp3.
 - Build Wuffs and WAMR from cleaned source archives.

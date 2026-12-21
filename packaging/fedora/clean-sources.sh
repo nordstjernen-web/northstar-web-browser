@@ -6,8 +6,10 @@
 #
 #   WAMR    everything but the interpreter, its platform layer and the
 #           licence files. The test suites carry about 280 prebuilt .wasm
-#           modules, tests/benchmarks/dhrystone has no licence, and the WASI
-#           library has CC0-1.0 parts; the browser compiles none of them.
+#           modules, tests/benchmarks/dhrystone has no licence, the WASI
+#           library has CC0-1.0 parts and the unused platform layers have
+#           BSD ones; the browser compiles none of them. The Windows
+#           platform layer stays because wamr-northstar.patch touches it.
 #   Wuffs   test/, 17 MB of sample images and data files with no licence
 #           statement. The Wuffs sources of the generated C file (std/) and
 #           their compiler (cmd/, lang/, lib/, internal/) are kept.
@@ -57,6 +59,8 @@ wamr_core() {
     (cd core && keep_only config.h version.h version.h.in iwasm shared)
     (cd core/iwasm && keep_only common include interpreter)
     (cd core/shared && keep_only mem-alloc platform utils)
+    (cd core/shared/platform && keep_only common include linux windows)
+    (cd core/shared/platform/common && keep_only libc-util memory posix)
 }
 
 clean wamr wamr_core

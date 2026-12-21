@@ -4,6 +4,7 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Free parsed URLs when the thread's URL parser is released.
 * Security: closing a page used a freed table. Tearing a page down
   destroyed its canvas-state table and left the pointer in place, then
   freed the DOM nodes that scripts had detached; freeing a node looks its

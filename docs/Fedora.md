@@ -21,15 +21,16 @@ sudo dnf remove northstar
 sudo dnf copr remove andreasrosdal/northstar-browser
 ```
 
-The package is built for `x86_64` and `aarch64`: WAMR's call stubs and the
-seccomp filter cover those two.
+The package is built for `x86_64`, `aarch64`, `ppc64le` and `s390x`. WAMR
+has call stubs for the first two only, so the other two are built without
+WebAssembly. Only `x86_64` has been run; the others are known to compile.
 
 ## What the package builds
 
 Fedora's `%meson` passes `--auto-features=enabled`, so every `auto` feature
 in `meson.options` is required and its dependency is in `BuildRequires`:
 AV1 (dav1d), VP9 (libvpx), H.264 (OpenH264), GStreamer, AVIF, WebGL
-(libepoxy and glslang), WebAssembly and audio. Media Foundation, the
+(libepoxy and glslang), WebAssembly (on `x86_64` and `aarch64`) and audio. Media Foundation, the
 Windows video backend, is switched off for the same reason, and one
 feature is left out:
 
@@ -57,28 +58,44 @@ statically linked components, each also declared as a `bundled()` provide:
 | WebAssembly Micro Runtime | Apache-2.0 WITH LLVM-exception |
 | pl_mpeg | MIT |
 
+The texts are installed with `%license`: the browser's own `LICENSE` and
+`THIRD-PARTY-LICENSES.md`, and each bundled component's licence file under
+a name that carries the component, such as `LICENSE.quickjs`.
+
 MP3 audio is decoded by GStreamer (`mpg123audiodec` from
-`gstreamer1-plugins-good`, or `avdec_mp3`); the tree carries no MP3
-decoder.
+`gstreamer1-plugins-good`, which the package recommends, or `avdec_mp3`);
+the tree carries no MP3 decoder.
+
+Fedora packages neither QuickJS nor lexbor. Its `quickjs-ng` is a fork
+with a different API, and Northstar builds Fabrice Bellard's QuickJS with eleven
+patches its security checks depend on, so both stay bundled.
 
 ## Sources and the offline build
 
 COPR builders have no network access, so the source RPM carries what
 meson's wraps would download:
 
-- `Source0` — the GitHub archive of the release tag.
-- `Source1`, `Source2` — the Wuffs and WAMR release tarballs. `%prep`
-  copies them into `subprojects/packagecache/`, where meson checks them
-  against the hashes in the wrap files.
+- `Source0` — the GitHub archive of a release tag, or of a commit when
+  the package is ahead of the last tag (the `commit` macro).
+- `Source1`, `Source2` — Wuffs and WAMR, as cleaned archives made by
+  `packaging/fedora/clean-sources.sh`. The script fetches the releases
+  named in `subprojects/wuffs.wrap` and `subprojects/wamr.wrap`, checks
+  them against the wraps' SHA-256, and repacks them without what a Fedora
+  source package cannot carry: Wuffs' `test/` (17 MB of sample files with
+  no licence statement) and, for WAMR, everything but the interpreter, its
+  platform layer and the licence files (the rest holds about 280 prebuilt
+  `.wasm` modules, an unlicensed benchmark and CC0-1.0 code). Two runs
+  give the same bytes.
 - `Source3`, `Source4` — QuickJS and lexbor at the commits pinned in
-  `subprojects/quickjs.wrap` and `subprojects/lexbor.wrap`. Those are git
-  wraps, so `%prep` does what meson would: it unpacks each into
-  `subprojects/`, copies the build file from `subprojects/packagefiles/`
-  and applies the patches the wrap lists.
+  `subprojects/quickjs.wrap` and `subprojects/lexbor.wrap`.
+
+`%prep` does for all four what meson's wraps would: it unpacks each into
+`subprojects/`, copies the build file from `subprojects/packagefiles/`
+and applies the patches the wrap lists.
 
 When a wrap moves to a new release or commit, change the matching
-`Source` line or the `quickjs_commit` / `lexbor_commit` macro, and the
-`bundled()` version.
+`wuffs_dir` / `wamr_dir` or `quickjs_commit` / `lexbor_commit` macro and
+the `bundled()` version, and run the cleaning script again.
 
 ## Publish a release
 
@@ -91,6 +108,7 @@ On a Fedora machine or in a Fedora container, with `copr-cli`,
 
    ```sh
    rpmdev-setuptree
+   sh packaging/fedora/clean-sources.sh ~/rpmbuild/SOURCES
    spectool -g -R packaging/fedora/northstar.spec
    rpmbuild -bs packaging/fedora/northstar.spec
    ```

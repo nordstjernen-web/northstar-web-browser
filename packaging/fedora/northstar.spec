@@ -140,6 +140,7 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/northstar/i18n/
 %{_datadir}/northstar/safebrowsing.list
 %{_bindir}/northstar
+%{_bindir}/open-internet-browser
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
 %{_datadir}/icons/hicolor/scalable/apps/northstar.gif

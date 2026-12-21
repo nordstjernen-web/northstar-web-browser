@@ -337,12 +337,12 @@ Verify a dependency move the way any other change is verified: a clean
 drift, and the browser launched on the paths the dependency touches. A
 text-layout change wants more than that, because the shaping cache can be
 wrong only for the second paragraph that shares a word with the first:
-dump the layout of every page in `data/render-tests/` with the cache off
-and on, require the two sets to be identical, then check that
+dump the layout of a set of text-heavy pages, saved outside the tree, with
+the cache off and on, require the two sets to be identical, then check that
 `NS_PANGO_SHAPE_CACHE=verify` reports no mismatch over the same pages.
 
 ```sh
-for f in data/render-tests/*.html; do
+for f in "$PAGES"/*.html; do
     n=$(basename "$f" .html)
     NS_PANGO_SHAPE_CACHE=0 ./builddir/src/gtk/northstar --headless \
         --dump=layout "$f" > "/tmp/off-$n.txt"
@@ -478,7 +478,7 @@ On Linux the sandbox confines what a headless run can read. A local
 page has to live somewhere Landlock allows: a build run from
 `builddir/` can read its own source tree, so the fixtures under `data/`
 load as files, but a page in `/tmp` or elsewhere in `$HOME` does not —
-serve it over HTTP instead, as `scripts/render-tests.sh` does. The output
+serve it over HTTP instead (`python3 -m http.server`). The output
 directory of a PNG dump is added to the sandbox
 automatically.
 
@@ -522,7 +522,7 @@ they are for debugging only. Boolean switches like these and the
 `NS_NO_*` feature switches count as unset when empty or `0`, `false`,
 `no` or `off`.
 
-## Smoke and render-test fixtures
+## Smoke fixtures
 
 `./scripts/dev.sh smoke` renders the fixture list built into
 `scripts/dev.sh` — the pages in `data/fixtures/` — headless, and diffs
@@ -532,13 +532,9 @@ text-free and fixed-size so the diff is font-stable. After an intended
 change, refresh with `./scripts/dev.sh baselines` (or
 `dev.sh baseline <target>` for one).
 
-`scripts/render-tests.sh [out-dir]` serves `data/render-tests/*.html` on
-port 8137 and renders each to a PNG in `render-tests-out/` (800 px wide,
-or `NS_TEST_VIEWPORT`) for visual inspection.
-
-Neither is an automated test suite, and this project has none by design:
-the baselines catch drift, the PNGs are read by eye, and correctness is
-verified by running the browser.
+This is not an automated test suite, and this project has none by design:
+the baselines catch drift, and correctness is verified by running the
+browser on the real site or on a scratch page outside the tree.
 
 ## Other scripts
 

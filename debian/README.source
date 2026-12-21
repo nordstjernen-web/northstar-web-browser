@@ -18,8 +18,6 @@ revision changes, so check that every checkout matches its pin first.
 The orig tarball is therefore a repack, versioned <version>+ds. It
 leaves out everything listed under Files-Excluded in debian/copyright:
 
- * the render-test fixtures copied from Wikipedia, whose licensing is
-   not DFSG-compatible;
  * the parts of the subprojects that the build does not use: the test
    suites and test data of lexbor, QuickJS, WAMR and Wuffs (WAMR's
    include prebuilt WebAssembly binaries), and WAMR's samples, documentation,
@@ -35,9 +33,6 @@ checkout of the upstream release tag:
     W='subprojects/wasm-micro-runtime-*'
     tar --exclude-vcs --exclude='subprojects/*/.git' \
         --exclude='builddir*' \
-        --exclude='data/render-tests/assets/wiki-*' \
-        --exclude='data/render-tests/assets/wikipedia-*.css' \
-        --exclude='data/render-tests/realworld-wikipedia*.html' \
         --exclude='subprojects/packagecache' \
         --exclude='subprojects/lexbor/test' \
         --exclude='subprojects/quickjs/*.orig' \

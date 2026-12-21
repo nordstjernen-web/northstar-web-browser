@@ -219,7 +219,8 @@ depth-capped, image and video dimensions are clamped before
 multiplication, and blur radii are clamped.
 
 Media is attacker-controlled bytes parsed in-process: in-tree MP4, WebM
-and MSE demuxers; MPEG-1/MP2 (pl_mpeg), MP3 (minimp3), in-tree AAC,
+and MSE demuxers; MPEG-1/MP2 (pl_mpeg), MP3 (the system decoder: GStreamer or Media
+Foundation), in-tree AAC,
 Opus/Vorbis; for video, GStreamer by default on Linux, Media Foundation
 on Windows, and dav1d/libvpx/OpenH264 otherwise (`NS_VIDEO_DECODER`).
 Media is fetched through `net.c` under the page's policy, and decoded

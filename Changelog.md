@@ -4,6 +4,14 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Audio: MP3 is decoded by the system's decoder and the vendored minimp3
+  is removed. On Linux that is GStreamer (`mpg123audiodec` from
+  gst-plugins-good, or `avdec_mp3`), loaded before the sandbox like the
+  video decoders; on Windows it is Media Foundation. `canPlayType`
+  answers for `audio/mpeg` by whether a decoder was found. A build with
+  neither GStreamer nor Media Foundation, which is the default on macOS,
+  plays no MP3. minimp3 is CC0-1.0, which Fedora does not accept for
+  code.
 * Fedora: the package requires the default sans, serif and monospace
   fonts. On a minimal install with no serif font, fontconfig answered
   `serif` with a symbol font and serif text was drawn in Greek letters.

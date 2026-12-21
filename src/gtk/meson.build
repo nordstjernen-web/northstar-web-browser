@@ -42,7 +42,6 @@ executable(
     northstar_win_resources + ns_embedded_headers + [sb_key_h] +
     pdf_viewer_headers,
   dependencies: northstar_gtk_deps + northstar_audio_deps,
-  link_with: northstar_audio_libs,
   include_directories: [include_directories('..', '.'), ns_embedded_inc],
   pie: northstar_pie,
   win_subsystem: northstar_win_subsystem,

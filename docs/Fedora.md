@@ -56,12 +56,10 @@ statically linked components, each also declared as a `bundled()` provide:
 | Wuffs | Apache-2.0 OR MIT |
 | WebAssembly Micro Runtime | Apache-2.0 WITH LLVM-exception |
 | pl_mpeg | MIT |
-| minimp3 | CC0-1.0 |
 
-COPR does no package review. Before the package could be submitted to
-Fedora itself, minimp3 would have to go: Fedora allows CC0-1.0 for
-content but not for code in new packages, and the build has no switch
-for it yet.
+MP3 audio is decoded by GStreamer (`mpg123audiodec` from
+`gstreamer1-plugins-good`, or `avdec_mp3`); the tree carries no MP3
+decoder.
 
 ## Sources and the offline build
 

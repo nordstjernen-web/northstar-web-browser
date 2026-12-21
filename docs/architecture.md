@@ -364,8 +364,9 @@ Fetched by `meson setup` as pinned subprojects: **lexbor** (HTML parsing
 and the WHATWG URL parser — CSS is the engine's own), **QuickJS** (JS). Vendored
 in-tree: **web-text-lib** (text itemization, shaping and line breaking,
 `src/web-text-lib/`), **Wuffs** (images), **pl_mpeg** (MPEG-1 video and
-MP2 audio), **WAMR** (WebAssembly, `subprojects/wamr.wrap`) and **minimp3** (MP3,
-`src/audio/minimp3.h`). See
+MP2 audio) and **WAMR** (WebAssembly, `subprojects/wamr.wrap`). MP3 audio is
+decoded by the system: GStreamer, or Media Foundation on Windows
+(`src/audio/mp3.c`). See
 [`../THIRD-PARTY-LICENSES.md`](../THIRD-PARTY-LICENSES.md).
 
 web-text-lib is a Pango fork, shared with Nordstjernen Sol, that exists for one reason: stock Pango keeps no

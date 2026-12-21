@@ -227,7 +227,7 @@ and, for the PDF viewer, PDF.js:
 [quickjs.md](quickjs.md) covers how QuickJS is built and patched, and the
 adapter the engine code calls it through.
 
-pl_mpeg (`subprojects/plmpeg/`), minimp3 (`src/audio/`) and web-text-lib
+pl_mpeg (`subprojects/plmpeg/`) and web-text-lib
 (`src/web-text-lib/`, the Pango fork the engine lays text out with, shared
 with Nordstjernen Sol) are vendored in-tree and need no network. web-text-lib is trimmed to what
 the engine calls; a new caller may need a function restored from upstream
@@ -324,9 +324,7 @@ accessors the WebAssembly JS API needs) or `packagefiles/wuffs/`. To move a
 pin, change `directory`, `source_url`, `source_filename` and `source_hash`,
 delete the old extracted directory, and refresh the patch.
 
-The vendored copies are updated by replacing the files. minimp3
-(`src/audio/minimp3.h`) is byte-identical to its upstream release, so
-syncing it is a copy.
+The vendored copies are updated by replacing the files.
 pl_mpeg carries one Northstar Web Browser change — a bounds fix for half-pel motion
 compensation, which read a row past the plane — marked in place in the
 vendored header; keep it when syncing.

@@ -4,6 +4,10 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Memory: a `NodeIterator` no longer keeps its page alive. Its root and
+  reference node were invisible to the cycle collector, so an iterator
+  reachable from the global leaked the whole document when the page
+  closed.
 * Fedora: Northstar is packaged for Fedora and built in the COPR
   repository `andreasrosdal/northstar-browser`, for `x86_64` and
   `aarch64`. The spec is `packaging/fedora/northstar.spec`; see

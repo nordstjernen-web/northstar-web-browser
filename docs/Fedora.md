@@ -52,7 +52,7 @@ statically linked components, each also declared as a `bundled()` provide:
 | Component | License |
 |-----------|---------|
 | QuickJS | MIT |
-| lexbor | Apache-2.0 |
+| lexbor | Apache-2.0, with BSD-2-Clause number conversion |
 | web-text-lib, the Pango fork (`src/web-text-lib/`) | LGPL-2.0-or-later, with LGPL-2.1-or-later, Apache-2.0 and ICU parts |
 | Wuffs | Apache-2.0 OR MIT |
 | WebAssembly Micro Runtime | Apache-2.0 WITH LLVM-exception |

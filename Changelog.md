@@ -4,6 +4,11 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Reading a Response or Request body built from a ReadableStream now
+  rejects with a TypeError when the stream yields a chunk that is not a
+  Uint8Array, and cancels the stream. Every chunk used to be converted with
+  new Uint8Array(chunk), so a stream of plain objects was read forever and
+  grew the renderer to 1.8 GB.
 * Memory: a `NodeIterator` no longer keeps its page alive. Its root and
   reference node were invisible to the cycle collector, so an iterator
   reachable from the global leaked the whole document when the page

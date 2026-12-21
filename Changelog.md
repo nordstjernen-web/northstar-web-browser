@@ -4,6 +4,11 @@ Significant changes in each release:
 
 1.0.31:
 =======
+* Security: a page can no longer hang the renderer with nested CSS
+  math functions. Every argument that failed to parse was retried
+  wrapped in `calc()`, so about 100 bytes of nested `sqrt()` or
+  `min()` caused billions of re-parses. A math expression now gets a
+  fixed budget of parse attempts.
 * Security: `insertAdjacentHTML` with `beforebegin` or `afterend` moves
   every parsed node into the document before any page script can run.
   Bookkeeping for the first inserted node could call a page-defined

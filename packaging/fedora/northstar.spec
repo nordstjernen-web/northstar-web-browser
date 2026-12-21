@@ -1,6 +1,6 @@
 Name:           northstar
 Version:        1.0.32
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -193,8 +193,11 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
-* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-3
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-4
 - Drop the open-internet-browser link: the browser is started as northstar.
+
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-3
+- Add a man page for open-internet-browser, pointing at northstar(1).
 
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-2
 - Install the about-page logo in the browser's data directory.

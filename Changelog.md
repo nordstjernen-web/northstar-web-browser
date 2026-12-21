@@ -2,6 +2,12 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.33-dev:
+===========
+* Packaging: the animated logo of about: pages is installed as
+  `share/northstar/northstar.gif`. It was in the icon theme's scalable
+  directory, where a bitmap does not belong.
+
 1.0.32:
 =======
 * Fedora: the package installs the man page, and the binary is marked

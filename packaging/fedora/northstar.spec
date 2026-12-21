@@ -1,6 +1,6 @@
 Name:           northstar
 Version:        1.0.32
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Small GTK web browser written in C
 
 # The browser is GPL-3.0-or-later. The other terms are the statically linked
@@ -39,6 +39,10 @@ Source4:        https://github.com/lexbor/lexbor/archive/%{lexbor_commit}.tar.gz
 %else
 %bcond wasm 0
 %endif
+# Installs the about-page logo, a GIF, in the browser's data directory and
+# not in the icon theme's scalable directory. Upstream, part of the release
+# after 1.0.32.
+Patch0:         https://github.com/nordstjernen-web/northstar-web-browser/commit/a70c09e636c21e3269a8de6c95fc749d83c511b2.patch#/northstar-1.0.32-logo-gif-datadir.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -123,7 +127,7 @@ secure, and readable by a single person end to end.
   * No telemetry: it does not phone home and does not track the user.
 
 %prep
-%autosetup -n northstar-web-browser-%{version}
+%autosetup -p1 -n northstar-web-browser-%{version}
 # Stand in for meson's wraps: unpack each source, then add the build file
 # and patches its wrap names.
 tar -xzf %{SOURCE1} -C subprojects
@@ -176,15 +180,18 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %license bundled-licenses/*
 %{_datadir}/northstar/i18n/
 %{_datadir}/northstar/safebrowsing.list
+%{_datadir}/northstar/northstar.gif
 %{_bindir}/northstar
 %{_bindir}/open-internet-browser
 %{_mandir}/man1/northstar.1*
 %{_datadir}/applications/org.northstar.WebBrowser.desktop
 %{_datadir}/metainfo/org.northstar.WebBrowser.metainfo.xml
-%{_datadir}/icons/hicolor/scalable/apps/northstar.gif
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-2
+- Install the about-page logo in the browser's data directory.
+
 * Mon Dec 21 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.32-1
 - Release 1.0.32, built from its tag.
 

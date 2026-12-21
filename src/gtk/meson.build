@@ -48,11 +48,3 @@ executable(
   link_args: northstar_link_args + northstar_gtk_platform_link_args,
   install: true,
 )
-
-if host_system != 'windows'
-  install_symlink(
-    'open-internet-browser',
-    pointing_to: 'northstar',
-    install_dir: get_option('bindir'),
-  )
-endif

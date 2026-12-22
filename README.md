@@ -68,6 +68,11 @@ SDL3), macOS, Windows and building with muon are in
 [docs/building.md](docs/building.md); every library and its minimum version
 is in [docs/Dependencies.md](docs/Dependencies.md).
 
+Development happens on `main`. Each release has a maintenance branch,
+`maint-<version>` (now
+[`maint-1.0.33`](https://github.com/nordstjernen-web/northstar-web-browser/tree/maint-1.0.33)),
+which starts at the release tag and takes only fixes.
+
 ## Documentation
 
 - [docs/Overview.md](docs/Overview.md) — features, principles and the browser editions.

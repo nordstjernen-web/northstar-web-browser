@@ -9,14 +9,8 @@ Home=主页
 Menu=菜单
 Bookmarks=书签
 Settings=设置
-Loading=正在加载
 Loading…=正在加载…
 Done=完成
-Go back one page=后退一页
-Go forward one page=前进一页
-Reload this page=重新加载此页
-Stop loading this page=停止加载此页
-Go to the home page=转到主页
 Address and search bar=地址和搜索栏
 Page location=页面地址
 Search or enter a URL=搜索或输入网址
@@ -27,12 +21,10 @@ Quit=退出
 Continue=继续
 Northstar crashed the last time it ran.=Northstar 上次运行时崩溃了。
 Failed to load page=页面加载失败
-Stopped after too many redirects=重定向次数过多，已停止
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=安全 — 证书有效
 Not secure — the connection is not encrypted=不安全 — 连接未加密
 Not secure — the certificate is not trusted=不安全 — 证书不受信任
-Certificate errors are being ignored=正在忽略证书错误
 # --- Main menu ---
 Find in Page=在页面中查找
 Full Screen=全屏
@@ -54,39 +46,24 @@ Open Link=打开链接
 Copy Link Address=复制链接地址
 Copy Page Address=复制页面地址
 Copied to clipboard=已复制到剪贴板
-Copied link address=已复制链接地址
-Copied page address=已复制页面地址
-Copied selection=已复制所选内容
 # --- Find bar ---
-Find in page=在页面中查找
 No results=无结果
 Previous match=上一个匹配项
 Next match=下一个匹配项
-Previous match (Shift+Enter)=上一个匹配项 (Shift+Enter)
-Next match (Enter)=下一个匹配项 (Enter)
 Close search=关闭查找
-Close (Esc)=关闭 (Esc)
 # --- Bookmarks ---
-Bookmark this page=将此页加入书签
 Bookmark added=已添加书签
 Bookmark removed=已删除书签
 Bookmarked — open bookmarks=已加入书签 — 打开书签
 Remove bookmark=删除书签
-Remove this bookmark=删除此书签
 No bookmarks yet=暂无书签
 # --- Downloads, saving, printing ---
-Show downloads=显示下载
 Nothing downloaded yet=暂无下载内容
 Open=打开
 Open folder=打开文件夹
 Failed=失败
 Could not save page=无法保存页面
-Save page as PNG=将页面另存为 PNG
 Print=打印
-Print this page=打印此页
-Nothing to print=没有可打印的内容
-Reset zoom=重置缩放
-Reset zoom (Ctrl+0)=重置缩放 (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s 已进入全屏模式。按 Esc 退出。
 You are now in full screen. Press Esc to exit.=已进入全屏模式。按 Esc 退出。
@@ -97,7 +74,6 @@ Not now=暂不
 Dismiss=关闭
 # --- Start page (about:start) ---
 Search=搜索
-Search the web=搜索网络
 Search __ND_SEARCH_NAME__=搜索 __ND_SEARCH_NAME__
 Privacy=隐私
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=一款小巧、独立的网页浏
 Release notes=发行说明
 Technical details=技术详情
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser 是自由软件，依据 GNU General Public License 第 3 版或更高版本发布。
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=第三方软件声明

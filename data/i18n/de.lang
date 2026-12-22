@@ -9,14 +9,8 @@ Home=Startseite
 Menu=Menü
 Bookmarks=Lesezeichen
 Settings=Einstellungen
-Loading=Lädt
 Loading…=Lädt…
 Done=Fertig
-Go back one page=Eine Seite zurück
-Go forward one page=Eine Seite vor
-Reload this page=Diese Seite neu laden
-Stop loading this page=Laden dieser Seite stoppen
-Go to the home page=Zur Startseite
 Address and search bar=Adress- und Suchleiste
 Page location=Seitenadresse
 Search or enter a URL=Suchen oder URL eingeben
@@ -27,12 +21,10 @@ Quit=Beenden
 Continue=Fortfahren
 Northstar crashed the last time it ran.=Northstar ist beim letzten Mal abgestürzt.
 Failed to load page=Seite konnte nicht geladen werden
-Stopped after too many redirects=Nach zu vielen Weiterleitungen abgebrochen
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Sicher — das Zertifikat ist gültig
 Not secure — the connection is not encrypted=Nicht sicher — die Verbindung ist nicht verschlüsselt
 Not secure — the certificate is not trusted=Nicht sicher — dem Zertifikat wird nicht vertraut
-Certificate errors are being ignored=Zertifikatfehler werden ignoriert
 # --- Main menu ---
 Find in Page=In Seite suchen
 Full Screen=Vollbild
@@ -54,39 +46,24 @@ Open Link=Link öffnen
 Copy Link Address=Link-Adresse kopieren
 Copy Page Address=Seitenadresse kopieren
 Copied to clipboard=In die Zwischenablage kopiert
-Copied link address=Link-Adresse kopiert
-Copied page address=Seitenadresse kopiert
-Copied selection=Auswahl kopiert
 # --- Find bar ---
-Find in page=In Seite suchen
 No results=Keine Treffer
 Previous match=Vorheriger Treffer
 Next match=Nächster Treffer
-Previous match (Shift+Enter)=Vorheriger Treffer (Shift+Enter)
-Next match (Enter)=Nächster Treffer (Enter)
 Close search=Suche schließen
-Close (Esc)=Schließen (Esc)
 # --- Bookmarks ---
-Bookmark this page=Diese Seite als Lesezeichen speichern
 Bookmark added=Lesezeichen hinzugefügt
 Bookmark removed=Lesezeichen entfernt
 Bookmarked — open bookmarks=Als Lesezeichen gespeichert — Lesezeichen öffnen
 Remove bookmark=Lesezeichen entfernen
-Remove this bookmark=Dieses Lesezeichen entfernen
 No bookmarks yet=Noch keine Lesezeichen
 # --- Downloads, saving, printing ---
-Show downloads=Downloads anzeigen
 Nothing downloaded yet=Noch nichts heruntergeladen
 Open=Öffnen
 Open folder=Ordner öffnen
 Failed=Fehlgeschlagen
 Could not save page=Seite konnte nicht gespeichert werden
-Save page as PNG=Seite als PNG speichern
 Print=Drucken
-Print this page=Diese Seite drucken
-Nothing to print=Nichts zu drucken
-Reset zoom=Zoom zurücksetzen
-Reset zoom (Ctrl+0)=Zoom zurücksetzen (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s ist jetzt im Vollbildmodus. Esc drücken zum Beenden.
 You are now in full screen. Press Esc to exit.=Sie befinden sich jetzt im Vollbildmodus. Esc drücken zum Beenden.
@@ -97,7 +74,6 @@ Not now=Nicht jetzt
 Dismiss=Schließen
 # --- Start page (about:start) ---
 Search=Suchen
-Search the web=Im Web suchen
 Search __ND_SEARCH_NAME__=Suche __ND_SEARCH_NAME__
 Privacy=Datenschutz
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Ein kleiner, unabhängiger Webbro
 Release notes=Versionshinweise
 Technical details=Technische Details
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser ist freie Software und wird unter der GNU General Public License, Version 3 oder höher, verbreitet.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Hinweise zu Software von Drittanbietern

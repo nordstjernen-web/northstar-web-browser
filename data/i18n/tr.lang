@@ -9,14 +9,8 @@ Home=Ana sayfa
 Menu=Menü
 Bookmarks=Yer imleri
 Settings=Ayarlar
-Loading=Yükleniyor
 Loading…=Yükleniyor…
 Done=Bitti
-Go back one page=Bir sayfa geri git
-Go forward one page=Bir sayfa ileri git
-Reload this page=Bu sayfayı yenile
-Stop loading this page=Bu sayfanın yüklenmesini durdur
-Go to the home page=Ana sayfaya git
 Address and search bar=Adres ve arama çubuğu
 Page location=Sayfa konumu
 Search or enter a URL=Arama yapın veya URL girin
@@ -27,12 +21,10 @@ Quit=Çık
 Continue=Devam et
 Northstar crashed the last time it ran.=Northstar son çalıştığında çöktü.
 Failed to load page=Sayfa yüklenemedi
-Stopped after too many redirects=Çok fazla yönlendirme nedeniyle durduruldu
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Güvenli — sertifika geçerli
 Not secure — the connection is not encrypted=Güvenli değil — bağlantı şifrelenmemiş
 Not secure — the certificate is not trusted=Güvenli değil — sertifikaya güvenilmiyor
-Certificate errors are being ignored=Sertifika hataları yok sayılıyor
 # --- Main menu ---
 Find in Page=Sayfada bul
 Full Screen=Tam ekran
@@ -54,39 +46,24 @@ Open Link=Bağlantıyı aç
 Copy Link Address=Bağlantı adresini kopyala
 Copy Page Address=Sayfa adresini kopyala
 Copied to clipboard=Panoya kopyalandı
-Copied link address=Bağlantı adresi kopyalandı
-Copied page address=Sayfa adresi kopyalandı
-Copied selection=Seçim kopyalandı
 # --- Find bar ---
-Find in page=Sayfada bul
 No results=Sonuç yok
 Previous match=Önceki eşleşme
 Next match=Sonraki eşleşme
-Previous match (Shift+Enter)=Önceki eşleşme (Shift+Enter)
-Next match (Enter)=Sonraki eşleşme (Enter)
 Close search=Aramayı kapat
-Close (Esc)=Kapat (Esc)
 # --- Bookmarks ---
-Bookmark this page=Bu sayfayı yer imlerine ekle
 Bookmark added=Yer imi eklendi
 Bookmark removed=Yer imi kaldırıldı
 Bookmarked — open bookmarks=Yer imlerinde — yer imlerini aç
 Remove bookmark=Yer imini kaldır
-Remove this bookmark=Bu yer imini kaldır
 No bookmarks yet=Henüz yer imi yok
 # --- Downloads, saving, printing ---
-Show downloads=İndirilenleri göster
 Nothing downloaded yet=Henüz bir şey indirilmedi
 Open=Aç
 Open folder=Klasörü aç
 Failed=Başarısız
 Could not save page=Sayfa kaydedilemedi
-Save page as PNG=Sayfayı PNG olarak kaydet
 Print=Yazdır
-Print this page=Bu sayfayı yazdır
-Nothing to print=Yazdırılacak bir şey yok
-Reset zoom=Yakınlaştırmayı sıfırla
-Reset zoom (Ctrl+0)=Yakınlaştırmayı sıfırla (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s artık tam ekran. Çıkmak için Esc tuşuna basın.
 You are now in full screen. Press Esc to exit.=Artık tam ekrandasınız. Çıkmak için Esc tuşuna basın.
@@ -97,7 +74,6 @@ Not now=Şimdi değil
 Dismiss=Kapat
 # --- Start page (about:start) ---
 Search=Ara
-Search the web=Web'de ara
 Search __ND_SEARCH_NAME__=Ara __ND_SEARCH_NAME__
 Privacy=Gizlilik
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=C ile yazılmış, küçük ve ba
 Release notes=Sürüm notları
 Technical details=Teknik ayrıntılar
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser, GNU General Public License sürüm 3 veya sonrası altında dağıtılan özgür bir yazılımdır.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Üçüncü taraf yazılım bildirimleri

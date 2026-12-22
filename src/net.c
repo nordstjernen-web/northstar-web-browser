@@ -3112,7 +3112,7 @@ about_substitute(const char *template_text,
 static void
 diag_kv(GString *s, const char *key, const char *value)
 {
-    char *ek = g_markup_escape_text(ns_i18n(key), -1);
+    char *ek = g_markup_escape_text(key, -1);
     char *ev = g_markup_escape_text((value && *value) ? value : "\xe2\x80\x94",
                                     -1);
     g_string_append_printf(s,
@@ -3126,8 +3126,8 @@ diag_kv(GString *s, const char *key, const char *value)
 static void
 diag_feature(GString *s, const char *key, gboolean on)
 {
-    char *ek = g_markup_escape_text(ns_i18n(key), -1);
-    char *ev = g_markup_escape_text(ns_i18n(on ? "Enabled" : "Not built"), -1);
+    char *ek = g_markup_escape_text(key, -1);
+    char *ev = g_markup_escape_text(on ? "Enabled" : "Not built", -1);
     g_string_append_printf(s,
         "<div class=\"drow\"><span class=\"dk\">%s</span>"
         "<span class=\"dv %s\">%s</span></div>",
@@ -3136,11 +3136,11 @@ diag_feature(GString *s, const char *key, gboolean on)
     g_free(ev);
 }
 
-/* Appends a translated diagnostics section heading. */
+/* Appends a diagnostics section heading. */
 static void
 diag_heading(GString *s, const char *text)
 {
-    char *e = g_markup_escape_text(ns_i18n(text), -1);
+    char *e = g_markup_escape_text(text, -1);
     g_string_append_printf(s, "<h3>%s</h3>", e);
     g_free(e);
 }
@@ -3196,23 +3196,23 @@ diag_safe_browsing(GString *s)
     diag_heading(s, "Safe Browsing");
     gboolean google = st.enabled && st.have_key;
     diag_kv(s, "Google Safe Browsing",
-            ns_i18n(!st.enabled ? "Off in Settings"
-                    : !st.have_key ? "No API key in this build (local list only)"
-                    : "On"));
+            !st.enabled ? "Off in Settings"
+            : !st.have_key ? "No API key in this build (local list only)"
+            : "On");
     if (google)
         diag_kv(s, "API", "Google Safe Browsing " NS_SBG_API_VERSION ", "
                 NS_SBG_API_MODE);
     g_autofree char *hosts = diag_count(st.local_hosts);
     g_autofree char *local = g_strdup_printf("%s %s", hosts,
                                              st.local_hosts == 1 ? "host" : "hosts");
-    diag_kv(s, "Local blocklist", st.enabled ? local : ns_i18n("Off"));
+    diag_kv(s, "Local blocklist", st.enabled ? local : "Off");
     if (google) {
         for (gsize i = 0; i < NS_SB_GOOGLE_LISTS; i++) {
             const ns_sb_list_stats *ls = &st.lists[i];
-            g_autofree char *label = g_strdup_printf("%s (%s)", ns_i18n(list_labels[i]),
+            g_autofree char *label = g_strdup_printf("%s (%s)", list_labels[i],
                                                      ls->name);
             if (!ls->present) {
-                diag_kv(s, label, ns_i18n("Not downloaded yet"));
+                diag_kv(s, label, "Not downloaded yet");
                 continue;
             }
             g_autofree char *count = diag_count(ls->prefixes);
@@ -3373,8 +3373,8 @@ build_about_markdown_page(const char *const *paths, const char *title,
     g_autofree char *e_back = g_markup_escape_text(ns_i18n(back_label), -1);
     if (!text) {
         g_autofree char *e_missing = g_markup_escape_text(
-            ns_i18n("This file is missing from the install \xe2\x80\x94 reinstall "
-                    "the package or copy it next to the binary:"), -1);
+            "This file is missing from the install \xe2\x80\x94 reinstall "
+            "the package or copy it next to the binary:", -1);
         return g_strdup_printf(
             "<!doctype html><html lang=\"%s\" dir=\"%s\"><meta charset=utf-8>"
             "<title>%s</title>"
@@ -4659,7 +4659,7 @@ static const char k_about_start_template[] =
     "<h1 class=\"title\">Northstar</h1>"
     "<form class=\"search\" id=\"dsearch\" role=\"search\">"
     "<input id=\"sq\" name=\"q\" type=\"search\" autocomplete=\"off\""
-    " autofocus dir=\"auto\" aria-label=\"{{Search the web}}\""
+    " autofocus dir=\"auto\" aria-label=\"{{Search __ND_SEARCH_NAME__}}\""
     " placeholder=\"{{Search __ND_SEARCH_NAME__}}\">"
     "<button type=\"submit\">{{Search}}</button>"
     "</form>"
@@ -4734,7 +4734,7 @@ static const char k_about_northstar_template[] =
     "General Public License, version 3 or later.}} \xc2\xa9 2026 Andreas "
     "R\xc3\xb8sdal</p>"
     "<p class=\"docs\">"
-    "<a href=\"about:license\">{{GNU General Public License (GPL-3.0)}}"
+    "<a href=\"about:license\">GNU General Public License (GPL-3.0)"
     " \xe2\x86\x92</a>"
     "<a href=\"about:third-party\">{{Third-party software notices}}"
     " \xe2\x86\x92</a></p>"

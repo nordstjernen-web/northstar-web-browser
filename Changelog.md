@@ -4,6 +4,16 @@ Significant changes in each release:
 
 1.0.34:
 =======
+* Translations: the interface is available in Norwegian Bokmål, Danish
+  and Swedish (`nb.lang`, `da.lang`, `sv.lang`). A system set to `no` or
+  to Nynorsk reads the Bokmål catalogue.
+* Translations: the catalogues have 101 strings, down from 127. Strings
+  that said the same thing twice share one entry: a toolbar button's
+  tooltip is its label, a tooltip with a shortcut is the label with the
+  shortcut appended, and the three "copied" status messages are one.
+  Developer tools, the technical details of `about:northstar`, the
+  `--ignore-certificate-errors` warning and a few rare status messages
+  are English only and no longer pass through the translation lookup.
 * Dependencies: lexbor moves to master `c7d7c4a` (25 commits after
   `ebcc90b`): an out-of-bounds read for empty keys in `lexbor_shs`,
   integer overflow in the rules for parsing integers, bounds and overflow

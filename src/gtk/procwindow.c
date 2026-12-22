@@ -147,7 +147,7 @@ ns_brand_versioned(void)
     static char brand[128];
     if (!brand[0])
         g_snprintf(brand, sizeof brand, "%s %s",
-                   ns_i18n("Northstar Web Browser"), NS_VERSION);
+                   "Northstar Web Browser", NS_VERSION);
     return brand;
 }
 
@@ -1975,9 +1975,9 @@ build_app_menu_model(void)
     GMenu *tools = g_menu_new();
     menu_append_accel(tools, ns_i18n("Page Source"), "win.view-source",
                       "<Ctrl>u");
-    menu_append_accel(tools, ns_i18n("Developer Tools"), "win.console",
+    menu_append_accel(tools, "Developer Tools", "win.console",
                       "<Ctrl><Shift>i");
-    menu_append_accel(tools, ns_i18n("Network"), "win.devtools-network",
+    menu_append_accel(tools, "Network", "win.devtools-network",
                       "<Ctrl><Shift>e");
     menu_append_accel(tools, ns_i18n("Settings"), "win.settings",
                       "<Ctrl>comma");
@@ -2039,27 +2039,27 @@ proc_window_new(GtkApplication *app, const char *home_url,
     gtk_widget_set_margin_end(toolbar, 4);
 
     pw->back = toolbar_button("northstar-back", ns_i18n("Back"),
-                              ns_i18n("Go back one page"),
+                              ns_i18n("Back"),
                               G_CALLBACK(on_back_clicked), pw);
     pw->forward = toolbar_button("northstar-forward", ns_i18n("Forward"),
-                                 ns_i18n("Go forward one page"),
+                                 ns_i18n("Forward"),
                                  G_CALLBACK(on_forward_clicked), pw);
     pw->reload = toolbar_button("northstar-reload", ns_i18n("Reload"),
-                                ns_i18n("Reload this page"),
+                                ns_i18n("Reload"),
                                 G_CALLBACK(on_reload_clicked), pw);
     pw->stop = toolbar_button("northstar-stop", ns_i18n("Stop"),
-                              ns_i18n("Stop loading this page"),
+                              ns_i18n("Stop"),
                               G_CALLBACK(on_stop_clicked), pw);
     gtk_widget_set_sensitive(pw->stop, FALSE);
     GtkWidget *home = toolbar_button("northstar-home", ns_i18n("Home"),
-                                     ns_i18n("Go to the home page"),
+                                     ns_i18n("Home"),
                                      G_CALLBACK(on_home_clicked), pw);
     GtkWidget *print = toolbar_button("northstar-print", ns_i18n("Print"),
-                                      ns_i18n("Print this page"),
+                                      ns_i18n("Print"),
                                       G_CALLBACK(on_print_clicked), pw);
     GtkWidget *downloads = toolbar_button("northstar-downloads",
                                           ns_i18n("Downloads"),
-                                          ns_i18n("Show downloads"),
+                                          ns_i18n("Downloads"),
                                           G_CALLBACK(on_downloads_clicked), pw);
     GtkWidget *sep = gtk_separator_new(GTK_ORIENTATION_VERTICAL);
     gtk_widget_add_css_class(sep, "ns-toolbar-separator");
@@ -2072,7 +2072,7 @@ proc_window_new(GtkApplication *app, const char *home_url,
     toolbar_button_icon_size(downloads, 20);
 
     pw->spinner = gtk_spinner_new();
-    gtk_widget_set_tooltip_text(pw->spinner, ns_i18n("Loading"));
+    gtk_widget_set_tooltip_text(pw->spinner, ns_i18n("Loading…"));
     gtk_widget_set_valign(pw->spinner, GTK_ALIGN_CENTER);
     gtk_widget_set_visible(pw->spinner, FALSE);
 
@@ -2111,9 +2111,10 @@ proc_window_new(GtkApplication *app, const char *home_url,
     pw->zoom_button = gtk_button_new_with_label("100%");
     gtk_button_set_has_frame(GTK_BUTTON(pw->zoom_button), FALSE);
     gtk_widget_add_css_class(pw->zoom_button, "ns-zoom");
-    gtk_widget_set_tooltip_text(pw->zoom_button,
-                                ns_i18n("Reset zoom (Ctrl+0)"));
-    set_accessible_label(pw->zoom_button, ns_i18n("Reset zoom"));
+    g_autofree char *zoom_tip =
+        g_strdup_printf("%s (Ctrl+0)", ns_i18n("Reset Zoom"));
+    gtk_widget_set_tooltip_text(pw->zoom_button, zoom_tip);
+    set_accessible_label(pw->zoom_button, ns_i18n("Reset Zoom"));
     gtk_widget_set_visible(pw->zoom_button, FALSE);
     g_signal_connect(pw->zoom_button, "clicked",
                      G_CALLBACK(on_zoom_indicator_clicked), pw);
@@ -2354,8 +2355,8 @@ build_bookmarks_popover(ProcWindow *pw)
     gtk_widget_set_size_request(box, ns_ui_px(320), -1);
 
     GtkWidget *add = gtk_button_new_with_label(
-        current_page_bookmarked(pw) ? ns_i18n("Remove this bookmark")
-                                    : ns_i18n("Bookmark this page"));
+        current_page_bookmarked(pw) ? ns_i18n("Remove bookmark")
+                                    : ns_i18n("Bookmark This Page"));
     g_signal_connect(add, "clicked", G_CALLBACK(on_add_bookmark), pw);
     gtk_box_append(GTK_BOX(box), add);
     gtk_box_append(GTK_BOX(box),
@@ -2475,15 +2476,15 @@ static void
 show_cert_warning(ProcWindow *pw, const char *url)
 {
     GtkAlertDialog *dlg = gtk_alert_dialog_new(
-        "%s", ns_i18n("Certificate errors are being ignored"));
-    gtk_alert_dialog_set_detail(dlg, ns_i18n(
+        "%s", "Certificate errors are being ignored");
+    gtk_alert_dialog_set_detail(dlg,
         "Northstar was started with --ignore-certificate-errors. Pages "
         "whose certificate is self-signed, expired or otherwise not "
         "trusted will open, marked “Not secure” in the address bar, "
         "together with their scripts, images and connections.\n\n"
         "Anyone between you and such a server can read and change what "
         "it sends. Use this only for servers you control, such as a home "
-        "lab, and restart without the option for everyday browsing."));
+        "lab, and restart without the option for everyday browsing.");
     const char *labels[3] = {
         ns_i18n("Quit"), ns_i18n("Continue"), NULL,
     };

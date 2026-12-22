@@ -9,14 +9,8 @@ Home=Home
 Menu=Menu
 Bookmarks=Mga Bookmark
 Settings=Mga Setting
-Loading=Naglo-load
 Loading…=Naglo-load…
 Done=Tapos na
-Go back one page=Bumalik ng isang pahina
-Go forward one page=Sumulong ng isang pahina
-Reload this page=I-reload ang pahinang ito
-Stop loading this page=Ihinto ang pag-load ng pahinang ito
-Go to the home page=Pumunta sa home page
 Address and search bar=Address at search bar
 Page location=Lokasyon ng pahina
 Search or enter a URL=Maghanap o maglagay ng URL
@@ -27,12 +21,10 @@ Quit=Umalis
 Continue=Magpatuloy
 Northstar crashed the last time it ran.=Nag-crash ang Northstar noong huli itong tumakbo.
 Failed to load page=Hindi na-load ang pahina
-Stopped after too many redirects=Inihinto dahil sa sobrang daming redirect
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Secure — valid ang certificate
 Not secure — the connection is not encrypted=Hindi secure — hindi naka-encrypt ang koneksyon
 Not secure — the certificate is not trusted=Hindi secure — hindi pinagkakatiwalaan ang certificate
-Certificate errors are being ignored=Binabalewala ang mga error sa certificate
 # --- Main menu ---
 Find in Page=Hanapin sa Pahina
 Full Screen=Full Screen
@@ -54,39 +46,24 @@ Open Link=Buksan ang Link
 Copy Link Address=Kopyahin ang Address ng Link
 Copy Page Address=Kopyahin ang Address ng Pahina
 Copied to clipboard=Nakopya sa clipboard
-Copied link address=Nakopya ang address ng link
-Copied page address=Nakopya ang address ng pahina
-Copied selection=Nakopya ang pinili
 # --- Find bar ---
-Find in page=Hanapin sa pahina
 No results=Walang resulta
 Previous match=Nakaraang tugma
 Next match=Susunod na tugma
-Previous match (Shift+Enter)=Nakaraang tugma (Shift+Enter)
-Next match (Enter)=Susunod na tugma (Enter)
 Close search=Isara ang paghahanap
-Close (Esc)=Isara (Esc)
 # --- Bookmarks ---
-Bookmark this page=I-bookmark ang pahinang ito
 Bookmark added=Naidagdag ang bookmark
 Bookmark removed=Inalis ang bookmark
 Bookmarked — open bookmarks=Naka-bookmark — buksan ang mga bookmark
 Remove bookmark=Alisin ang bookmark
-Remove this bookmark=Alisin ang bookmark na ito
 No bookmarks yet=Wala pang bookmark
 # --- Downloads, saving, printing ---
-Show downloads=Ipakita ang mga download
 Nothing downloaded yet=Wala pang na-download
 Open=Buksan
 Open folder=Buksan ang folder
 Failed=Nabigo
 Could not save page=Hindi ma-save ang pahina
-Save page as PNG=I-save ang pahina bilang PNG
 Print=I-print
-Print this page=I-print ang pahinang ito
-Nothing to print=Walang ipi-print
-Reset zoom=I-reset ang zoom
-Reset zoom (Ctrl+0)=I-reset ang zoom (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=Ang %s ay nasa buong screen na ngayon. Pindutin ang Esc para lumabas.
 You are now in full screen. Press Esc to exit.=Nasa buong screen ka na ngayon. Pindutin ang Esc para lumabas.
@@ -97,7 +74,6 @@ Not now=Hindi ngayon
 Dismiss=Isara
 # --- Start page (about:start) ---
 Search=Maghanap
-Search the web=Maghanap sa web
 Search __ND_SEARCH_NAME__=Maghanap __ND_SEARCH_NAME__
 Privacy=Privacy
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Isang maliit at malayang web brow
 Release notes=Mga tala ng release
 Technical details=Mga teknikal na detalye
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Ang Northstar Web Browser ay libreng software, na ipinamamahagi sa ilalim ng GNU General Public License, bersyon 3 o mas bago.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Mga abiso tungkol sa third-party na software

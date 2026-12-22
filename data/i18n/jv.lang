@@ -9,14 +9,8 @@ Home=Omah
 Menu=Menu
 Bookmarks=Tetenger
 Settings=Setelan
-Loading=Lagi ngemot
 Loading…=Lagi ngemot…
 Done=Rampung
-Go back one page=Bali siji kaca
-Go forward one page=Maju siji kaca
-Reload this page=Muat ulang kaca iki
-Stop loading this page=Mandhegake ngemot kaca iki
-Go to the home page=Menyang kaca omah
 Address and search bar=Bilah alamat lan panelusuran
 Page location=Lokasi kaca
 Search or enter a URL=Golek utawa lebokake URL
@@ -27,12 +21,10 @@ Quit=Metu
 Continue=Terusake
 Northstar crashed the last time it ran.=Northstar macet nalika pungkasan dijalanké.
 Failed to load page=Gagal ngemot kaca
-Stopped after too many redirects=Mandheg amarga kakehan pangalihan
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Aman — sertifikat sah
 Not secure — the connection is not encrypted=Ora aman — sambungan ora dienkripsi
 Not secure — the certificate is not trusted=Ora aman — sertifikat ora dipercaya
-Certificate errors are being ignored=Kasalahan sertifikat lagi diabaikan
 # --- Main menu ---
 Find in Page=Golek ing Kaca
 Full Screen=Layar Kebak
@@ -54,39 +46,24 @@ Open Link=Bukak Pranala
 Copy Link Address=Salin Alamat Pranala
 Copy Page Address=Salin Alamat Kaca
 Copied to clipboard=Wis disalin menyang papan klip
-Copied link address=Alamat pranala wis disalin
-Copied page address=Alamat kaca wis disalin
-Copied selection=Pilihan wis disalin
 # --- Find bar ---
-Find in page=Golek ing kaca
 No results=Ora ana asil
 Previous match=Sing cocog sadurunge
 Next match=Sing cocog sabanjure
-Previous match (Shift+Enter)=Sing cocog sadurunge (Shift+Enter)
-Next match (Enter)=Sing cocog sabanjure (Enter)
 Close search=Tutup panelusuran
-Close (Esc)=Tutup (Esc)
 # --- Bookmarks ---
-Bookmark this page=Tetengeri kaca iki
 Bookmark added=Tetenger wis ditambahake
 Bookmark removed=Tetenger wis dibusak
 Bookmarked — open bookmarks=Wis ditetengeri — bukak tetenger
 Remove bookmark=Busak tetenger
-Remove this bookmark=Busak tetenger iki
 No bookmarks yet=Durung ana tetenger
 # --- Downloads, saving, printing ---
-Show downloads=Tuduhake undhuhan
 Nothing downloaded yet=Durung ana sing diundhuh
 Open=Bukak
 Open folder=Bukak folder
 Failed=Gagal
 Could not save page=Ora bisa nyimpen kaca
-Save page as PNG=Simpen kaca minangka PNG
 Print=Cithak
-Print this page=Cithak kaca iki
-Nothing to print=Ora ana sing bisa dicithak
-Reset zoom=Reset zoom
-Reset zoom (Ctrl+0)=Reset zoom (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s saiki layar kebak. Penet Esc kanggo metu.
 You are now in full screen. Press Esc to exit.=Sampeyan saiki ana ing layar kebak. Penet Esc kanggo metu.
@@ -97,7 +74,6 @@ Not now=Ora saiki
 Dismiss=Tutup
 # --- Start page (about:start) ---
 Search=Golek
-Search the web=Golek ing web
 Search __ND_SEARCH_NAME__=Golek __ND_SEARCH_NAME__
 Privacy=Privasi
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Panjlajah web cilik lan mandhiri,
 Release notes=Cathetan rilis
 Technical details=Rincian teknis
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser iku piranti lunak bebas, disebarake miturut GNU General Public License, versi 3 utawa sabanjure.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Wara-wara piranti lunak pihak katelu

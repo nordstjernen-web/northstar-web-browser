@@ -9,14 +9,8 @@ Home=Додому
 Menu=Меню
 Bookmarks=Закладки
 Settings=Налаштування
-Loading=Завантаження
 Loading…=Завантаження…
 Done=Готово
-Go back one page=Повернутися на одну сторінку назад
-Go forward one page=Перейти на одну сторінку вперед
-Reload this page=Перезавантажити цю сторінку
-Stop loading this page=Зупинити завантаження цієї сторінки
-Go to the home page=Перейти на домашню сторінку
 Address and search bar=Панель адреси та пошуку
 Page location=Адреса сторінки
 Search or enter a URL=Введіть пошуковий запит або URL
@@ -27,12 +21,10 @@ Quit=Вийти
 Continue=Продовжити
 Northstar crashed the last time it ran.=Під час останнього запуску Northstar аварійно завершив роботу.
 Failed to load page=Не вдалося завантажити сторінку
-Stopped after too many redirects=Зупинено через забагато переспрямувань
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Захищено — сертифікат дійсний
 Not secure — the connection is not encrypted=Не захищено — з'єднання не зашифроване
 Not secure — the certificate is not trusted=Не захищено — сертифікат не є довіреним
-Certificate errors are being ignored=Помилки сертифіката ігноруються
 # --- Main menu ---
 Find in Page=Знайти на сторінці
 Full Screen=Повноекранний режим
@@ -54,39 +46,24 @@ Open Link=Відкрити посилання
 Copy Link Address=Копіювати адресу посилання
 Copy Page Address=Копіювати адресу сторінки
 Copied to clipboard=Скопійовано в буфер обміну
-Copied link address=Адресу посилання скопійовано
-Copied page address=Адресу сторінки скопійовано
-Copied selection=Виділене скопійовано
 # --- Find bar ---
-Find in page=Знайти на сторінці
 No results=Немає результатів
 Previous match=Попередній збіг
 Next match=Наступний збіг
-Previous match (Shift+Enter)=Попередній збіг (Shift+Enter)
-Next match (Enter)=Наступний збіг (Enter)
 Close search=Закрити пошук
-Close (Esc)=Закрити (Esc)
 # --- Bookmarks ---
-Bookmark this page=Додати сторінку до закладок
 Bookmark added=Закладку додано
 Bookmark removed=Закладку видалено
 Bookmarked — open bookmarks=У закладках — відкрити закладки
 Remove bookmark=Видалити закладку
-Remove this bookmark=Видалити цю закладку
 No bookmarks yet=Поки немає закладок
 # --- Downloads, saving, printing ---
-Show downloads=Показати завантаження
 Nothing downloaded yet=Ще нічого не завантажено
 Open=Відкрити
 Open folder=Відкрити теку
 Failed=Помилка
 Could not save page=Не вдалося зберегти сторінку
-Save page as PNG=Зберегти сторінку як PNG
 Print=Друкувати
-Print this page=Надрукувати цю сторінку
-Nothing to print=Нічого друкувати
-Reset zoom=Скинути масштаб
-Reset zoom (Ctrl+0)=Скинути масштаб (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s тепер у повноекранному режимі. Натисніть Esc, щоб вийти.
 You are now in full screen. Press Esc to exit.=Ви в повноекранному режимі. Натисніть Esc, щоб вийти.
@@ -97,7 +74,6 @@ Not now=Не зараз
 Dismiss=Закрити
 # --- Start page (about:start) ---
 Search=Шукати
-Search the web=Пошук в інтернеті
 Search __ND_SEARCH_NAME__=Пошук __ND_SEARCH_NAME__
 Privacy=Приватність
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Невеликий незалеж
 Release notes=Примітки до випуску
 Technical details=Технічні подробиці
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser — вільне програмне забезпечення, що поширюється на умовах GNU General Public License версії 3 або пізнішої.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Повідомлення про стороннє програмне забезпечення

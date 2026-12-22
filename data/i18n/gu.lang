@@ -9,14 +9,8 @@ Home=હોમ
 Menu=મેનૂ
 Bookmarks=બુકમાર્ક
 Settings=સેટિંગ
-Loading=લોડ થઈ રહ્યું છે
 Loading…=લોડ થઈ રહ્યું છે…
 Done=પૂર્ણ
-Go back one page=એક પેજ પાછળ જાઓ
-Go forward one page=એક પેજ આગળ જાઓ
-Reload this page=આ પેજ ફરીથી લોડ કરો
-Stop loading this page=આ પેજ લોડ કરવાનું રોકો
-Go to the home page=હોમ પેજ પર જાઓ
 Address and search bar=સરનામું અને શોધ બાર
 Page location=પેજનું સ્થાન
 Search or enter a URL=શોધો અથવા URL દાખલ કરો
@@ -27,12 +21,10 @@ Quit=બહાર નીકળો
 Continue=ચાલુ રાખો
 Northstar crashed the last time it ran.=છેલ્લી વખત ચાલતી વખતે Northstar ક્રેશ થયું હતું.
 Failed to load page=પેજ લોડ કરવામાં નિષ્ફળ
-Stopped after too many redirects=ઘણા બધા રીડાયરેક્ટ પછી અટકાવ્યું
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=સુરક્ષિત — પ્રમાણપત્ર માન્ય છે
 Not secure — the connection is not encrypted=સુરક્ષિત નથી — કનેક્શન એન્ક્રિપ્ટ કરેલું નથી
 Not secure — the certificate is not trusted=સુરક્ષિત નથી — પ્રમાણપત્ર વિશ્વસનીય નથી
-Certificate errors are being ignored=પ્રમાણપત્રની ભૂલોને અવગણવામાં આવી રહી છે
 # --- Main menu ---
 Find in Page=પેજમાં શોધો
 Full Screen=પૂર્ણ સ્ક્રીન
@@ -54,39 +46,24 @@ Open Link=લિંક ખોલો
 Copy Link Address=લિંકનું સરનામું કૉપિ કરો
 Copy Page Address=પેજનું સરનામું કૉપિ કરો
 Copied to clipboard=ક્લિપબોર્ડ પર કૉપિ કર્યું
-Copied link address=લિંકનું સરનામું કૉપિ કર્યું
-Copied page address=પેજનું સરનામું કૉપિ કર્યું
-Copied selection=પસંદગી કૉપિ કરી
 # --- Find bar ---
-Find in page=પેજમાં શોધો
 No results=કોઈ પરિણામ નથી
 Previous match=પાછલો મેળ
 Next match=આગલો મેળ
-Previous match (Shift+Enter)=પાછલો મેળ (Shift+Enter)
-Next match (Enter)=આગલો મેળ (Enter)
 Close search=શોધ બંધ કરો
-Close (Esc)=બંધ કરો (Esc)
 # --- Bookmarks ---
-Bookmark this page=આ પેજને બુકમાર્ક કરો
 Bookmark added=બુકમાર્ક ઉમેર્યો
 Bookmark removed=બુકમાર્ક દૂર કર્યો
 Bookmarked — open bookmarks=બુકમાર્ક કર્યું — બુકમાર્ક ખોલો
 Remove bookmark=બુકમાર્ક દૂર કરો
-Remove this bookmark=આ બુકમાર્ક દૂર કરો
 No bookmarks yet=હજી સુધી કોઈ બુકમાર્ક નથી
 # --- Downloads, saving, printing ---
-Show downloads=ડાઉનલોડ બતાવો
 Nothing downloaded yet=હજી સુધી કંઈ ડાઉનલોડ કર્યું નથી
 Open=ખોલો
 Open folder=ફોલ્ડર ખોલો
 Failed=નિષ્ફળ
 Could not save page=પેજ સાચવી શકાયું નહીં
-Save page as PNG=પેજને PNG તરીકે સાચવો
 Print=પ્રિન્ટ કરો
-Print this page=આ પેજ પ્રિન્ટ કરો
-Nothing to print=પ્રિન્ટ કરવા માટે કંઈ નથી
-Reset zoom=ઝૂમ રીસેટ કરો
-Reset zoom (Ctrl+0)=ઝૂમ રીસેટ કરો (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s હવે પૂર્ણ સ્ક્રીનમાં છે. બહાર નીકળવા માટે Esc દબાવો.
 You are now in full screen. Press Esc to exit.=તમે હવે પૂર્ણ સ્ક્રીનમાં છો. બહાર નીકળવા માટે Esc દબાવો.
@@ -97,7 +74,6 @@ Not now=હમણાં નહીં
 Dismiss=છોડી દો
 # --- Start page (about:start) ---
 Search=શોધો
-Search the web=વેબ પર શોધો
 Search __ND_SEARCH_NAME__=શોધ __ND_SEARCH_NAME__
 Privacy=ગોપનીયતા
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=C માં લખાયેલુ
 Release notes=રિલીઝ નોંધો
 Technical details=તકનીકી વિગતો
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser મુક્ત સૉફ્ટવેર છે, જે GNU General Public License, સંસ્કરણ 3 અથવા પછીના સંસ્કરણ હેઠળ વિતરિત થાય છે.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=તૃતીય-પક્ષ સૉફ્ટવેર સૂચનાઓ

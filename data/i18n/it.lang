@@ -9,14 +9,8 @@ Home=Home
 Menu=Menu
 Bookmarks=Segnalibri
 Settings=Impostazioni
-Loading=Caricamento
 Loading…=Caricamento…
 Done=Fatto
-Go back one page=Torna indietro di una pagina
-Go forward one page=Vai avanti di una pagina
-Reload this page=Ricarica questa pagina
-Stop loading this page=Interrompi il caricamento di questa pagina
-Go to the home page=Vai alla pagina iniziale
 Address and search bar=Barra degli indirizzi e di ricerca
 Page location=Indirizzo della pagina
 Search or enter a URL=Cerca o inserisci un URL
@@ -27,12 +21,10 @@ Quit=Esci
 Continue=Continua
 Northstar crashed the last time it ran.=Northstar si è chiuso in modo anomalo l'ultima volta che è stato eseguito.
 Failed to load page=Impossibile caricare la pagina
-Stopped after too many redirects=Interrotto dopo troppi reindirizzamenti
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Sicura — il certificato è valido
 Not secure — the connection is not encrypted=Non sicura — la connessione non è crittografata
 Not secure — the certificate is not trusted=Non sicura — il certificato non è attendibile
-Certificate errors are being ignored=Gli errori del certificato vengono ignorati
 # --- Main menu ---
 Find in Page=Trova nella pagina
 Full Screen=Schermo intero
@@ -54,39 +46,24 @@ Open Link=Apri link
 Copy Link Address=Copia indirizzo link
 Copy Page Address=Copia indirizzo pagina
 Copied to clipboard=Copiato negli appunti
-Copied link address=Indirizzo del link copiato
-Copied page address=Indirizzo della pagina copiato
-Copied selection=Selezione copiata
 # --- Find bar ---
-Find in page=Trova nella pagina
 No results=Nessun risultato
 Previous match=Risultato precedente
 Next match=Risultato successivo
-Previous match (Shift+Enter)=Risultato precedente (Shift+Enter)
-Next match (Enter)=Risultato successivo (Enter)
 Close search=Chiudi ricerca
-Close (Esc)=Chiudi (Esc)
 # --- Bookmarks ---
-Bookmark this page=Aggiungi questa pagina ai segnalibri
 Bookmark added=Segnalibro aggiunto
 Bookmark removed=Segnalibro rimosso
 Bookmarked — open bookmarks=Nei segnalibri — apri segnalibri
 Remove bookmark=Rimuovi segnalibro
-Remove this bookmark=Rimuovi questo segnalibro
 No bookmarks yet=Ancora nessun segnalibro
 # --- Downloads, saving, printing ---
-Show downloads=Mostra download
 Nothing downloaded yet=Ancora nessun download
 Open=Apri
 Open folder=Apri cartella
 Failed=Non riuscito
 Could not save page=Impossibile salvare la pagina
-Save page as PNG=Salva pagina come PNG
 Print=Stampa
-Print this page=Stampa questa pagina
-Nothing to print=Niente da stampare
-Reset zoom=Reimposta zoom
-Reset zoom (Ctrl+0)=Reimposta zoom (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s è ora a schermo intero. Premi Esc per uscire.
 You are now in full screen. Press Esc to exit.=Ora sei a schermo intero. Premi Esc per uscire.
@@ -97,7 +74,6 @@ Not now=Non ora
 Dismiss=Ignora
 # --- Start page (about:start) ---
 Search=Cerca
-Search the web=Cerca nel Web
 Search __ND_SEARCH_NAME__=Cerca __ND_SEARCH_NAME__
 Privacy=Privacy
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Un browser web piccolo e indipend
 Release notes=Note di rilascio
 Technical details=Dettagli tecnici
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser è software libero, distribuito con la GNU General Public License, versione 3 o successiva.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Note sul software di terze parti

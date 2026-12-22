@@ -204,7 +204,7 @@ through libavif when available, and SVG in the engine).
   source, developer tools with Console, Network, Performance, Layout and
   Elements tabs (`F12`, `Ctrl+Shift+I` or `Ctrl+Shift+J`; `Ctrl+Shift+E`
   opens them on Network and `Ctrl+Shift+K` on Console), settings, private
-  browsing (`--private`), and a UI available in 40 languages that
+  browsing (`--private`), and a UI available in 43 languages that
   follows the operating-system language.
 - **Headless mode** — text, DOM, layout and PNG dumps, scripted
   input and web-platform-tests runs from the command line; see

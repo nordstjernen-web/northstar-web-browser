@@ -9,14 +9,8 @@ Home=Accueil
 Menu=Menu
 Bookmarks=Marque-pages
 Settings=Paramètres
-Loading=Chargement
 Loading…=Chargement…
 Done=Terminé
-Go back one page=Revenir à la page précédente
-Go forward one page=Aller à la page suivante
-Reload this page=Recharger cette page
-Stop loading this page=Arrêter le chargement de cette page
-Go to the home page=Aller à la page d’accueil
 Address and search bar=Barre d’adresse et de recherche
 Page location=Adresse de la page
 Search or enter a URL=Rechercher ou saisir une URL
@@ -27,12 +21,10 @@ Quit=Quitter
 Continue=Continuer
 Northstar crashed the last time it ran.=Northstar a planté lors de sa dernière exécution.
 Failed to load page=Échec du chargement de la page
-Stopped after too many redirects=Arrêté après trop de redirections
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Sécurisé — le certificat est valide
 Not secure — the connection is not encrypted=Non sécurisé — la connexion n’est pas chiffrée
 Not secure — the certificate is not trusted=Non sécurisé — le certificat n’est pas fiable
-Certificate errors are being ignored=Les erreurs de certificat sont ignorées
 # --- Main menu ---
 Find in Page=Rechercher dans la page
 Full Screen=Plein écran
@@ -54,39 +46,24 @@ Open Link=Ouvrir le lien
 Copy Link Address=Copier l’adresse du lien
 Copy Page Address=Copier l’adresse de la page
 Copied to clipboard=Copié dans le presse-papiers
-Copied link address=Adresse du lien copiée
-Copied page address=Adresse de la page copiée
-Copied selection=Sélection copiée
 # --- Find bar ---
-Find in page=Rechercher dans la page
 No results=Aucun résultat
 Previous match=Occurrence précédente
 Next match=Occurrence suivante
-Previous match (Shift+Enter)=Occurrence précédente (Shift+Enter)
-Next match (Enter)=Occurrence suivante (Enter)
 Close search=Fermer la recherche
-Close (Esc)=Fermer (Esc)
 # --- Bookmarks ---
-Bookmark this page=Ajouter cette page aux marque-pages
 Bookmark added=Marque-page ajouté
 Bookmark removed=Marque-page supprimé
 Bookmarked — open bookmarks=Dans les marque-pages — ouvrir les marque-pages
 Remove bookmark=Supprimer le marque-page
-Remove this bookmark=Supprimer ce marque-page
 No bookmarks yet=Aucun marque-page
 # --- Downloads, saving, printing ---
-Show downloads=Afficher les téléchargements
 Nothing downloaded yet=Aucun téléchargement pour l’instant
 Open=Ouvrir
 Open folder=Ouvrir le dossier
 Failed=Échec
 Could not save page=Impossible d’enregistrer la page
-Save page as PNG=Enregistrer la page en PNG
 Print=Imprimer
-Print this page=Imprimer cette page
-Nothing to print=Rien à imprimer
-Reset zoom=Réinitialiser le zoom
-Reset zoom (Ctrl+0)=Réinitialiser le zoom (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s est maintenant en plein écran. Appuyez sur Échap pour quitter.
 You are now in full screen. Press Esc to exit.=Vous êtes maintenant en plein écran. Appuyez sur Échap pour quitter.
@@ -97,7 +74,6 @@ Not now=Plus tard
 Dismiss=Ignorer
 # --- Start page (about:start) ---
 Search=Rechercher
-Search the web=Rechercher sur le Web
 Search __ND_SEARCH_NAME__=Rechercher __ND_SEARCH_NAME__
 Privacy=Vie privée
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Un petit navigateur web indépend
 Release notes=Notes de version
 Technical details=Détails techniques
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser est un logiciel libre, distribué sous la GNU General Public License, version 3 ou ultérieure.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Mentions des logiciels tiers

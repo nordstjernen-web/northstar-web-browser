@@ -9,14 +9,8 @@ Home=الرئيسية
 Menu=القائمة
 Bookmarks=العلامات
 Settings=الإعدادات
-Loading=جارٍ التحميل
 Loading…=جارٍ التحميل…
 Done=تم
-Go back one page=الرجوع صفحة واحدة
-Go forward one page=التقدم صفحة واحدة
-Reload this page=إعادة تحميل هذه الصفحة
-Stop loading this page=إيقاف تحميل هذه الصفحة
-Go to the home page=الانتقال إلى الصفحة الرئيسية
 Address and search bar=شريط العنوان والبحث
 Page location=موقع الصفحة
 Search or enter a URL=ابحث أو أدخل عنوان URL
@@ -27,12 +21,10 @@ Quit=إنهاء
 Continue=متابعة
 Northstar crashed the last time it ran.=تعطّل Northstar في آخر مرة تم تشغيله فيها.
 Failed to load page=تعذّر تحميل الصفحة
-Stopped after too many redirects=توقف بعد عدد كبير جدًا من عمليات إعادة التوجيه
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=آمن — الشهادة صالحة
 Not secure — the connection is not encrypted=غير آمن — الاتصال غير مشفّر
 Not secure — the certificate is not trusted=غير آمن — الشهادة غير موثوق بها
-Certificate errors are being ignored=يتم تجاهل أخطاء الشهادة
 # --- Main menu ---
 Find in Page=البحث في الصفحة
 Full Screen=ملء الشاشة
@@ -54,39 +46,24 @@ Open Link=فتح الرابط
 Copy Link Address=نسخ عنوان الرابط
 Copy Page Address=نسخ عنوان الصفحة
 Copied to clipboard=تم النسخ إلى الحافظة
-Copied link address=تم نسخ عنوان الرابط
-Copied page address=تم نسخ عنوان الصفحة
-Copied selection=تم نسخ التحديد
 # --- Find bar ---
-Find in page=البحث في الصفحة
 No results=لا توجد نتائج
 Previous match=التطابق السابق
 Next match=التطابق التالي
-Previous match (Shift+Enter)=التطابق السابق (Shift+Enter)
-Next match (Enter)=التطابق التالي (Enter)
 Close search=إغلاق البحث
-Close (Esc)=إغلاق (Esc)
 # --- Bookmarks ---
-Bookmark this page=إضافة علامة لهذه الصفحة
 Bookmark added=تمت إضافة العلامة
 Bookmark removed=تمت إزالة العلامة
 Bookmarked — open bookmarks=تمت إضافة علامة — فتح العلامات
 Remove bookmark=إزالة العلامة
-Remove this bookmark=إزالة هذه العلامة
 No bookmarks yet=لا توجد علامات بعد
 # --- Downloads, saving, printing ---
-Show downloads=عرض التنزيلات
 Nothing downloaded yet=لم يتم تنزيل أي شيء بعد
 Open=فتح
 Open folder=فتح المجلد
 Failed=فشل
 Could not save page=تعذّر حفظ الصفحة
-Save page as PNG=حفظ الصفحة بتنسيق PNG
 Print=طباعة
-Print this page=طباعة هذه الصفحة
-Nothing to print=لا يوجد شيء للطباعة
-Reset zoom=إعادة ضبط التكبير
-Reset zoom (Ctrl+0)=إعادة ضبط التكبير (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=أصبح %s الآن في وضع ملء الشاشة. اضغط على Esc للخروج.
 You are now in full screen. Press Esc to exit.=أنت الآن في وضع ملء الشاشة. اضغط على Esc للخروج.
@@ -97,7 +74,6 @@ Not now=ليس الآن
 Dismiss=تجاهل
 # --- Start page (about:start) ---
 Search=بحث
-Search the web=البحث في الويب
 Search __ND_SEARCH_NAME__=بحث __ND_SEARCH_NAME__
 Privacy=الخصوصية
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=متصفح ويب صغير ومس
 Release notes=ملاحظات الإصدار
 Technical details=التفاصيل التقنية
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser برنامج حر، يُوزَّع بموجب GNU General Public License، الإصدار 3 أو أي إصدار لاحق.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=إشعارات برامج الجهات الخارجية

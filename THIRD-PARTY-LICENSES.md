@@ -33,7 +33,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
 implied. See the License for the specific language governing permissions
 and limitations under the License.
 
-lexbor's number conversion (`source/lexbor/core/dtoa.c`, `strtod.c` and
+lexbor's number conversion (`source/lexbor/core/strtod.c` and
 `diyfp.c`, with their headers) comes from njs and is under the BSD
 2-Clause License:
 

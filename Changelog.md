@@ -2,6 +2,18 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.34:
+=======
+* Dependencies: lexbor moves to master `c7d7c4a` (25 commits after
+  `ebcc90b`): an out-of-bounds read for empty keys in `lexbor_shs`,
+  integer overflow in the rules for parsing integers, bounds and overflow
+  checks in number conversion, stale lengths when parsing into a used URL
+  object, surrogates in the UTF-8 and GB18030 encoders, input left
+  unconsumed by the replacement decoder, quadratic time in the meta
+  charset prescan, and a faster named character reference lookup. QuickJS
+  `6daaa0f`, WAMR 2.4.6, Wuffs 0.4.0-alpha.13, pdfjs-dist 6.5.438, pl_mpeg
+  and the pinned actions are already at their latest upstream versions.
+
 1.0.33:
 =======
 * Fedora: the spec builds the 1.0.33 tag without patches, has a single

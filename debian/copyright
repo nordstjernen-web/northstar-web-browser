@@ -41,13 +41,11 @@ Copyright: 2025-2026 Andreas Røsdal
 License: CC0-1.0
 
 Files: subprojects/lexbor/*
-Copyright: 2018-2025 Alexander Borisov
+Copyright: 2018-2026 Alexander Borisov
 License: Apache-2.0
 
 Files: subprojects/lexbor/source/lexbor/core/diyfp.c
        subprojects/lexbor/source/lexbor/core/diyfp.h
-       subprojects/lexbor/source/lexbor/core/dtoa.c
-       subprojects/lexbor/source/lexbor/core/dtoa.h
        subprojects/lexbor/source/lexbor/core/strtod.c
        subprojects/lexbor/source/lexbor/core/strtod.h
 Copyright: 2015-2019 NGINX, Inc.

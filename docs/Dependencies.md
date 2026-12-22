@@ -13,7 +13,7 @@ browser engine (no Gecko, WebKit, or Blink). It is the GPL edition of the
 
 | Component | Role |
 |-----------|------|
-| [lexbor](https://github.com/lexbor/lexbor) master commit `ebcc90b` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
+| [lexbor](https://github.com/lexbor/lexbor) master commit `c7d7c4a` (after v3.0.1) | HTML5 → DOM parser and the WHATWG URL module |
 | [QuickJS](https://github.com/bellard/quickjs) 2026-06-04 (master `6daaa0f`) | JavaScript engine — no JIT |
 | [pdfjs-dist](https://www.npmjs.com/package/pdfjs-dist) 6.5.438 | Mozilla's PDF.js, embedded at build time for the PDF viewer (`-Dpdfjs`) |
 | [WAMR](https://github.com/bytecodealliance/wasm-micro-runtime) 2.4.6 | WebAssembly fast interpreter (`-Dwasm`), release archive pinned by SHA-256 with Northstar's patch applied |

@@ -7,7 +7,7 @@ Summary:        Small GTK web browser written in C
 # components listed as bundled() below:
 #   quickjs, pl_mpeg                MIT
 #   lexbor                          Apache-2.0, with BSD-2-Clause number
-#                                   conversion (core/dtoa.c, strtod.c, diyfp.c)
+#                                   conversion (core/strtod.c, diyfp.c)
 #   web-text-lib (Pango fork)       LGPL-2.0-or-later, with LGPL-2.1-or-later,
 #                                   Apache-2.0 and ICU parts
 #   wuffs                           Apache-2.0 OR MIT
@@ -26,7 +26,7 @@ Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archiv
 %global wuffs_dir wuffs-0.4.0-alpha.13
 %global wamr_dir  wasm-micro-runtime-WAMR-2.4.6
 %global quickjs_commit 6daaa0f12ac4614ffe81376f6f86cc962d4693e7
-%global lexbor_commit  ebcc90bd1826e14149fb5a024d27f1c5a57b55e4
+%global lexbor_commit  c7d7c4a56296393ed4aebf6294d64cd740466af7
 Source1:        %{wuffs_dir}-clean.tar.gz
 Source2:        %{wamr_dir}-clean.tar.gz
 Source3:        https://github.com/bellard/quickjs/archive/%{quickjs_commit}.tar.gz#/quickjs-%{quickjs_commit}.tar.gz

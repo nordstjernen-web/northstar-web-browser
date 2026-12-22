@@ -9,14 +9,8 @@ Home=ホーム
 Menu=メニュー
 Bookmarks=ブックマーク
 Settings=設定
-Loading=読み込み中
 Loading…=読み込み中…
 Done=完了
-Go back one page=1 ページ戻る
-Go forward one page=1 ページ進む
-Reload this page=このページを再読み込み
-Stop loading this page=このページの読み込みを中止
-Go to the home page=ホームページに移動
 Address and search bar=アドレス・検索バー
 Page location=ページの場所
 Search or enter a URL=検索語または URL を入力
@@ -27,12 +21,10 @@ Quit=終了
 Continue=続行
 Northstar crashed the last time it ran.=Northstar は前回の実行時にクラッシュしました。
 Failed to load page=ページを読み込めませんでした
-Stopped after too many redirects=リダイレクトが多すぎるため中止しました
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=安全 — 証明書は有効です
 Not secure — the connection is not encrypted=保護されていません — 接続は暗号化されていません
 Not secure — the certificate is not trusted=保護されていません — 証明書は信頼されていません
-Certificate errors are being ignored=証明書エラーを無視しています
 # --- Main menu ---
 Find in Page=ページ内を検索
 Full Screen=全画面表示
@@ -54,39 +46,24 @@ Open Link=リンクを開く
 Copy Link Address=リンクのアドレスをコピー
 Copy Page Address=ページのアドレスをコピー
 Copied to clipboard=クリップボードにコピーしました
-Copied link address=リンクのアドレスをコピーしました
-Copied page address=ページのアドレスをコピーしました
-Copied selection=選択範囲をコピーしました
 # --- Find bar ---
-Find in page=ページ内を検索
 No results=結果なし
 Previous match=前の一致
 Next match=次の一致
-Previous match (Shift+Enter)=前の一致 (Shift+Enter)
-Next match (Enter)=次の一致 (Enter)
 Close search=検索を閉じる
-Close (Esc)=閉じる (Esc)
 # --- Bookmarks ---
-Bookmark this page=このページをブックマーク
 Bookmark added=ブックマークを追加しました
 Bookmark removed=ブックマークを削除しました
 Bookmarked — open bookmarks=ブックマーク済み — ブックマークを開く
 Remove bookmark=ブックマークを削除
-Remove this bookmark=このブックマークを削除
 No bookmarks yet=ブックマークはまだありません
 # --- Downloads, saving, printing ---
-Show downloads=ダウンロードを表示
 Nothing downloaded yet=ダウンロードはまだありません
 Open=開く
 Open folder=フォルダーを開く
 Failed=失敗
 Could not save page=ページを保存できませんでした
-Save page as PNG=ページを PNG として保存
 Print=印刷
-Print this page=このページを印刷
-Nothing to print=印刷するものがありません
-Reset zoom=ズームをリセット
-Reset zoom (Ctrl+0)=ズームをリセット (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s は全画面表示になりました。終了するには Esc を押してください。
 You are now in full screen. Press Esc to exit.=全画面表示になりました。終了するには Esc を押してください。
@@ -97,7 +74,6 @@ Not now=今はしない
 Dismiss=閉じる
 # --- Start page (about:start) ---
 Search=検索
-Search the web=ウェブを検索
 Search __ND_SEARCH_NAME__=検索 __ND_SEARCH_NAME__
 Privacy=プライバシー
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=C で書かれた、小さな独�
 Release notes=リリースノート
 Technical details=技術的な詳細
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser はフリーソフトウェアであり、GNU General Public License バージョン 3 以降の下で配布されています。
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=サードパーティソフトウェアに関する通知

@@ -99,6 +99,16 @@ is_source_language(const char *lang)
     return strcmp(lang, "en") == 0 || g_str_has_prefix(lang, "en_");
 }
 
+/* Norwegian has one catalogue, Bokmål: "no" and Nynorsk "nn" tags read it too. */
+static const char *
+catalogue_language(const char *lang)
+{
+    gsize n = strcspn(lang, "_");
+    if (n == 2 && (strncmp(lang, "no", 2) == 0 || strncmp(lang, "nn", 2) == 0))
+        return "nb";
+    return lang;
+}
+
 /* Loads a catalogue for each usable entry of the OS language list, skipping C/POSIX and
  * codeset/modifier variants; stops at English, the source language. */
 void
@@ -115,8 +125,9 @@ ns_i18n_init(const char *self_exe)
             continue;
         if (strchr(lang, '.') || strchr(lang, '@'))
             continue;
-        if (!g_hash_table_add(seen, (gpointer)lang)) continue;
         if (is_source_language(lang)) break;
+        lang = catalogue_language(lang);
+        if (!g_hash_table_add(seen, (gpointer)lang)) continue;
         char *path = find_catalogue(self_exe, lang);
         if (!path) continue;
         GHashTable *table = catalogue_load(path);

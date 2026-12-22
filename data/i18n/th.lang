@@ -9,14 +9,8 @@ Home=หน้าแรก
 Menu=เมนู
 Bookmarks=ที่คั่นหน้า
 Settings=การตั้งค่า
-Loading=กำลังโหลด
 Loading…=กำลังโหลด…
 Done=เสร็จสิ้น
-Go back one page=ย้อนกลับหนึ่งหน้า
-Go forward one page=ไปข้างหน้าหนึ่งหน้า
-Reload this page=โหลดหน้านี้ใหม่
-Stop loading this page=หยุดโหลดหน้านี้
-Go to the home page=ไปที่หน้าแรก
 Address and search bar=แถบที่อยู่และการค้นหา
 Page location=ตำแหน่งหน้า
 Search or enter a URL=ค้นหาหรือป้อน URL
@@ -27,12 +21,10 @@ Quit=ออก
 Continue=ดำเนินการต่อ
 Northstar crashed the last time it ran.=Northstar หยุดทำงานกะทันหันในการเปิดใช้ครั้งล่าสุด
 Failed to load page=โหลดหน้าไม่สำเร็จ
-Stopped after too many redirects=หยุดแล้วเนื่องจากมีการเปลี่ยนเส้นทางมากเกินไป
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=ปลอดภัย — ใบรับรองถูกต้อง
 Not secure — the connection is not encrypted=ไม่ปลอดภัย — การเชื่อมต่อไม่ได้เข้ารหัส
 Not secure — the certificate is not trusted=ไม่ปลอดภัย — ใบรับรองไม่น่าเชื่อถือ
-Certificate errors are being ignored=กำลังละเว้นข้อผิดพลาดของใบรับรอง
 # --- Main menu ---
 Find in Page=ค้นหาในหน้า
 Full Screen=เต็มหน้าจอ
@@ -54,39 +46,24 @@ Open Link=เปิดลิงก์
 Copy Link Address=คัดลอกที่อยู่ลิงก์
 Copy Page Address=คัดลอกที่อยู่หน้า
 Copied to clipboard=คัดลอกไปยังคลิปบอร์ดแล้ว
-Copied link address=คัดลอกที่อยู่ลิงก์แล้ว
-Copied page address=คัดลอกที่อยู่หน้าแล้ว
-Copied selection=คัดลอกส่วนที่เลือกแล้ว
 # --- Find bar ---
-Find in page=ค้นหาในหน้า
 No results=ไม่พบผลลัพธ์
 Previous match=รายการที่ตรงกันก่อนหน้า
 Next match=รายการที่ตรงกันถัดไป
-Previous match (Shift+Enter)=รายการที่ตรงกันก่อนหน้า (Shift+Enter)
-Next match (Enter)=รายการที่ตรงกันถัดไป (Enter)
 Close search=ปิดการค้นหา
-Close (Esc)=ปิด (Esc)
 # --- Bookmarks ---
-Bookmark this page=เพิ่มหน้านี้ในที่คั่นหน้า
 Bookmark added=เพิ่มที่คั่นหน้าแล้ว
 Bookmark removed=ลบที่คั่นหน้าแล้ว
 Bookmarked — open bookmarks=คั่นหน้าแล้ว — เปิดที่คั่นหน้า
 Remove bookmark=ลบที่คั่นหน้า
-Remove this bookmark=ลบที่คั่นหน้านี้
 No bookmarks yet=ยังไม่มีที่คั่นหน้า
 # --- Downloads, saving, printing ---
-Show downloads=แสดงการดาวน์โหลด
 Nothing downloaded yet=ยังไม่มีการดาวน์โหลด
 Open=เปิด
 Open folder=เปิดโฟลเดอร์
 Failed=ล้มเหลว
 Could not save page=ไม่สามารถบันทึกหน้าได้
-Save page as PNG=บันทึกหน้าเป็น PNG
 Print=พิมพ์
-Print this page=พิมพ์หน้านี้
-Nothing to print=ไม่มีอะไรให้พิมพ์
-Reset zoom=รีเซ็ตการซูม
-Reset zoom (Ctrl+0)=รีเซ็ตการซูม (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s แสดงผลเต็มหน้าจอแล้ว กด Esc เพื่อออก
 You are now in full screen. Press Esc to exit.=คุณอยู่ในโหมดเต็มหน้าจอแล้ว กด Esc เพื่อออก
@@ -97,7 +74,6 @@ Not now=ไม่ใช่ตอนนี้
 Dismiss=ปิด
 # --- Start page (about:start) ---
 Search=ค้นหา
-Search the web=ค้นหาเว็บ
 Search __ND_SEARCH_NAME__=ค้นหา __ND_SEARCH_NAME__
 Privacy=ความเป็นส่วนตัว
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=เว็บเบราว์เ
 Release notes=บันทึกประจำรุ่น
 Technical details=รายละเอียดทางเทคนิค
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser เป็นซอฟต์แวร์เสรี เผยแพร่ภายใต้ GNU General Public License รุ่น 3 หรือใหม่กว่า
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=ประกาศเกี่ยวกับซอฟต์แวร์ของบุคคลที่สาม

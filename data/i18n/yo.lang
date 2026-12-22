@@ -9,14 +9,8 @@ Home=Ilé
 Menu=Àkójọ
 Bookmarks=Àwọn bukumaaki
 Settings=Ètò
-Loading=Ó ń gbé e
 Loading…=Ó ń gbé e…
 Done=Ó ti parí
-Go back one page=Padà sẹ́yìn ojú-ìwé kan
-Go forward one page=Lọ síwájú ojú-ìwé kan
-Reload this page=Tún ojú-ìwé yìí gbé
-Stop loading this page=Dá gbígbé ojú-ìwé yìí dúró
-Go to the home page=Lọ sí ojú-ìwé ilé
 Address and search bar=Ọ̀pá àdírẹ́sì àti ìwádìí
 Page location=Ibi ojú-ìwé
 Search or enter a URL=Ṣàwárí tàbí tẹ URL sí i
@@ -27,12 +21,10 @@ Quit=Jáde
 Continue=Tẹ̀síwájú
 Northstar crashed the last time it ran.=Northstar dúró lójijì nígbà tí ó ṣiṣẹ́ kẹ́yìn.
 Failed to load page=Kò lè gbé ojú-ìwé náà
-Stopped after too many redirects=Ó dúró lẹ́yìn ìtọ́kasí-padà tó pọ̀ jù
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Ó ní ààbò — ìwé-ẹ̀rí náà wúlò
 Not secure — the connection is not encrypted=Kò ní ààbò — a kò fi ìsopọ̀ náà pamọ́
 Not secure — the certificate is not trusted=Kò ní ààbò — a kò gbẹ́kẹ̀lé ìwé-ẹ̀rí náà
-Certificate errors are being ignored=A ń fojú fo àwọn àṣìṣe ìwé-ẹ̀rí
 # --- Main menu ---
 Find in Page=Wá nínú ojú-ìwé
 Full Screen=Ojú-iboju kíkún
@@ -54,39 +46,24 @@ Open Link=Ṣí ìjápọ̀
 Copy Link Address=Ṣẹ̀dà àdírẹ́sì ìjápọ̀
 Copy Page Address=Ṣẹ̀dà àdírẹ́sì ojú-ìwé
 Copied to clipboard=A ti ṣẹ̀dà sí pátákó ìdàkọ
-Copied link address=A ti ṣẹ̀dà àdírẹ́sì ìjápọ̀
-Copied page address=A ti ṣẹ̀dà àdírẹ́sì ojú-ìwé
-Copied selection=A ti ṣẹ̀dà ohun tí a yàn
 # --- Find bar ---
-Find in page=Wá nínú ojú-ìwé
 No results=Kò sí èsì
 Previous match=Ìbámu tó ṣáájú
 Next match=Ìbámu tó kàn
-Previous match (Shift+Enter)=Ìbámu tó ṣáájú (Shift+Enter)
-Next match (Enter)=Ìbámu tó kàn (Enter)
 Close search=Pa ìwádìí dé
-Close (Esc)=Pa dé (Esc)
 # --- Bookmarks ---
-Bookmark this page=Fi bukumaaki sí ojú-ìwé yìí
 Bookmark added=A ti fi bukumaaki kún un
 Bookmark removed=A ti yọ bukumaaki kúrò
 Bookmarked — open bookmarks=A ti fi bukumaaki sí i — ṣí àwọn bukumaaki
 Remove bookmark=Yọ bukumaaki kúrò
-Remove this bookmark=Yọ bukumaaki yìí kúrò
 No bookmarks yet=Kò sí bukumaaki síbẹ̀
 # --- Downloads, saving, printing ---
-Show downloads=Fi àwọn ìgbàsílẹ̀ hàn
 Nothing downloaded yet=Kò sí ohun tí a ti gbà sílẹ̀ síbẹ̀
 Open=Ṣí
 Open folder=Ṣí fódà
 Failed=Ó kùnà
 Could not save page=Kò lè fi ojú-ìwé pamọ́
-Save page as PNG=Fi ojú-ìwé pamọ́ bí PNG
 Print=Tẹ̀ jáde
-Print this page=Tẹ ojú-ìwé yìí jáde
-Nothing to print=Kò sí ohun láti tẹ̀ jáde
-Reset zoom=Tún ìsún ṣe
-Reset zoom (Ctrl+0)=Tún ìsún ṣe (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s wà ní ojú-iboju kíkún báyìí. Tẹ Esc láti jáde.
 You are now in full screen. Press Esc to exit.=O wà ní ojú-iboju kíkún báyìí. Tẹ Esc láti jáde.
@@ -97,7 +74,6 @@ Not now=Kì í ṣe báyìí
 Dismiss=Yọ kúrò
 # --- Start page (about:start) ---
 Search=Ṣàwárí
-Search the web=Ṣàwárí lórí wẹ́ẹ̀bù
 Search __ND_SEARCH_NAME__=Ṣàwárí __ND_SEARCH_NAME__
 Privacy=Àṣírí
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Aṣàwákiri wẹ́ẹ̀bù kék
 Release notes=Àkọsílẹ̀ ìtújáde
 Technical details=Àlàyé ìmọ̀-ẹ̀rọ
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser jẹ́ sọ́fítíwía ọ̀fẹ́, tí a pín kiri lábẹ́ GNU General Public License, ẹ̀yà 3 tàbí èyí tó tẹ̀lé e.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Àwọn àkíyèsí sọ́fítíwía ẹgbẹ́-kẹta

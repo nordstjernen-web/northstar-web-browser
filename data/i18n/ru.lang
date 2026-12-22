@@ -9,14 +9,8 @@ Home=Домой
 Menu=Меню
 Bookmarks=Закладки
 Settings=Настройки
-Loading=Загрузка
 Loading…=Загрузка…
 Done=Готово
-Go back one page=Вернуться на одну страницу назад
-Go forward one page=Перейти на одну страницу вперёд
-Reload this page=Перезагрузить эту страницу
-Stop loading this page=Остановить загрузку этой страницы
-Go to the home page=Перейти на домашнюю страницу
 Address and search bar=Адресная строка и строка поиска
 Page location=Адрес страницы
 Search or enter a URL=Введите поисковый запрос или URL
@@ -27,12 +21,10 @@ Quit=Выйти
 Continue=Продолжить
 Northstar crashed the last time it ran.=При последнем запуске Northstar аварийно завершил работу.
 Failed to load page=Не удалось загрузить страницу
-Stopped after too many redirects=Остановлено после слишком большого числа перенаправлений
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Защищено — сертификат действителен
 Not secure — the connection is not encrypted=Не защищено — соединение не зашифровано
 Not secure — the certificate is not trusted=Не защищено — сертификат не является доверенным
-Certificate errors are being ignored=Ошибки сертификата игнорируются
 # --- Main menu ---
 Find in Page=Найти на странице
 Full Screen=Полный экран
@@ -54,39 +46,24 @@ Open Link=Открыть ссылку
 Copy Link Address=Копировать адрес ссылки
 Copy Page Address=Копировать адрес страницы
 Copied to clipboard=Скопировано в буфер обмена
-Copied link address=Адрес ссылки скопирован
-Copied page address=Адрес страницы скопирован
-Copied selection=Выделенный текст скопирован
 # --- Find bar ---
-Find in page=Найти на странице
 No results=Нет результатов
 Previous match=Предыдущее совпадение
 Next match=Следующее совпадение
-Previous match (Shift+Enter)=Предыдущее совпадение (Shift+Enter)
-Next match (Enter)=Следующее совпадение (Enter)
 Close search=Закрыть поиск
-Close (Esc)=Закрыть (Esc)
 # --- Bookmarks ---
-Bookmark this page=Добавить страницу в закладки
 Bookmark added=Закладка добавлена
 Bookmark removed=Закладка удалена
 Bookmarked — open bookmarks=В закладках — открыть закладки
 Remove bookmark=Удалить закладку
-Remove this bookmark=Удалить эту закладку
 No bookmarks yet=Закладок пока нет
 # --- Downloads, saving, printing ---
-Show downloads=Показать загрузки
 Nothing downloaded yet=Загрузок пока нет
 Open=Открыть
 Open folder=Открыть папку
 Failed=Ошибка
 Could not save page=Не удалось сохранить страницу
-Save page as PNG=Сохранить страницу как PNG
 Print=Печать
-Print this page=Распечатать эту страницу
-Nothing to print=Нечего печатать
-Reset zoom=Сбросить масштаб
-Reset zoom (Ctrl+0)=Сбросить масштаб (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s теперь в полноэкранном режиме. Нажмите Esc для выхода.
 You are now in full screen. Press Esc to exit.=Вы в полноэкранном режиме. Нажмите Esc для выхода.
@@ -97,7 +74,6 @@ Not now=Не сейчас
 Dismiss=Закрыть
 # --- Start page (about:start) ---
 Search=Найти
-Search the web=Поиск в интернете
 Search __ND_SEARCH_NAME__=Поиск __ND_SEARCH_NAME__
 Privacy=Приватность
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Небольшой независ
 Release notes=Примечания к выпуску
 Technical details=Технические подробности
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser — свободное программное обеспечение, распространяемое на условиях GNU General Public License версии 3 или более поздней.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Уведомления о стороннем программном обеспечении

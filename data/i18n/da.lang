@@ -1,0 +1,116 @@
+# Northstar Web Browser UI translations — Danish / Dansk
+# Format: one English-source=translation pair per line; '#' starts a comment.
+# --- Toolbar, address bar, window ---
+Back=Tilbage
+Forward=Frem
+Reload=Genindlæs
+Stop=Stop
+Home=Hjem
+Menu=Menu
+Bookmarks=Bogmærker
+Settings=Indstillinger
+Loading…=Indlæser…
+Done=Færdig
+Address and search bar=Adresse- og søgefelt
+Page location=Sideadresse
+Search or enter a URL=Søg eller indtast en adresse
+Search for=Søg efter
+Server:=Server:
+New Window=Nyt vindue
+Quit=Afslut
+Continue=Fortsæt
+Northstar crashed the last time it ran.=Northstar gik ned, sidst det kørte.
+Failed to load page=Siden kunne ikke indlæses
+# --- Security indicator in the address bar ---
+Secure — the certificate is valid=Sikker — certifikatet er gyldigt
+Not secure — the connection is not encrypted=Ikke sikker — forbindelsen er ikke krypteret
+Not secure — the certificate is not trusted=Ikke sikker — certifikatet er ikke betroet
+# --- Main menu ---
+Find in Page=Søg på siden
+Full Screen=Fuld skærm
+Zoom In=Zoom ind
+Zoom Out=Zoom ud
+Reset Zoom=Nulstil zoom
+Print…=Udskriv…
+Save Page As…=Gem siden som…
+Save Page as Image…=Gem siden som billede…
+Page Source=Kildekode
+Downloads=Overførsler
+History=Historik
+Bookmark This Page=Tilføj bogmærke for siden
+Visit nordstjernen.org=Besøg nordstjernen.org
+# --- Context menu, clipboard ---
+Copy=Kopiér
+Select All=Markér alt
+Open Link=Åbn link
+Copy Link Address=Kopiér linkadresse
+Copy Page Address=Kopiér sideadresse
+Copied to clipboard=Kopieret til udklipsholderen
+# --- Find bar ---
+No results=Ingen resultater
+Previous match=Forrige resultat
+Next match=Næste resultat
+Close search=Luk søgning
+# --- Bookmarks ---
+Bookmark added=Bogmærke tilføjet
+Bookmark removed=Bogmærke fjernet
+Bookmarked — open bookmarks=Bogmærket — åbn bogmærker
+Remove bookmark=Fjern bogmærke
+No bookmarks yet=Ingen bogmærker endnu
+# --- Downloads, saving, printing ---
+Nothing downloaded yet=Intet er hentet endnu
+Open=Åbn
+Open folder=Åbn mappe
+Failed=Mislykkedes
+Could not save page=Siden kunne ikke gemmes
+Print=Udskriv
+# --- Full screen, permissions ---
+%s is now full screen. Press Esc to exit.=%s vises nu i fuld skærm. Tryk på Esc for at afslutte.
+You are now in full screen. Press Esc to exit.=Du er nu i fuld skærm. Tryk på Esc for at afslutte.
+This site wants to use your camera and microphone=Dette websted vil bruge dit kamera og din mikrofon
+Allow=Tillad
+Allow and trust this site=Tillad, og hav tillid til dette websted
+Not now=Ikke nu
+Dismiss=Luk
+# --- Start page (about:start) ---
+Search=Søg
+Search __ND_SEARCH_NAME__=Søg med __ND_SEARCH_NAME__
+Privacy=Privatliv
+# --- Settings page (about:settings) ---
+General=Generelt
+Home page=Startside
+Search engine=Søgemaskine
+Custom search URL=Brugerdefineret søgeadresse
+Custom…=Brugerdefineret…
+Cookies=Cookies
+Accept all cookies=Acceptér alle cookies
+Block third-party cookies=Blokér tredjepartscookies
+Block all cookies=Blokér alle cookies
+Send “Do Not Track”=Send »Do Not Track«
+Send Global Privacy Control (GPC)=Send Global Privacy Control (GPC)
+Strip tracking parameters from links=Fjern sporingsparametre fra links
+Try HTTPS first on every site=Prøv HTTPS først på alle websteder
+Block dangerous sites (Google Safe Browsing and a local list)=Blokér farlige websteder (Google Safe Browsing og en lokal liste)
+Content=Indhold
+Load images=Indlæs billeder
+Enable JavaScript=Slå JavaScript til
+Enable WebGL (3D graphics; turning it on takes effect after a restart)=Slå WebGL til (3D-grafik; træder i kraft efter genstart)
+Enable local storage=Slå lokalt lager til
+Enable cache=Slå cache til
+Clear all browsing data=Ryd alle browserdata
+Browsing data cleared=Browserdata ryddet
+Save=Gem
+Saved.=Gemt.
+Changes apply to newly opened pages.=Ændringerne gælder for sider, der åbnes herefter.
+# --- History page (about:history) ---
+Recently visited pages.=Senest besøgte sider.
+No history yet.=Ingen historik endnu.
+# --- About page (about:northstar) and license pages ---
+About Northstar Web Browser=Om Northstar Web Browser
+Version=Version
+Start=Start
+A small, independent web browser written in C.=En lille, uafhængig webbrowser skrevet i C.
+Release notes=Udgivelsesnoter
+Technical details=Tekniske detaljer
+Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser er fri software, distribueret under GNU General Public License, version 3 eller nyere.
+Third-party software notices=Meddelelser om tredjepartssoftware

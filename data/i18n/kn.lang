@@ -9,14 +9,8 @@ Home=ಮುಖಪುಟ
 Menu=ಮೆನು
 Bookmarks=ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳು
 Settings=ಸೆಟ್ಟಿಂಗ್‌ಗಳು
-Loading=ಲೋಡ್ ಆಗುತ್ತಿದೆ
 Loading…=ಲೋಡ್ ಆಗುತ್ತಿದೆ…
 Done=ಮುಗಿದಿದೆ
-Go back one page=ಒಂದು ಪುಟ ಹಿಂದೆ ಹೋಗಿ
-Go forward one page=ಒಂದು ಪುಟ ಮುಂದೆ ಹೋಗಿ
-Reload this page=ಈ ಪುಟವನ್ನು ಮರುಲೋಡ್ ಮಾಡಿ
-Stop loading this page=ಈ ಪುಟದ ಲೋಡಿಂಗ್ ನಿಲ್ಲಿಸಿ
-Go to the home page=ಮುಖಪುಟಕ್ಕೆ ಹೋಗಿ
 Address and search bar=ವಿಳಾಸ ಮತ್ತು ಹುಡುಕಾಟ ಪಟ್ಟಿ
 Page location=ಪುಟದ ಸ್ಥಳ
 Search or enter a URL=ಹುಡುಕಿ ಅಥವಾ URL ನಮೂದಿಸಿ
@@ -27,12 +21,10 @@ Quit=ನಿರ್ಗಮಿಸಿ
 Continue=ಮುಂದುವರಿಸಿ
 Northstar crashed the last time it ran.=ಕಳೆದ ಬಾರಿ ಚಾಲನೆಯಲ್ಲಿದ್ದಾಗ Northstar ಕ್ರ್ಯಾಶ್ ಆಗಿತ್ತು.
 Failed to load page=ಪುಟವನ್ನು ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ
-Stopped after too many redirects=ಹಲವಾರು ಮರುನಿರ್ದೇಶನಗಳ ನಂತರ ನಿಲ್ಲಿಸಲಾಗಿದೆ
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=ಸುರಕ್ಷಿತ — ಪ್ರಮಾಣಪತ್ರ ಮಾನ್ಯವಾಗಿದೆ
 Not secure — the connection is not encrypted=ಸುರಕ್ಷಿತವಲ್ಲ — ಸಂಪರ್ಕವನ್ನು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗಿಲ್ಲ
 Not secure — the certificate is not trusted=ಸುರಕ್ಷಿತವಲ್ಲ — ಪ್ರಮಾಣಪತ್ರ ವಿಶ್ವಾಸಾರ್ಹವಲ್ಲ
-Certificate errors are being ignored=ಪ್ರಮಾಣಪತ್ರ ದೋಷಗಳನ್ನು ನಿರ್ಲಕ್ಷಿಸಲಾಗುತ್ತಿದೆ
 # --- Main menu ---
 Find in Page=ಪುಟದಲ್ಲಿ ಹುಡುಕಿ
 Full Screen=ಪೂರ್ಣ ಪರದೆ
@@ -54,39 +46,24 @@ Open Link=ಲಿಂಕ್ ತೆರೆಯಿರಿ
 Copy Link Address=ಲಿಂಕ್ ವಿಳಾಸವನ್ನು ನಕಲಿಸಿ
 Copy Page Address=ಪುಟದ ವಿಳಾಸವನ್ನು ನಕಲಿಸಿ
 Copied to clipboard=ಕ್ಲಿಪ್‌ಬೋರ್ಡ್‌ಗೆ ನಕಲಿಸಲಾಗಿದೆ
-Copied link address=ಲಿಂಕ್ ವಿಳಾಸವನ್ನು ನಕಲಿಸಲಾಗಿದೆ
-Copied page address=ಪುಟದ ವಿಳಾಸವನ್ನು ನಕಲಿಸಲಾಗಿದೆ
-Copied selection=ಆಯ್ಕೆಯನ್ನು ನಕಲಿಸಲಾಗಿದೆ
 # --- Find bar ---
-Find in page=ಪುಟದಲ್ಲಿ ಹುಡುಕಿ
 No results=ಯಾವುದೇ ಫಲಿತಾಂಶಗಳಿಲ್ಲ
 Previous match=ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆ
 Next match=ಮುಂದಿನ ಹೊಂದಾಣಿಕೆ
-Previous match (Shift+Enter)=ಹಿಂದಿನ ಹೊಂದಾಣಿಕೆ (Shift+Enter)
-Next match (Enter)=ಮುಂದಿನ ಹೊಂದಾಣಿಕೆ (Enter)
 Close search=ಹುಡುಕಾಟ ಮುಚ್ಚಿ
-Close (Esc)=ಮುಚ್ಚಿ (Esc)
 # --- Bookmarks ---
-Bookmark this page=ಈ ಪುಟವನ್ನು ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಿ
 Bookmark added=ಬುಕ್‌ಮಾರ್ಕ್ ಸೇರಿಸಲಾಗಿದೆ
 Bookmark removed=ಬುಕ್‌ಮಾರ್ಕ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ
 Bookmarked — open bookmarks=ಬುಕ್‌ಮಾರ್ಕ್ ಮಾಡಲಾಗಿದೆ — ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ
 Remove bookmark=ಬುಕ್‌ಮಾರ್ಕ್ ತೆಗೆದುಹಾಕಿ
-Remove this bookmark=ಈ ಬುಕ್‌ಮಾರ್ಕ್ ತೆಗೆದುಹಾಕಿ
 No bookmarks yet=ಇನ್ನೂ ಯಾವುದೇ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳಿಲ್ಲ
 # --- Downloads, saving, printing ---
-Show downloads=ಡೌನ್‌ಲೋಡ್‌ಗಳನ್ನು ತೋರಿಸಿ
 Nothing downloaded yet=ಇನ್ನೂ ಏನನ್ನೂ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲಾಗಿಲ್ಲ
 Open=ತೆರೆಯಿರಿ
 Open folder=ಫೋಲ್ಡರ್ ತೆರೆಯಿರಿ
 Failed=ವಿಫಲವಾಗಿದೆ
 Could not save page=ಪುಟವನ್ನು ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ
-Save page as PNG=ಪುಟವನ್ನು PNG ಆಗಿ ಉಳಿಸಿ
 Print=ಮುದ್ರಿಸಿ
-Print this page=ಈ ಪುಟವನ್ನು ಮುದ್ರಿಸಿ
-Nothing to print=ಮುದ್ರಿಸಲು ಏನೂ ಇಲ್ಲ
-Reset zoom=ಝೂಮ್ ಮರುಹೊಂದಿಸಿ
-Reset zoom (Ctrl+0)=ಝೂಮ್ ಮರುಹೊಂದಿಸಿ (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s ಈಗ ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿದೆ. ನಿರ್ಗಮಿಸಲು Esc ಒತ್ತಿರಿ.
 You are now in full screen. Press Esc to exit.=ನೀವು ಈಗ ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿದ್ದೀರಿ. ನಿರ್ಗಮಿಸಲು Esc ಒತ್ತಿರಿ.
@@ -97,7 +74,6 @@ Not now=ಈಗ ಬೇಡ
 Dismiss=ವಜಾಗೊಳಿಸಿ
 # --- Start page (about:start) ---
 Search=ಹುಡುಕಿ
-Search the web=ವೆಬ್‌ನಲ್ಲಿ ಹುಡುಕಿ
 Search __ND_SEARCH_NAME__=ಹುಡುಕಿ __ND_SEARCH_NAME__
 Privacy=ಗೌಪ್ಯತೆ
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=C ನಲ್ಲಿ ಬರೆದ �
 Release notes=ಬಿಡುಗಡೆ ಟಿಪ್ಪಣಿಗಳು
 Technical details=ತಾಂತ್ರಿಕ ವಿವರಗಳು
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser ಉಚಿತ ತಂತ್ರಾಂಶವಾಗಿದ್ದು, GNU General Public License, ಆವೃತ್ತಿ 3 ಅಥವಾ ನಂತರದ ಅಡಿಯಲ್ಲಿ ವಿತರಿಸಲಾಗುತ್ತದೆ.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=ಮೂರನೇ ವ್ಯಕ್ತಿಯ ತಂತ್ರಾಂಶ ಸೂಚನೆಗಳು

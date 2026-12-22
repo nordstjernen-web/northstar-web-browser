@@ -1,0 +1,116 @@
+# Northstar Web Browser UI translations — Swedish / Svenska
+# Format: one English-source=translation pair per line; '#' starts a comment.
+# --- Toolbar, address bar, window ---
+Back=Bakåt
+Forward=Framåt
+Reload=Läs in igen
+Stop=Stoppa
+Home=Hem
+Menu=Meny
+Bookmarks=Bokmärken
+Settings=Inställningar
+Loading…=Läser in…
+Done=Klar
+Address and search bar=Adress- och sökfält
+Page location=Sidadress
+Search or enter a URL=Sök eller ange en adress
+Search for=Sök efter
+Server:=Server:
+New Window=Nytt fönster
+Quit=Avsluta
+Continue=Fortsätt
+Northstar crashed the last time it ran.=Northstar kraschade förra gången det kördes.
+Failed to load page=Det gick inte att läsa in sidan
+# --- Security indicator in the address bar ---
+Secure — the certificate is valid=Säker — certifikatet är giltigt
+Not secure — the connection is not encrypted=Inte säker — anslutningen är inte krypterad
+Not secure — the certificate is not trusted=Inte säker — certifikatet är inte betrott
+# --- Main menu ---
+Find in Page=Sök på sidan
+Full Screen=Helskärm
+Zoom In=Zooma in
+Zoom Out=Zooma ut
+Reset Zoom=Återställ zoom
+Print…=Skriv ut…
+Save Page As…=Spara sidan som…
+Save Page as Image…=Spara sidan som bild…
+Page Source=Källkod
+Downloads=Hämtningar
+History=Historik
+Bookmark This Page=Lägg till bokmärke för sidan
+Visit nordstjernen.org=Besök nordstjernen.org
+# --- Context menu, clipboard ---
+Copy=Kopiera
+Select All=Markera allt
+Open Link=Öppna länk
+Copy Link Address=Kopiera länkadress
+Copy Page Address=Kopiera sidadress
+Copied to clipboard=Kopierat till urklipp
+# --- Find bar ---
+No results=Inga träffar
+Previous match=Föregående träff
+Next match=Nästa träff
+Close search=Stäng sökning
+# --- Bookmarks ---
+Bookmark added=Bokmärke tillagt
+Bookmark removed=Bokmärke borttaget
+Bookmarked — open bookmarks=Bokmärkt — öppna bokmärken
+Remove bookmark=Ta bort bokmärke
+No bookmarks yet=Inga bokmärken ännu
+# --- Downloads, saving, printing ---
+Nothing downloaded yet=Inget har hämtats ännu
+Open=Öppna
+Open folder=Öppna mapp
+Failed=Misslyckades
+Could not save page=Det gick inte att spara sidan
+Print=Skriv ut
+# --- Full screen, permissions ---
+%s is now full screen. Press Esc to exit.=%s visas nu i helskärm. Tryck på Esc för att avsluta.
+You are now in full screen. Press Esc to exit.=Du är nu i helskärm. Tryck på Esc för att avsluta.
+This site wants to use your camera and microphone=Den här webbplatsen vill använda din kamera och mikrofon
+Allow=Tillåt
+Allow and trust this site=Tillåt och lita på den här webbplatsen
+Not now=Inte nu
+Dismiss=Stäng
+# --- Start page (about:start) ---
+Search=Sök
+Search __ND_SEARCH_NAME__=Sök med __ND_SEARCH_NAME__
+Privacy=Integritet
+# --- Settings page (about:settings) ---
+General=Allmänt
+Home page=Startsida
+Search engine=Sökmotor
+Custom search URL=Anpassad sökadress
+Custom…=Anpassad…
+Cookies=Kakor
+Accept all cookies=Godkänn alla kakor
+Block third-party cookies=Blockera kakor från tredje part
+Block all cookies=Blockera alla kakor
+Send “Do Not Track”=Skicka ”Do Not Track”
+Send Global Privacy Control (GPC)=Skicka Global Privacy Control (GPC)
+Strip tracking parameters from links=Ta bort spårningsparametrar från länkar
+Try HTTPS first on every site=Försök med HTTPS först på alla webbplatser
+Block dangerous sites (Google Safe Browsing and a local list)=Blockera farliga webbplatser (Google Safe Browsing och en lokal lista)
+Content=Innehåll
+Load images=Läs in bilder
+Enable JavaScript=Aktivera JavaScript
+Enable WebGL (3D graphics; turning it on takes effect after a restart)=Aktivera WebGL (3D-grafik; börjar gälla efter omstart)
+Enable local storage=Aktivera lokal lagring
+Enable cache=Aktivera cacheminne
+Clear all browsing data=Rensa all webbläsardata
+Browsing data cleared=Webbläsardata rensad
+Save=Spara
+Saved.=Sparat.
+Changes apply to newly opened pages.=Ändringarna gäller för sidor som öppnas härefter.
+# --- History page (about:history) ---
+Recently visited pages.=Nyligen besökta sidor.
+No history yet.=Ingen historik ännu.
+# --- About page (about:northstar) and license pages ---
+About Northstar Web Browser=Om Northstar Web Browser
+Version=Version
+Start=Start
+A small, independent web browser written in C.=En liten, oberoende webbläsare skriven i C.
+Release notes=Versionsinformation
+Technical details=Tekniska detaljer
+Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser är fri programvara, distribuerad under GNU General Public License, version 3 eller senare.
+Third-party software notices=Meddelanden om programvara från tredje part

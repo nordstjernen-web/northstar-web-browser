@@ -9,14 +9,8 @@ Home=Kezdőlap
 Menu=Menü
 Bookmarks=Könyvjelzők
 Settings=Beállítások
-Loading=Betöltés
 Loading…=Betöltés…
 Done=Kész
-Go back one page=Ugrás egy oldallal vissza
-Go forward one page=Ugrás egy oldallal előre
-Reload this page=Az oldal újratöltése
-Stop loading this page=Az oldal betöltésének leállítása
-Go to the home page=Ugrás a kezdőlapra
 Address and search bar=Cím- és keresősáv
 Page location=Oldal címe
 Search or enter a URL=Keressen, vagy adjon meg egy URL-t
@@ -27,12 +21,10 @@ Quit=Kilépés
 Continue=Folytatás
 Northstar crashed the last time it ran.=A Northstar a legutóbbi futásakor összeomlott.
 Failed to load page=Az oldal betöltése sikertelen
-Stopped after too many redirects=Leállítva túl sok átirányítás miatt
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Biztonságos — a tanúsítvány érvényes
 Not secure — the connection is not encrypted=Nem biztonságos — a kapcsolat nem titkosított
 Not secure — the certificate is not trusted=Nem biztonságos — a tanúsítvány nem megbízható
-Certificate errors are being ignored=A tanúsítványhibák figyelmen kívül hagyva
 # --- Main menu ---
 Find in Page=Keresés az oldalon
 Full Screen=Teljes képernyő
@@ -54,39 +46,24 @@ Open Link=Hivatkozás megnyitása
 Copy Link Address=Hivatkozás címének másolása
 Copy Page Address=Oldal címének másolása
 Copied to clipboard=Vágólapra másolva
-Copied link address=Hivatkozás címe másolva
-Copied page address=Oldal címe másolva
-Copied selection=Kijelölés másolva
 # --- Find bar ---
-Find in page=Keresés az oldalon
 No results=Nincs találat
 Previous match=Előző találat
 Next match=Következő találat
-Previous match (Shift+Enter)=Előző találat (Shift+Enter)
-Next match (Enter)=Következő találat (Enter)
 Close search=Keresés bezárása
-Close (Esc)=Bezárás (Esc)
 # --- Bookmarks ---
-Bookmark this page=Oldal hozzáadása a könyvjelzőkhöz
 Bookmark added=Könyvjelző hozzáadva
 Bookmark removed=Könyvjelző eltávolítva
 Bookmarked — open bookmarks=Könyvjelzők között — könyvjelzők megnyitása
 Remove bookmark=Könyvjelző eltávolítása
-Remove this bookmark=E könyvjelző eltávolítása
 No bookmarks yet=Még nincsenek könyvjelzők
 # --- Downloads, saving, printing ---
-Show downloads=Letöltések megjelenítése
 Nothing downloaded yet=Még nincs letöltés
 Open=Megnyitás
 Open folder=Mappa megnyitása
 Failed=Sikertelen
 Could not save page=Az oldal mentése sikertelen
-Save page as PNG=Oldal mentése PNG-ként
 Print=Nyomtatás
-Print this page=Az oldal nyomtatása
-Nothing to print=Nincs mit nyomtatni
-Reset zoom=Nagyítás visszaállítása
-Reset zoom (Ctrl+0)=Nagyítás visszaállítása (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s most teljes képernyős. Kilépéshez nyomja meg az Esc billentyűt.
 You are now in full screen. Press Esc to exit.=Most teljes képernyős módban van. Kilépéshez nyomja meg az Esc billentyűt.
@@ -97,7 +74,6 @@ Not now=Most nem
 Dismiss=Elvetés
 # --- Start page (about:start) ---
 Search=Keresés
-Search the web=Keresés a weben
 Search __ND_SEARCH_NAME__=Keresés __ND_SEARCH_NAME__
 Privacy=Adatvédelem
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Kicsi, független webböngésző,
 Release notes=Kiadási megjegyzések
 Technical details=Technikai részletek
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=A Northstar Web Browser szabad szoftver, amelyet a GNU General Public License 3-as vagy későbbi verziója alapján terjesztenek.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Harmadik féltől származó szoftverekre vonatkozó közlemények

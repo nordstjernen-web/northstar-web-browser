@@ -1922,7 +1922,7 @@ on_result(gpointer data)
                 goto done;
             }
             post_emit(v, NS_PROC_EVT_STATUS,
-                      ns_i18n("Stopped after too many redirects"));
+                      "Stopped after too many redirects");
         }
         v->js_redirects = 0;
         g_free(v->current_url);
@@ -2050,7 +2050,7 @@ on_result(gpointer data)
         if (res->href && *res->href && v->area) {
             gdk_clipboard_set_text(gtk_widget_get_clipboard(v->area),
                                    res->href);
-            post_emit(v, NS_PROC_EVT_STATUS, ns_i18n("Copied selection"));
+            post_emit(v, NS_PROC_EVT_STATUS, ns_i18n("Copied to clipboard"));
         }
     } else if (res->type == RES_KEY) {
         if (res->seq != v->key_seq)
@@ -2227,7 +2227,7 @@ on_result(gpointer data)
             print_run(v, res->print_pages, &res->print_setup);
             res->print_pages = NULL;
         } else {
-            post_emit(v, NS_PROC_EVT_STATUS, ns_i18n("Nothing to print"));
+            post_emit(v, NS_PROC_EVT_STATUS, "Nothing to print");
         }
         request_render(v);
     } else if (res->type == RES_CONSOLE) {
@@ -2239,7 +2239,7 @@ on_result(gpointer data)
                 gtk_text_buffer_set_text(
                     v->elements_buffer,
                     (res->href && *res->href) ? res->href
-                                              : ns_i18n("No matching element"),
+                                              : "No matching element",
                     -1);
         } else if (res->href && *res->href) {
             console_append(v, res->href);
@@ -2259,7 +2259,7 @@ on_result(gpointer data)
         }
         if (buf) {
             gtk_text_buffer_set_text(
-                buf, (res->href && *res->href) ? res->href : ns_i18n("(empty)"),
+                buf, (res->href && *res->href) ? res->href : "(empty)",
                 -1);
         }
     }
@@ -2514,7 +2514,7 @@ view_save_image(NsProcView *v)
         return;
     GtkRoot *root = gtk_widget_get_root(v->area);
     GtkFileDialog *dialog = gtk_file_dialog_new();
-    gtk_file_dialog_set_title(dialog, ns_i18n("Save page as PNG"));
+    gtk_file_dialog_set_title(dialog, ns_i18n("Save Page as Image…"));
     const char *t = (v->current_title && *v->current_title)
         ? v->current_title : "page";
     char *name = g_strdup_printf("%s.png", t);
@@ -2661,7 +2661,7 @@ view_save_page(NsProcView *v)
     }
     GtkRoot *root = gtk_widget_get_root(v->area);
     GtkFileDialog *dialog = gtk_file_dialog_new();
-    gtk_file_dialog_set_title(dialog, ns_i18n("Save Page As"));
+    gtk_file_dialog_set_title(dialog, ns_i18n("Save Page As…"));
     char *name = save_page_initial_name(v, url);
     gtk_file_dialog_set_initial_name(dialog, name);
     SavePageCtx *c = g_new0(SavePageCtx, 1);
@@ -2699,7 +2699,7 @@ on_ctx_copy_url(GSimpleAction *a, GVariant *p, gpointer ud)
 {
     (void)a; (void)p;
     NsProcView *v = ud;
-    ctx_set_clipboard(v, v->current_url, ns_i18n("Copied page address"));
+    ctx_set_clipboard(v, v->current_url, ns_i18n("Copied to clipboard"));
 }
 
 static void
@@ -2716,7 +2716,7 @@ on_ctx_copy_link(GSimpleAction *a, GVariant *p, gpointer ud)
 {
     (void)a; (void)p;
     NsProcView *v = ud;
-    ctx_set_clipboard(v, v->ctx_link, ns_i18n("Copied link address"));
+    ctx_set_clipboard(v, v->ctx_link, ns_i18n("Copied to clipboard"));
 }
 
 static void
@@ -3661,7 +3661,7 @@ static void
 console_add_tab(NsProcView *v, GtkWidget *child, const char *title)
 {
     gtk_notebook_append_page(GTK_NOTEBOOK(v->console_notebook), child,
-                             gtk_label_new(ns_i18n(title)));
+                             gtk_label_new(title));
 }
 
 /* Builds the devtools window: Console, Network, Performance, Layout and Elements tabs. */
@@ -3675,12 +3675,12 @@ build_console_window(NsProcView *v)
     GtkWidget *spacer = gtk_label_new("");
     gtk_widget_set_hexpand(spacer, TRUE);
     GtkWidget *refresh = gtk_button_new_from_icon_name("view-refresh-symbolic");
-    gtk_widget_set_tooltip_text(refresh, ns_i18n("Refresh"));
-    set_accessible_label(refresh, ns_i18n("Refresh"));
+    gtk_widget_set_tooltip_text(refresh, "Refresh");
+    set_accessible_label(refresh, "Refresh");
     g_signal_connect(refresh, "clicked", G_CALLBACK(on_console_refresh), v);
     GtkWidget *clear = gtk_button_new_from_icon_name("edit-clear-symbolic");
-    gtk_widget_set_tooltip_text(clear, ns_i18n("Clear"));
-    set_accessible_label(clear, ns_i18n("Clear"));
+    gtk_widget_set_tooltip_text(clear, "Clear");
+    set_accessible_label(clear, "Clear");
     g_signal_connect(clear, "clicked", G_CALLBACK(on_console_clear), v);
     gtk_box_append(GTK_BOX(header), spacer);
     gtk_box_append(GTK_BOX(header), refresh);
@@ -3694,7 +3694,7 @@ build_console_window(NsProcView *v)
         console_make_view(&v->console_view, &v->console_buffer, TRUE);
     v->console_entry = gtk_entry_new();
     gtk_entry_set_placeholder_text(GTK_ENTRY(v->console_entry),
-                                   ns_i18n("Evaluate JavaScript and press Enter"));
+                                   "Evaluate JavaScript and press Enter");
     g_signal_connect(v->console_entry, "activate",
                      G_CALLBACK(on_console_eval), v);
     gtk_box_append(GTK_BOX(console_page), console_scroll);
@@ -3715,7 +3715,7 @@ build_console_window(NsProcView *v)
     v->inspect_entry = gtk_entry_new();
     gtk_entry_set_placeholder_text(
         GTK_ENTRY(v->inspect_entry),
-        ns_i18n("Inspect: CSS selector, then Enter"));
+        "Inspect: CSS selector, then Enter");
     g_signal_connect(v->inspect_entry, "activate",
                      G_CALLBACK(on_inspect_activate), v);
     gtk_box_append(GTK_BOX(elements_page), elements_scroll);
@@ -3730,7 +3730,7 @@ build_console_window(NsProcView *v)
 
     v->console_window = gtk_window_new();
     gtk_window_set_title(GTK_WINDOW(v->console_window),
-                         ns_i18n("Developer Tools"));
+                         "Developer Tools");
     gtk_window_set_default_size(GTK_WINDOW(v->console_window),
                                 ns_ui_px(720), ns_ui_px(420));
     gtk_window_set_destroy_with_parent(GTK_WINDOW(v->console_window), TRUE);
@@ -3751,7 +3751,7 @@ build_search_bar(NsProcView *v)
 
     v->search_entry = gtk_search_entry_new();
     gtk_widget_set_size_request(v->search_entry, ns_ui_px(220), -1);
-    set_accessible_label(v->search_entry, ns_i18n("Find in page"));
+    set_accessible_label(v->search_entry, ns_i18n("Find in Page"));
     g_signal_connect(v->search_entry, "search-changed",
                      G_CALLBACK(on_search_changed), v);
     g_signal_connect(v->search_entry, "activate",
@@ -3769,9 +3769,15 @@ build_search_bar(NsProcView *v)
     GtkWidget *prev = gtk_button_new_from_icon_name("go-up-symbolic");
     GtkWidget *next = gtk_button_new_from_icon_name("go-down-symbolic");
     GtkWidget *close = gtk_button_new_from_icon_name("window-close-symbolic");
-    gtk_widget_set_tooltip_text(prev, ns_i18n("Previous match (Shift+Enter)"));
-    gtk_widget_set_tooltip_text(next, ns_i18n("Next match (Enter)"));
-    gtk_widget_set_tooltip_text(close, ns_i18n("Close (Esc)"));
+    g_autofree char *prev_tip =
+        g_strdup_printf("%s (Shift+Enter)", ns_i18n("Previous match"));
+    g_autofree char *next_tip =
+        g_strdup_printf("%s (Enter)", ns_i18n("Next match"));
+    g_autofree char *close_tip =
+        g_strdup_printf("%s (Esc)", ns_i18n("Close search"));
+    gtk_widget_set_tooltip_text(prev, prev_tip);
+    gtk_widget_set_tooltip_text(next, next_tip);
+    gtk_widget_set_tooltip_text(close, close_tip);
     set_accessible_label(prev, ns_i18n("Previous match"));
     set_accessible_label(next, ns_i18n("Next match"));
     set_accessible_label(close, ns_i18n("Close search"));

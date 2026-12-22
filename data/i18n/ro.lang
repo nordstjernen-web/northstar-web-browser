@@ -9,14 +9,8 @@ Home=Pagina principală
 Menu=Meniu
 Bookmarks=Marcaje
 Settings=Setări
-Loading=Se încarcă
 Loading…=Se încarcă…
 Done=Gata
-Go back one page=Înapoi cu o pagină
-Go forward one page=Înainte cu o pagină
-Reload this page=Reîncarcă această pagină
-Stop loading this page=Oprește încărcarea acestei pagini
-Go to the home page=Mergi la pagina principală
 Address and search bar=Bară de adrese și căutare
 Page location=Adresa paginii
 Search or enter a URL=Caută sau introdu un URL
@@ -27,12 +21,10 @@ Quit=Ieșire
 Continue=Continuă
 Northstar crashed the last time it ran.=Northstar s-a blocat ultima dată când a rulat.
 Failed to load page=Pagina nu a putut fi încărcată
-Stopped after too many redirects=Oprit după prea multe redirecționări
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Securizat — certificatul este valid
 Not secure — the connection is not encrypted=Nesecurizat — conexiunea nu este criptată
 Not secure — the certificate is not trusted=Nesecurizat — certificatul nu este de încredere
-Certificate errors are being ignored=Erorile de certificat sunt ignorate
 # --- Main menu ---
 Find in Page=Caută în pagină
 Full Screen=Ecran complet
@@ -54,39 +46,24 @@ Open Link=Deschide linkul
 Copy Link Address=Copiază adresa linkului
 Copy Page Address=Copiază adresa paginii
 Copied to clipboard=Copiat în clipboard
-Copied link address=Adresa linkului a fost copiată
-Copied page address=Adresa paginii a fost copiată
-Copied selection=Selecția a fost copiată
 # --- Find bar ---
-Find in page=Caută în pagină
 No results=Niciun rezultat
 Previous match=Potrivirea anterioară
 Next match=Potrivirea următoare
-Previous match (Shift+Enter)=Potrivirea anterioară (Shift+Enter)
-Next match (Enter)=Potrivirea următoare (Enter)
 Close search=Închide căutarea
-Close (Esc)=Închide (Esc)
 # --- Bookmarks ---
-Bookmark this page=Marchează această pagină
 Bookmark added=Marcaj adăugat
 Bookmark removed=Marcaj eliminat
 Bookmarked — open bookmarks=Marcată — deschide marcajele
 Remove bookmark=Elimină marcajul
-Remove this bookmark=Elimină acest marcaj
 No bookmarks yet=Încă nu există marcaje
 # --- Downloads, saving, printing ---
-Show downloads=Afișează descărcările
 Nothing downloaded yet=Nicio descărcare încă
 Open=Deschide
 Open folder=Deschide dosarul
 Failed=Eșuat
 Could not save page=Pagina nu a putut fi salvată
-Save page as PNG=Salvează pagina ca PNG
 Print=Imprimă
-Print this page=Imprimă această pagină
-Nothing to print=Nimic de imprimat
-Reset zoom=Resetează zoomul
-Reset zoom (Ctrl+0)=Resetează zoomul (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s este acum pe tot ecranul. Apăsați Esc pentru a ieși.
 You are now in full screen. Press Esc to exit.=Sunteți acum pe tot ecranul. Apăsați Esc pentru a ieși.
@@ -97,7 +74,6 @@ Not now=Nu acum
 Dismiss=Închide
 # --- Start page (about:start) ---
 Search=Caută
-Search the web=Caută pe web
 Search __ND_SEARCH_NAME__=Caută __ND_SEARCH_NAME__
 Privacy=Confidențialitate
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Un browser web mic și independen
 Release notes=Note de lansare
 Technical details=Detalii tehnice
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser este software liber, distribuit sub GNU General Public License, versiunea 3 sau ulterioară.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Notificări privind software-ul terților

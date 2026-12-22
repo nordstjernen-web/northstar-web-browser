@@ -9,14 +9,8 @@ Home=መነሻ
 Menu=ምናሌ
 Bookmarks=ዕልባቶች
 Settings=ቅንብሮች
-Loading=በመጫን ላይ
 Loading…=በመጫን ላይ…
 Done=ተጠናቋል
-Go back one page=አንድ ገጽ ወደኋላ ተመለስ
-Go forward one page=አንድ ገጽ ወደፊት ሂድ
-Reload this page=ይህን ገጽ እንደገና ጫን
-Stop loading this page=ይህን ገጽ መጫን አቁም
-Go to the home page=ወደ መነሻ ገጽ ሂድ
 Address and search bar=የአድራሻ እና የፍለጋ አሞሌ
 Page location=የገጽ አካባቢ
 Search or enter a URL=ይፈልጉ ወይም URL ያስገቡ
@@ -27,12 +21,10 @@ Quit=ውጣ
 Continue=ቀጥል
 Northstar crashed the last time it ran.=Northstar ባለፈው ሲሠራ በድንገት ተዘግቷል።
 Failed to load page=ገጹን መጫን አልተሳካም
-Stopped after too many redirects=ከብዙ አቅጣጫ ማዞሪያዎች በኋላ ቆሟል
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=ደህንነቱ የተጠበቀ — የምስክር ወረቀቱ ትክክለኛ ነው
 Not secure — the connection is not encrypted=ደህንነቱ ያልተጠበቀ — ግንኙነቱ አልተመሰጠረም
 Not secure — the certificate is not trusted=ደህንነቱ ያልተጠበቀ — የምስክር ወረቀቱ የታመነ አይደለም
-Certificate errors are being ignored=የምስክር ወረቀት ስህተቶች ችላ እየተባሉ ነው
 # --- Main menu ---
 Find in Page=በገጽ ውስጥ ፈልግ
 Full Screen=ሙሉ ማያ ገጽ
@@ -54,39 +46,24 @@ Open Link=አገናኙን ክፈት
 Copy Link Address=የአገናኝ አድራሻውን ቅዳ
 Copy Page Address=የገጽ አድራሻውን ቅዳ
 Copied to clipboard=ወደ ቅንጥብ ሰሌዳ ተቀድቷል
-Copied link address=የአገናኝ አድራሻው ተቀድቷል
-Copied page address=የገጽ አድራሻው ተቀድቷል
-Copied selection=ምርጫው ተቀድቷል
 # --- Find bar ---
-Find in page=በገጽ ውስጥ ፈልግ
 No results=ምንም ውጤቶች የሉም
 Previous match=ቀዳሚ ተዛማጅ
 Next match=ቀጣይ ተዛማጅ
-Previous match (Shift+Enter)=ቀዳሚ ተዛማጅ (Shift+Enter)
-Next match (Enter)=ቀጣይ ተዛማጅ (Enter)
 Close search=ፍለጋን ዝጋ
-Close (Esc)=ዝጋ (Esc)
 # --- Bookmarks ---
-Bookmark this page=ይህን ገጽ ዕልባት አድርግ
 Bookmark added=ዕልባት ታክሏል
 Bookmark removed=ዕልባት ተወግዷል
 Bookmarked — open bookmarks=ዕልባት ተደርጓል — ዕልባቶችን ክፈት
 Remove bookmark=ዕልባትን አስወግድ
-Remove this bookmark=ይህን ዕልባት አስወግድ
 No bookmarks yet=እስካሁን ምንም ዕልባቶች የሉም
 # --- Downloads, saving, printing ---
-Show downloads=ውርዶችን አሳይ
 Nothing downloaded yet=እስካሁን ምንም አልወረደም
 Open=ክፈት
 Open folder=አቃፊን ክፈት
 Failed=አልተሳካም
 Could not save page=ገጹን ማስቀመጥ አልተቻለም
-Save page as PNG=ገጹን እንደ PNG አስቀምጥ
 Print=አትም
-Print this page=ይህን ገጽ አትም
-Nothing to print=የሚታተም ምንም የለም
-Reset zoom=ማጉላትን ዳግም አስጀምር
-Reset zoom (Ctrl+0)=ማጉላትን ዳግም አስጀምር (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=%s አሁን ሙሉ ማያ ገጽ ላይ ነው። ለመውጣት Esc ይጫኑ።
 You are now in full screen. Press Esc to exit.=አሁን ሙሉ ማያ ገጽ ላይ ነዎት። ለመውጣት Esc ይጫኑ።
@@ -97,7 +74,6 @@ Not now=አሁን አይደለም
 Dismiss=አሰናብት
 # --- Start page (about:start) ---
 Search=ፈልግ
-Search the web=ድሩን ፈልግ
 Search __ND_SEARCH_NAME__=ፈልግ __ND_SEARCH_NAME__
 Privacy=ግላዊነት
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=በC የተጻፈ ትንሽ፣ �
 Release notes=የልቀት ማስታወሻዎች
 Technical details=ቴክኒካዊ ዝርዝሮች
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Northstar Web Browser ነፃ ሶፍትዌር ነው፣ በGNU General Public License፣ ስሪት 3 ወይም ከዚያ በኋላ ስር የሚሰራጭ።
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=የሶስተኛ ወገን ሶፍትዌር ማስታወቂያዎች

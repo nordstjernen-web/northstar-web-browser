@@ -9,14 +9,8 @@ Home=Αρχική
 Menu=Μενού
 Bookmarks=Σελιδοδείκτες
 Settings=Ρυθμίσεις
-Loading=Φόρτωση
 Loading…=Φόρτωση…
 Done=Ολοκληρώθηκε
-Go back one page=Μετάβαση μία σελίδα πίσω
-Go forward one page=Μετάβαση μία σελίδα εμπρός
-Reload this page=Ανανέωση αυτής της σελίδας
-Stop loading this page=Διακοπή φόρτωσης αυτής της σελίδας
-Go to the home page=Μετάβαση στην αρχική σελίδα
 Address and search bar=Γραμμή διευθύνσεων και αναζήτησης
 Page location=Τοποθεσία σελίδας
 Search or enter a URL=Αναζήτηση ή εισαγωγή URL
@@ -27,12 +21,10 @@ Quit=Έξοδος
 Continue=Συνέχεια
 Northstar crashed the last time it ran.=Το Northstar κατέρρευσε την τελευταία φορά που εκτελέστηκε.
 Failed to load page=Αποτυχία φόρτωσης σελίδας
-Stopped after too many redirects=Διακόπηκε μετά από πάρα πολλές ανακατευθύνσεις
 # --- Security indicator in the address bar ---
 Secure — the certificate is valid=Ασφαλής — το πιστοποιητικό είναι έγκυρο
 Not secure — the connection is not encrypted=Μη ασφαλής — η σύνδεση δεν είναι κρυπτογραφημένη
 Not secure — the certificate is not trusted=Μη ασφαλής — το πιστοποιητικό δεν είναι αξιόπιστο
-Certificate errors are being ignored=Τα σφάλματα πιστοποιητικού αγνοούνται
 # --- Main menu ---
 Find in Page=Εύρεση στη σελίδα
 Full Screen=Πλήρης οθόνη
@@ -54,39 +46,24 @@ Open Link=Άνοιγμα συνδέσμου
 Copy Link Address=Αντιγραφή διεύθυνσης συνδέσμου
 Copy Page Address=Αντιγραφή διεύθυνσης σελίδας
 Copied to clipboard=Αντιγράφηκε στο πρόχειρο
-Copied link address=Η διεύθυνση συνδέσμου αντιγράφηκε
-Copied page address=Η διεύθυνση σελίδας αντιγράφηκε
-Copied selection=Η επιλογή αντιγράφηκε
 # --- Find bar ---
-Find in page=Εύρεση στη σελίδα
 No results=Κανένα αποτέλεσμα
 Previous match=Προηγούμενο αποτέλεσμα
 Next match=Επόμενο αποτέλεσμα
-Previous match (Shift+Enter)=Προηγούμενο αποτέλεσμα (Shift+Enter)
-Next match (Enter)=Επόμενο αποτέλεσμα (Enter)
 Close search=Κλείσιμο αναζήτησης
-Close (Esc)=Κλείσιμο (Esc)
 # --- Bookmarks ---
-Bookmark this page=Προσθήκη σελίδας στους σελιδοδείκτες
 Bookmark added=Ο σελιδοδείκτης προστέθηκε
 Bookmark removed=Ο σελιδοδείκτης αφαιρέθηκε
 Bookmarked — open bookmarks=Στους σελιδοδείκτες — άνοιγμα σελιδοδεικτών
 Remove bookmark=Αφαίρεση σελιδοδείκτη
-Remove this bookmark=Αφαίρεση αυτού του σελιδοδείκτη
 No bookmarks yet=Δεν υπάρχουν ακόμα σελιδοδείκτες
 # --- Downloads, saving, printing ---
-Show downloads=Εμφάνιση λήψεων
 Nothing downloaded yet=Δεν υπάρχουν ακόμα λήψεις
 Open=Άνοιγμα
 Open folder=Άνοιγμα φακέλου
 Failed=Απέτυχε
 Could not save page=Δεν ήταν δυνατή η αποθήκευση της σελίδας
-Save page as PNG=Αποθήκευση σελίδας ως PNG
 Print=Εκτύπωση
-Print this page=Εκτύπωση αυτής της σελίδας
-Nothing to print=Δεν υπάρχει τίποτα για εκτύπωση
-Reset zoom=Επαναφορά ζουμ
-Reset zoom (Ctrl+0)=Επαναφορά ζουμ (Ctrl+0)
 # --- Full screen, permissions ---
 %s is now full screen. Press Esc to exit.=Το %s είναι τώρα σε πλήρη οθόνη. Πατήστε Esc για έξοδο.
 You are now in full screen. Press Esc to exit.=Βρίσκεστε τώρα σε πλήρη οθόνη. Πατήστε Esc για έξοδο.
@@ -97,7 +74,6 @@ Not now=Όχι τώρα
 Dismiss=Απόρριψη
 # --- Start page (about:start) ---
 Search=Αναζήτηση
-Search the web=Αναζήτηση στο διαδίκτυο
 Search __ND_SEARCH_NAME__=Αναζήτηση __ND_SEARCH_NAME__
 Privacy=Απόρρητο
 # --- Settings page (about:settings) ---
@@ -136,6 +112,4 @@ A small, independent web browser written in C.=Ένα μικρό, ανεξάρτ
 Release notes=Σημειώσεις έκδοσης
 Technical details=Τεχνικές λεπτομέρειες
 Northstar Web Browser is free software, distributed under the GNU General Public License, version 3 or later.=Το Northstar Web Browser είναι ελεύθερο λογισμικό, που διανέμεται υπό την GNU General Public License, έκδοση 3 ή νεότερη.
-GNU General Public License (GPL-3.0)=GNU General Public License (GPL-3.0)
-GNU General Public License=GNU General Public License
 Third-party software notices=Σημειώσεις λογισμικού τρίτων

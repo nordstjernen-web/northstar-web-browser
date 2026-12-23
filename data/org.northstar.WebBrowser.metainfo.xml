@@ -59,6 +59,16 @@
   </branding>
 
   <releases>
+    <release version="1.0.34" date="2026-12-23">
+      <description>
+        <p>Translation and portability release.</p>
+        <ul>
+          <li>The interface is available in Norwegian Bokmål, Danish and Swedish.</li>
+          <li>The browser builds on an 80486, and printing a thread dump no longer crashes it on 32-bit x86 Linux.</li>
+          <li>The lexbor HTML parser is updated, with fixes for out-of-bounds reads and integer overflows.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.33" date="2026-12-21">
       <description>
         <p>Packaging release.</p>

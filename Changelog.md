@@ -4,6 +4,8 @@ Significant changes in each release:
 
 1.0.35:
 =======
+* The source tree has the build file, threat model and guidelines that
+  Anthropic's OSS Scanner uses to look for vulnerabilities (`.oss-scanner/`).
 * Chinese, Japanese and other input methods work: IBus is reached through
   its D-Bus portal, since the system call filter refuses the signal it
   probes its daemon with and only Latin letters were typed. Text being

@@ -940,6 +940,7 @@ static const char *const ns_seccomp_allowed_names[] = {
     "sigaltstack",
     "signalfd",
     "signalfd4",
+    "sigreturn",
     "socket",
     "socketpair",
     "splice",

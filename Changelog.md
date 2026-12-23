@@ -4,6 +4,9 @@ Significant changes in each release:
 
 1.0.35:
 =======
+* Security: a page that loads the same script file first as a module and
+  then as a classic script no longer crashes the browser. The cached
+  module bytecode was run as a classic script without being linked.
 * The source tree has the build file, threat model and guidelines that
   Anthropic's OSS Scanner uses to look for vulnerabilities (`.oss-scanner/`).
 * Chinese, Japanese and other input methods work: IBus is reached through

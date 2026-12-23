@@ -4,6 +4,12 @@ Significant changes in each release:
 
 1.0.34:
 =======
+* The build links on an 80486, such as the i486 edition of Tiny Hat Linux:
+  that CPU has no 8-byte compare-and-swap, so `Atomics` on 64-bit integers
+  needs libatomic, which is now linked where the compiler asks for it.
+* On 32-bit x86 Linux, `kill -QUIT` prints the thread dump and the browser
+  goes on. It crashed: the system call filter refused `sigreturn`, with
+  which a signal handler returns there.
 * Translations: the interface is available in Norwegian Bokmål, Danish
   and Swedish (`nb.lang`, `da.lang`, `sv.lang`). A system set to `no` or
   to Nynorsk reads the Bokmål catalogue.

@@ -33,6 +33,21 @@ if host_machine.system() != 'windows'
   quickjs_deps += dependency('threads')
 endif
 
+# Atomics on 64-bit integers are calls into libatomic where the CPU has no
+# 8-byte compare-and-swap, such as an 80486.
+if not cc.links('''
+    static unsigned long long v;
+    int main(void) { return (int)__atomic_fetch_add(&v, 1, __ATOMIC_SEQ_CST); }
+    ''', name: '64-bit atomics without libatomic')
+  # The shared one first: OpenSSL loads it, and glibc refuses to start a
+  # program that has a static copy as well.
+  atomic_dep = cc.find_library('atomic', static: false, required: false)
+  if not atomic_dep.found()
+    atomic_dep = cc.find_library('atomic', required: false)
+  endif
+  quickjs_deps += atomic_dep
+endif
+
 quickjs_lib = static_library(
   'quickjs',
   'quickjs.c',

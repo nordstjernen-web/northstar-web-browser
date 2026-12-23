@@ -1051,6 +1051,9 @@ ns_security_seccomp_init(void)
          * every process the user owns.  Every syscall that names its
          * target by process id is held to our own pid. */
         pid_t self = getpid();
+        /* libibus probes its daemon with kill(pid, 0), which this refuses,
+         * and then runs without it; its D-Bus portal needs no probe. */
+        g_setenv("IBUS_USE_PORTAL", "1", FALSE);
         static const char *const signal_by_pid[] = {
             "kill", "tgkill", "rt_sigqueueinfo", "rt_tgsigqueueinfo",
         };

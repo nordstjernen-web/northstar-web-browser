@@ -33,6 +33,9 @@ typedef struct {
     int                  stride;
     int                  animating;
     int                  caret_blinking;
+    int                  caret_x, caret_y;
+    int                  caret_h;      /* 0: no field has the caret */
+    int                  caret_secret; /* the field is a password field */
     int                  page_w;
     int                  page_h;
     int                  scroll_y;

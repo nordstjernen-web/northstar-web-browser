@@ -31935,6 +31935,41 @@ ns_event_adopt_interface(JSContext *ctx, JSValueConst ev, const char *iface)
     JS_FreeValue(ctx, global);
 }
 
+/* Marks whether an input method is composing, for isComposing on input and key events. */
+void
+ns_js_set_composing(ns_js *js, gboolean composing)
+{
+    if (js) js->composing = composing;
+}
+
+/* Fires a composition event, or the beforeinput or input event of composed text. */
+gboolean
+ns_js_dispatch_composition_event(ns_js *js, const ns_node *target,
+                                 const char *type, const char *data,
+                                 gboolean *default_prevented)
+{
+    if (default_prevented) *default_prevented = FALSE;
+    if (!js || !target || !type) return FALSE;
+    if (js->halted || js->in_pump) return FALSE;
+    JSContext *ctx = js->ctx;
+    gboolean is_input = g_str_has_suffix(type, "input");
+    JSValue event = ns_make_event(ctx, type, target);
+    JS_SetPropertyStr(ctx, event, "cancelable",
+                      JS_NewBool(ctx, strcmp(type, "compositionstart") == 0));
+    ns_event_define_readonly(ctx, event, "data",
+                             JS_NewString(ctx, data ? data : ""));
+    if (is_input) {
+        ns_event_define_readonly(ctx, event, "inputType",
+                                 JS_NewString(ctx, "insertCompositionText"));
+        ns_event_define_readonly(ctx, event, "isComposing",
+                                 JS_NewBool(ctx, js->composing));
+    }
+    ns_event_adopt_interface(ctx, event,
+                             is_input ? "InputEvent" : "CompositionEvent");
+    return ns_js_dispatch_built_event(js, target, type, event,
+                                      default_prevented);
+}
+
 /* Fires a non-bubbling ToggleEvent with oldState, newState and source. */
 static gboolean
 ns_js_fire_toggle_event(ns_js *js, const ns_node *target, const char *type,
@@ -32086,6 +32121,8 @@ ns_js_dispatch_key_event_full(ns_js *js, const ns_node *target, const char *type
     JS_SetPropertyStr(js->ctx, event, "altKey",   alt   ? JS_TRUE : JS_FALSE);
     JS_SetPropertyStr(js->ctx, event, "metaKey",  meta  ? JS_TRUE : JS_FALSE);
     JS_SetPropertyStr(js->ctx, event, "repeat",   JS_FALSE);
+    JS_SetPropertyStr(js->ctx, event, "isComposing",
+                      JS_NewBool(js->ctx, js->composing));
     return ns_js_dispatch_built_event(js, target, type, event, default_prevented);
 }
 

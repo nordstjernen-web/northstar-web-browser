@@ -914,6 +914,8 @@ ns_page_session_render(ns_page_session *s, int width, int height,
     scrub_line_breaks(out->download);
     out->animating = ns_browser_continuous(s->cur) ? 1 : 0;
     out->caret_blinking = ns_browser_caret_blinking(s->cur) ? 1 : 0;
+    (void)ns_browser_caret_rect(s->cur, &out->caret_x, &out->caret_y,
+                                &out->caret_h, &out->caret_secret);
     out->clipboard = ns_browser_has_pending_clipboard(s->cur) ? 1 : 0;
     ns_trace_complete("frame", unchanged ? "frame (unchanged)" : "frame",
                       frame_start, NULL);

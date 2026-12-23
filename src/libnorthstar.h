@@ -94,6 +94,18 @@ int ns_browser_continuous(ns_browser *browser);
 int ns_browser_needs_frame(ns_browser *browser);
 gint64 ns_browser_next_wake_us(ns_browser *browser);
 void ns_browser_set_frame_time(ns_browser *browser, gint64 frame_time_us);
+/* Kinds of ns_browser_key_full(). */
+enum {
+    NS_KEY_DOWN           = 0,
+    NS_KEY_UP             = 1,
+    NS_KEY_TEXT           = 2, /* text an input method committed */
+    NS_KEY_TYPED          = 3,
+    NS_KEY_PASTE          = 4,
+    NS_KEY_COMPOSE        = 5, /* key: composed text, keycode: caret in characters */
+    NS_KEY_COMPOSE_CANCEL = 6,
+};
+int ns_browser_caret_rect(ns_browser *browser, int *out_x, int *out_y,
+                          int *out_h, int *out_secret);
 int ns_browser_set_caret_blink_active(ns_browser *browser, int active);
 int ns_browser_caret_blinking(ns_browser *browser);
 char *ns_browser_title(ns_browser *browser);

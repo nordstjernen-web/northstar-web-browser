@@ -2,6 +2,21 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.35:
+=======
+* Chinese, Japanese and other input methods work: IBus is reached through
+  its D-Bus portal, since the system call filter refuses the signal it
+  probes its daemon with and only Latin letters were typed. Text being
+  composed is shown underlined in page fields, the candidate window opens
+  at the text cursor, and pages get the composition events.
+* The first key typed over a selected address is no longer lost with an
+  input method, and Enter and the arrow keys in the address bar act on the
+  text being composed first. Escape cancels that text, on pages too.
+* Copy, paste, select all, find, zoom, print and save shortcuts work on a
+  page while a Russian or other non-Latin keyboard layout is active, and
+  pages get the usual `keyCode` and `code` for those keys.
+* Settings offers Yandex, Baidu and Yahoo! JAPAN as search engines.
+
 1.0.34:
 =======
 * The build links on an 80486, such as the i486 edition of Tiny Hat Linux:

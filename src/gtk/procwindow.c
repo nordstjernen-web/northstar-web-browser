@@ -118,6 +118,7 @@ typedef struct {
     GtkWidget      *address;
     GtkEventController *address_focus;
     gboolean        address_quiet;
+    gboolean        composing;
     GtkWidget      *suggest_popover;
     GtkWidget      *suggest_list;
     char           *suggest_typed;
@@ -1110,6 +1111,17 @@ pw_set_status(ProcWindow *pw, const char *text)
         ? g_timeout_add_seconds(5, pw_status_expire, pw) : 0;
 }
 
+/* While an input method composes text, Escape is its key to cancel with. */
+static void
+pw_set_composing(ProcWindow *pw, gboolean composing)
+{
+    pw->composing = composing;
+    GAction *escape = g_action_map_lookup_action(G_ACTION_MAP(pw->window),
+                                                 "focus-page");
+    if (escape)
+        g_simple_action_set_enabled(G_SIMPLE_ACTION(escape), !composing);
+}
+
 /* Dispatches view events (title, URL, status, history, loading, zoom, download) to chrome. */
 static void
 on_view_notify(NsProcView *v, NsProcEvent evt, const char *text,
@@ -1133,6 +1145,9 @@ on_view_notify(NsProcView *v, NsProcEvent evt, const char *text,
     case NS_PROC_EVT_HISTORY:
         gtk_widget_set_sensitive(pw->back, ns_proc_view_can_back(v));
         gtk_widget_set_sensitive(pw->forward, ns_proc_view_can_forward(v));
+        break;
+    case NS_PROC_EVT_COMPOSING:
+        pw_set_composing(pw, text && *text == '1');
         break;
     case NS_PROC_EVT_LOADING: {
         gboolean was_loading = gtk_widget_get_visible(pw->spinner);
@@ -1488,6 +1503,25 @@ on_address_activate(GtkEntry *entry, gpointer user_data)
     g_free(resolved);
 }
 
+static void
+on_address_preedit_changed(GtkText *text, const char *preedit,
+                           gpointer user_data)
+{
+    (void)text;
+    ProcWindow *pw = user_data;
+    pw_set_composing(pw, preedit && *preedit);
+}
+
+static gboolean
+key_replaces_selection(guint keyval, GdkModifierType state)
+{
+    if (state & (GDK_CONTROL_MASK | GDK_ALT_MASK | GDK_SUPER_MASK |
+                 GDK_META_MASK))
+        return FALSE;
+    gunichar c = gdk_keyval_to_unicode(keyval);
+    return c && g_unichar_isprint(c);
+}
+
 /* Ctrl/Shift+Enter completes a bare name to www.NAME.com/.net/.org and navigates. */
 static gboolean
 on_address_key_pressed(GtkEventControllerKey *controller, guint keyval,
@@ -1496,6 +1530,12 @@ on_address_key_pressed(GtkEventControllerKey *controller, guint keyval,
     (void)controller;
     (void)keycode;
     ProcWindow *pw = ud;
+    if (pw->composing)
+        return FALSE;
+    /* An input method loses the first key when its text has to replace a
+     * selection, so the selection goes before it sees the key. */
+    if (key_replaces_selection(keyval, state))
+        gtk_editable_delete_selection(GTK_EDITABLE(pw->address));
     if (on_address_suggest_key(pw, keyval, state))
         return TRUE;
     if (keyval != GDK_KEY_Return && keyval != GDK_KEY_KP_Enter)
@@ -1913,7 +1953,8 @@ on_window_key_pressed(GtkEventControllerKey *controller, guint keyval,
     (void)state;
     ProcWindow *pw = user_data;
     GtkWindow *win = GTK_WINDOW(pw->window);
-    if (keyval == GDK_KEY_Escape && gtk_window_is_fullscreen(win)) {
+    if (keyval == GDK_KEY_Escape && !pw->composing &&
+        gtk_window_is_fullscreen(win)) {
         gtk_window_unfullscreen(win);
         gtk_window_maximize(win);
         return TRUE;
@@ -2090,6 +2131,9 @@ proc_window_new(GtkApplication *app, const char *home_url,
     set_accessible_label(pw->address, ns_i18n("Address and search bar"));
     g_signal_connect(pw->address, "activate",
                      G_CALLBACK(on_address_activate), pw);
+    g_signal_connect(gtk_editable_get_delegate(GTK_EDITABLE(pw->address)),
+                     "preedit-changed",
+                     G_CALLBACK(on_address_preedit_changed), pw);
     GtkEventController *addr_focus = gtk_event_controller_focus_new();
     g_signal_connect(addr_focus, "enter",
                      G_CALLBACK(on_address_focus_enter), pw);

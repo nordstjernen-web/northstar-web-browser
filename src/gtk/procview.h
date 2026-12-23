@@ -22,6 +22,7 @@ typedef enum {
     NS_PROC_EVT_STATUS,
     NS_PROC_EVT_HISTORY,
     NS_PROC_EVT_LOADING,
+    NS_PROC_EVT_COMPOSING, /* "1" while an input method composes text */
     NS_PROC_EVT_DOWNLOAD,
     NS_PROC_EVT_ZOOM
 } NsProcEvent;

@@ -70,6 +70,7 @@ typedef enum ns_inline_attr_kind {
     NS_INLINE_SMALL_CAPS,
     NS_INLINE_CARET,
     NS_INLINE_SELECTION,
+    NS_INLINE_COMPOSITION,
     NS_INLINE_ELEMENT,
     NS_INLINE_SPELLCHECK,
 } ns_inline_attr_kind;
@@ -315,6 +316,8 @@ void ns_layout_collect_images(const ns_box *root, GPtrArray *out_boxes);
 void ns_layout_collect_videos(const ns_box *root, GPtrArray *out_boxes);
 
 const char *ns_box_hit_link(const ns_box *root, double x, double y);
+void ns_layout_set_composition(gsize start, gsize len);
+gboolean ns_box_caret_rect(const ns_box *root, double *x, double *y, double *h);
 gboolean ns_box_text_field_caret_at(const ns_box *root, double x, double y,
                                     const ns_node *field, gboolean clamp,
                                     glong *out_cp);

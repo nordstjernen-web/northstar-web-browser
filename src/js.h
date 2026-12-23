@@ -247,6 +247,10 @@ struct ns_image;
 void ns_js_set_image_cache(ns_js *js, struct ns_image_cache *cache);
 const struct ns_image *ns_js_image_for_node(ns_js *js, const ns_node *el);
 
+void     ns_js_set_composing(ns_js *js, gboolean composing);
+gboolean ns_js_dispatch_composition_event(ns_js *js, const ns_node *target,
+                                          const char *type, const char *data,
+                                          gboolean *default_prevented);
 gboolean ns_js_dispatch_key_event(ns_js *js, const ns_node *target,
                                   const char *type,
                                   const char *key, const char *code, int key_code,

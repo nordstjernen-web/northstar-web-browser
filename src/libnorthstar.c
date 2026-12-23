@@ -113,6 +113,10 @@ struct ns_browser {
     char           *pending_post_ct;
     gsize           caret_byte;
     gsize           sel_anchor_byte;
+    /* text an input method is composing in the focused field; NULL if none */
+    const ns_node  *composition_node;
+    gsize           composition_start;
+    char           *composition_text;
     const ns_node  *caret_blink_node;
     gsize           caret_blink_byte;
     gsize           caret_blink_anchor;
@@ -289,6 +293,35 @@ static void browser_schedule_media_events(ns_browser *b);
 
 static void browser_relayout_impl(ns_browser *b);
 
+/* TRUE while the focused field still holds the text an input method is composing. */
+static gboolean
+browser_composing(const ns_browser *b)
+{
+    if (!b->composition_text || !b->js ||
+        ns_js_focused_node(b->js) != b->composition_node)
+        return FALSE;
+    const char *value = ns_node_editable_value(b->composition_node);
+    return value && b->composition_start <= strlen(value) &&
+           g_str_has_prefix(value + b->composition_start, b->composition_text);
+}
+
+/* Ends a composition, leaving its text in the field, and fires compositionend. */
+static void
+browser_end_composition(ns_browser *b)
+{
+    if (!b->composition_text) return;
+    char *text = g_steal_pointer(&b->composition_text);
+    const ns_node *node = b->composition_node;
+    b->composition_node = NULL;
+    b->composition_start = 0;
+    ns_js_set_composing(b->js, FALSE);
+    if (b->js && ns_js_focused_node(b->js) == node)
+        ns_js_dispatch_composition_event(b->js, node, "compositionend", text,
+                                         NULL);
+    b->dirty = TRUE;
+    g_free(text);
+}
+
 /* Relayouts and records a trace event with the cause. */
 static void
 browser_relayout(ns_browser *b)
@@ -352,6 +385,9 @@ browser_relayout_impl(ns_browser *b)
                            ns_element_get_attr(fn, "list") != NULL;
         ns_layout_set_datalist_open(dl_open);
     }
+    ns_layout_set_composition(b->composition_start,
+                              browser_composing(b) ? strlen(b->composition_text)
+                                                   : 0);
     b->styles = ns_engine_relayout(b->doc, b->base_url, b->vw, b->vh,
                                    b->images, b->anim, b->js,
                                    b->css_cache,
@@ -3639,6 +3675,7 @@ ns_browser_press(ns_browser *browser, int x, int y, int mods)
         browser_sync_js_selection(browser);
     }
     browser->selection_dragged = FALSE;
+    browser_end_composition(browser);
 
     const ns_node *node = browser_hit_node(browser, x, y);
     browser->media_seek_node = NULL;
@@ -4004,8 +4041,8 @@ ns_browser_release_at(ns_browser *browser, int x, int y, int *out_changed)
 
 /* Replaces a byte range of a control's value, firing beforeinput (cancellable) and input. */
 static void
-browser_input_replace(ns_browser *b, ns_node *node, gsize del_start,
-                      gsize del_end, const char *insert)
+browser_input_replace_as(ns_browser *b, ns_node *node, gsize del_start,
+                         gsize del_end, const char *insert, gboolean composed)
 {
     const char *cur = ns_node_editable_value(node);
     if (!cur) return;
@@ -4022,7 +4059,14 @@ browser_input_replace(ns_browser *b, ns_node *node, gsize del_start,
 
     if (b->js) {
         gboolean prevented = FALSE;
-        ns_js_dispatch_event(b->js, node, "beforeinput", &prevented);
+        if (composed) {
+            ns_js_dispatch_composition_event(b->js, node, "beforeinput", insert,
+                                             NULL);
+            ns_js_dispatch_composition_event(b->js, node, "compositionupdate",
+                                             insert, NULL);
+        } else {
+            ns_js_dispatch_event(b->js, node, "beforeinput", &prevented);
+        }
         if (prevented || ns_js_focused_node(b->js) != node) {
             g_string_free(s, TRUE);
             return;
@@ -4035,9 +4079,82 @@ browser_input_replace(ns_browser *b, ns_node *node, gsize del_start,
     if (b->js) {
         ns_js_set_control_selection(b->js, node, b->sel_anchor_byte,
                                     b->caret_byte);
-        ns_js_dispatch_event(b->js, node, "input", NULL);
+        if (composed)
+            ns_js_dispatch_composition_event(b->js, node, "input", insert, NULL);
+        else
+            ns_js_dispatch_event(b->js, node, "input", NULL);
         (void)ns_js_consume_mutated(b->js);
     }
+}
+
+static void
+browser_input_replace(ns_browser *b, ns_node *node, gsize del_start,
+                      gsize del_end, const char *insert)
+{
+    browser_input_replace_as(b, node, del_start, del_end, insert, FALSE);
+}
+
+/* The focused field's selection as an ordered byte range within its value. */
+static void
+browser_field_selection(ns_browser *b, const ns_node *field, gsize *lo,
+                        gsize *hi)
+{
+    gsize len = strlen(ns_node_editable_value(field));
+    b->caret_byte = MIN(b->caret_byte, len);
+    b->sel_anchor_byte = MIN(b->sel_anchor_byte, len);
+    *lo = MIN(b->sel_anchor_byte, b->caret_byte);
+    *hi = MAX(b->sel_anchor_byte, b->caret_byte);
+}
+
+/* Fires compositionstart and opens an empty composition over the selection. */
+static gboolean
+browser_begin_composition(ns_browser *b, const ns_node *field, gsize *lo,
+                          gsize *hi)
+{
+    browser_field_selection(b, field, lo, hi);
+    char *replaced = g_strndup(ns_node_editable_value(field) + *lo, *hi - *lo);
+    ns_js_dispatch_composition_event(b->js, field, "compositionstart",
+                                     replaced, NULL);
+    g_free(replaced);
+    if (ns_js_focused_node(b->js) != field || !ns_node_editable_value(field))
+        return FALSE;
+    browser_field_selection(b, field, lo, hi);
+    b->composition_node = field;
+    b->composition_start = *lo;
+    b->composition_text = g_strdup("");
+    ns_js_set_composing(b->js, TRUE);
+    return TRUE;
+}
+
+/* Puts composed text in the focused field in place of what was composed so
+ * far, with the caret at caret_chars (-1: after the text). */
+static void
+browser_compose(ns_browser *b, const char *text, int caret_chars)
+{
+    if (b->composition_text && !browser_composing(b))
+        browser_end_composition(b);
+    const ns_node *field = ns_js_focused_node(b->js);
+    if (!field || !ns_node_editable_value(field) ||
+        (!*text && !b->composition_text))
+        return;
+    gsize lo, hi;
+    if (b->composition_text) {
+        lo = b->composition_start;
+        hi = lo + strlen(b->composition_text);
+    } else if (!browser_begin_composition(b, field, &lo, &hi)) {
+        return;
+    }
+    g_free(b->composition_text);
+    b->composition_text = g_strdup(text);
+    browser_input_replace_as(b, (ns_node *)field, lo, hi, text, TRUE);
+    if (browser_composing(b) && caret_chars >= 0 &&
+        caret_chars < g_utf8_strlen(text, -1)) {
+        b->caret_byte = lo + (gsize)(g_utf8_offset_to_pointer(text,
+                                                              caret_chars) -
+                                     text);
+        b->sel_anchor_byte = b->caret_byte;
+    }
+    b->dirty = TRUE;
 }
 
 static gboolean browser_edit_key_apply(ns_browser *b, ns_node *node,
@@ -4224,8 +4341,9 @@ browser_select_key(ns_browser *browser, ns_node *select, const char *key,
 }
 
 /* Dispatches key events and default actions: text input, accesskey, Tab,
- * select, edit.  kind 0 is a keydown, 1 a keyup and 2 committed text (an
- * input method or a paste: inserted with no key events).  kind 3 is a key
+ * select, edit.  kind is one of NS_KEY_*: 0 is a keydown, 1 a keyup and 2
+ * and 4 committed and pasted text, inserted with no key events.  5 and 6
+ * update and cancel the text an input method is composing.  kind 3 is a key
  * press that produces a character: keydown, then keypress, then the default
  * action (the character typed into a focused field), each step skipped once
  * a listener cancels the event, as in other browsers. */
@@ -4245,21 +4363,25 @@ ns_browser_key_full(ns_browser *browser, int kind, const char *key,
         target = ns_node_find_first_element(browser->doc, "body");
     if (!target) return NULL;
 
-    if (kind == 2) {
+    if (kind == NS_KEY_PASTE) browser_end_composition(browser);
+    if (kind == NS_KEY_COMPOSE || kind == NS_KEY_COMPOSE_CANCEL) {
+        const char *text = kind == NS_KEY_COMPOSE && key ? key : "";
+        if (g_utf8_validate(text, -1, NULL))
+            browser_compose(browser, text, keycode);
+        if (!*text) browser_end_composition(browser);
+        browser->datalist_suppressed = FALSE;
+    } else if (kind == NS_KEY_TEXT || kind == NS_KEY_PASTE) {
         const ns_node *f = ns_js_focused_node(browser->js);
         if (f && ns_node_editable_value(f) && key && *key &&
             g_utf8_validate(key, -1, NULL)) {
-            const char *cur = ns_node_editable_value(f);
-            gsize cur_len = cur ? strlen(cur) : 0;
-            if (browser->caret_byte > cur_len)
-                browser->caret_byte = cur_len;
-            if (browser->sel_anchor_byte > cur_len)
-                browser->sel_anchor_byte = cur_len;
-            gsize lo = browser->sel_anchor_byte < browser->caret_byte
-                       ? browser->sel_anchor_byte : browser->caret_byte;
-            gsize hi = browser->sel_anchor_byte < browser->caret_byte
-                       ? browser->caret_byte : browser->sel_anchor_byte;
-            browser_input_replace(browser, (ns_node *)f, lo, hi, key);
+            if (browser_composing(browser)) {
+                browser_compose(browser, key, -1);
+                browser_end_composition(browser);
+            } else {
+                gsize lo, hi;
+                browser_field_selection(browser, f, &lo, &hi);
+                browser_input_replace(browser, (ns_node *)f, lo, hi, key);
+            }
             browser->datalist_suppressed = FALSE;
             browser->dirty = TRUE;
         }
@@ -4381,6 +4503,25 @@ ns_browser_focused_editable(ns_browser *browser)
         return 0;
     const ns_node *f = ns_js_focused_node(browser->js);
     return f && ns_node_editable_value(f) ? 1 : 0;
+}
+
+/* Page position and height of the focused field's caret, for placing an input
+ * method's candidate window, and whether it is a password field; 0 if none. */
+int
+ns_browser_caret_rect(ns_browser *browser, int *out_x, int *out_y, int *out_h,
+                      int *out_secret)
+{
+    if (!ns_browser_focused_editable(browser)) return 0;
+    double x = 0, y = 0, h = 0;
+    if (!ns_box_caret_rect(browser->layout, &x, &y, &h)) return 0;
+    const ns_node *field = ns_js_focused_node(browser->js);
+    const char *type = ns_node_is_tag(field, NS_TAG_INPUT)
+                       ? ns_element_get_attr(field, "type") : NULL;
+    *out_x = (int)CLAMP(x, -1e6, 1e8);
+    *out_y = (int)CLAMP(y, -1e6, 1e8);
+    *out_h = (int)CLAMP(ceil(h), 1.0, 1e4);
+    *out_secret = type && g_ascii_strcasecmp(type, "password") == 0;
+    return 1;
 }
 
 /* Updates caret blink phase (530ms) for the focused field; 1 if repaint is needed. */
@@ -4630,5 +4771,6 @@ ns_browser_close(ns_browser *browser)
     g_free(browser->search_query);
     g_free(browser->remote_ip);
     if (browser->console_buf) g_string_free(browser->console_buf, TRUE);
+    g_free(browser->composition_text);
     g_free(browser);
 }

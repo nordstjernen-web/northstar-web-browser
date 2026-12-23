@@ -1279,6 +1279,16 @@ static gboolean       g_focused_is_contenteditable_for_layout;
 static gsize          g_focused_caret_byte_for_layout;
 static gsize          g_focused_sel_anchor_byte_for_layout;
 static gboolean       g_datalist_open_for_layout;
+static gsize          g_composition_start_for_layout;
+static gsize          g_composition_end_for_layout;
+
+/* Byte range of the focused field's value an input method is composing; len 0 for none. */
+void
+ns_layout_set_composition(gsize start, gsize len)
+{
+    g_composition_start_for_layout = start;
+    g_composition_end_for_layout = start + len;
+}
 
 void
 ns_layout_set_open_select(const ns_node *select)
@@ -2955,7 +2965,10 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
             if (cb > vlen) cb = vlen;
             if (ab > vlen) ab = vlen;
             gsize caret_pos = start, anchor_pos = start;
+            gsize comp_start = start, comp_end = start;
             for (gsize i = 0; i <= vlen; i++) {
+                if (i == g_composition_start_for_layout) comp_start = ctx->out->len;
+                if (i == g_composition_end_for_layout) comp_end = ctx->out->len;
                 if (i == cb) caret_pos = ctx->out->len;
                 if (i == ab) anchor_pos = ctx->out->len;
                 if (i == vlen) break;
@@ -2966,6 +2979,7 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
             emit_active_link(ctx, start);
             if (focused) {
                 g_string_append(ctx->out, "\xc2\xa0");
+                emit_attr(ctx->attrs, NS_INLINE_COMPOSITION, comp_start, comp_end);
                 emit_caret(ctx, anchor_pos, caret_pos);
             }
             return;
@@ -3092,6 +3106,7 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
             gsize anchor_pos = val_start;
             gsize caret_byte = g_focused_caret_byte_for_layout;
             gsize anchor_byte = g_focused_sel_anchor_byte_for_layout;
+            gsize comp_start = val_start, comp_end = val_start;
             if (real_value && caret_byte > strlen(real_value))
                 caret_byte = strlen(real_value);
             if (real_value && anchor_byte > strlen(real_value))
@@ -3153,6 +3168,10 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
                                             ? anchor_byte - skip_bytes : 0;
                     if (anchor_in_shown > display_bytes) anchor_in_shown = display_bytes;
                     anchor_pos = val_start + anchor_in_shown;
+                    gsize from = MAX(g_composition_start_for_layout, skip_bytes);
+                    gsize to = MAX(g_composition_end_for_layout, skip_bytes);
+                    comp_start = val_start + MIN(from - skip_bytes, display_bytes);
+                    comp_end = val_start + MIN(to - skip_bytes, display_bytes);
                 } else if (focused) {
                     caret_pos = val_start;
                     anchor_pos = val_start;
@@ -3176,6 +3195,8 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
                 g_string_free(lp, TRUE);
                 caret_pos += shift;
                 anchor_pos += shift;
+                comp_start += shift;
+                comp_end += shift;
                 disp_end += shift;
                 val_start += shift;
             }
@@ -3184,6 +3205,7 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
             guint field_idx = ctx->attrs->len;
             emit_text_control(ctx, n, s, start, val_start, disp_end,
                               is_placeholder, focused, anchor_pos, caret_pos);
+            emit_attr(ctx->attrs, NS_INLINE_COMPOSITION, comp_start, comp_end);
             /* emit_text_control appends the field attr first; record where
              * the value sits in the run so a click can place the caret. */
             if (field_idx < ctx->attrs->len) {
@@ -3459,7 +3481,10 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
         if (anchor_byte > value_byte_len) anchor_byte = value_byte_len;
         gsize caret_pos = val_start;
         gsize anchor_pos = val_start;
+        gsize comp_start = val_start, comp_end = val_start;
         for (gsize i = 0; i <= value_byte_len; i++) {
+            if (i == g_composition_start_for_layout) comp_start = ctx->out->len;
+            if (i == g_composition_end_for_layout) comp_end = ctx->out->len;
             if (i == caret_byte) caret_pos = ctx->out->len;
             if (i == anchor_byte) anchor_pos = ctx->out->len;
             if (i == value_byte_len) break;
@@ -3503,6 +3528,8 @@ collect_walk(const ns_node *n, collector_ctx *ctx, int depth)
         guint field_idx = ctx->attrs->len;
         emit_text_control(ctx, n, s, start, val_start, disp_end,
                           is_placeholder, focused, anchor_pos, caret_pos);
+        if (focused)
+            emit_attr(ctx->attrs, NS_INLINE_COMPOSITION, comp_start, comp_end);
         /* As for a single-line field: where the value sits in the run, so a
          * click can place the caret.  The run shows every codepoint of the
          * value except carriage returns, with newlines as U+2028. */
@@ -5893,6 +5920,7 @@ inline_attr_is_text_only(ns_inline_attr_kind k)
     case NS_INLINE_METER:
     case NS_INLINE_CARET:
     case NS_INLINE_SELECTION:
+    case NS_INLINE_COMPOSITION:
         return FALSE;
     default:
         return TRUE;
@@ -17418,6 +17446,46 @@ ns_box_inline_rect_for_dom(const ns_box *root, const ns_node *target,
     if (w) *w = x1 - x0;
     if (h) *h = y1 - y0;
     return TRUE;
+}
+
+/* Finds the text caret below b, offset by dx/dy, as a page point and height. */
+static gboolean
+box_caret_rect(const ns_box *b, double dx, double dy, double *x, double *y,
+               double *h)
+{
+    if (b->kind == NS_BOX_INLINE && b->text && b->attrs)
+        for (guint i = 0; i < b->attrs->len; i++) {
+            const ns_inline_attr *r = &g_array_index(b->attrs, ns_inline_attr, i);
+            if (r->kind != NS_INLINE_CARET ||
+                !ns_paint_inline_range_extents(b, r->start, r->len, x, y, NULL,
+                                               h))
+                continue;
+            *x += b->x + dx;
+            *y += b->y + dy;
+            return TRUE;
+        }
+    double cdx = dx - b->scroll_x;
+    double cdy = dy - b->scroll_y;
+    for (const ns_box *c = b->first_child; c; c = c->next_sibling)
+        if (box_caret_rect(c, cdx, cdy, x, y, h)) return TRUE;
+    for (guint i = 0; b->inline_atomics && i < b->inline_atomics->len; i++) {
+        const ns_inline_atomic *atomic =
+            &g_array_index(b->inline_atomics, ns_inline_atomic, i);
+        if (atomic->box &&
+            box_caret_rect(atomic->box,
+                           cdx + b->x + atomic->owner_offset_x - atomic->box->x,
+                           cdy + b->y + atomic->owner_offset_y - atomic->box->y,
+                           x, y, h))
+            return TRUE;
+    }
+    return FALSE;
+}
+
+/* Page position and height of the focused field's caret; FALSE if none is laid out. */
+gboolean
+ns_box_caret_rect(const ns_box *root, double *x, double *y, double *h)
+{
+    return root && box_caret_rect(root, 0, 0, x, y, h);
 }
 
 /* Depth-first search for the first box generated by a DOM node. */

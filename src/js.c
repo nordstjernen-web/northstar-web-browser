@@ -60524,6 +60524,12 @@ ns_js_eval_bytecode_cached_in(JSContext *ctx, const char *top_url,
         JS_FreeValue(ctx, JS_GetException(ctx));
         return FALSE;
     }
+    /* A module script with the same URL and source shares this cache key;
+     * its bytecode is unresolved and must not run as a classic script. */
+    if (JS_VALUE_GET_TAG(fn) != JS_TAG_FUNCTION_BYTECODE) {
+        JS_FreeValue(ctx, fn);
+        return FALSE;
+    }
     *out_value = JS_EvalFunction(ctx, fn);
     if (out_compiled) *out_compiled = TRUE;
     return TRUE;

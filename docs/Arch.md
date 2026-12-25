@@ -17,6 +17,10 @@ meson setup builddir && meson compile -C builddir
 ./builddir/src/gtk/northstar
 ```
 
+Use plain `meson setup` here. `arch-meson` passes `--auto-features=enabled`
+and `--wrap-mode=nodownload`, so every optional feature becomes required and
+the pinned subprojects are not fetched; the PKGBUILD below handles both.
+
 ## Build the package
 
 ```sh

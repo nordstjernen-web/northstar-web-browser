@@ -21,6 +21,9 @@ Significant changes in each release:
   page while a Russian or other non-Latin keyboard layout is active, and
   pages get the usual `keyCode` and `code` for those keys.
 * Settings offers Yandex, Baidu and Yahoo! JAPAN as search engines.
+* The build no longer stops with "library 'mfuuid' not found" on Linux when
+  it is configured with `--auto-features=enabled`, as `arch-meson` does:
+  Media Foundation is looked for only on Windows.
 
 1.0.34:
 =======

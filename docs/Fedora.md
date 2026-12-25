@@ -34,8 +34,7 @@ Fedora's `%meson` passes `--auto-features=enabled`, so every `auto` feature
 in `meson.options` is required and its dependency is in `BuildRequires`:
 AV1 (dav1d), VP9 (libvpx), H.264 (OpenH264), GStreamer, AVIF, WebGL
 (libepoxy and glslang), WebAssembly (on `x86_64` and `aarch64`) and audio. Media Foundation, the
-Windows video backend, is switched off for the same reason, and one
-feature is left out:
+Windows video backend, is ignored on Linux, and one feature is left out:
 
     -Dpdfjs=disabled    # PDF.js is published as minified script with
                         # prebuilt WebAssembly modules

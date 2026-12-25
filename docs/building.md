@@ -364,7 +364,7 @@ once (`apt install ccache` / `dnf install ccache`). Optionally use the
 |--------|---------|--------|
 | `wasm` | `auto` | Build the WebAssembly JS API over the WAMR interpreter pinned in `subprojects/wamr.wrap`. `auto` turns it off on 32-bit x86, which WAMR does not support; disable it on other platforms WAMR does not support. |
 | `av1`, `vp9`, `h264` | `auto` | The built-in AV1 (libdav1d), VP9 (libvpx) and H.264 (OpenH264) `<video>` decoders, each built when its library is present. They decode where GStreamer or Media Foundation is not built in or has no decoder for the codec, and with `NS_VIDEO_DECODER=native`. Only Cisco-built OpenH264 binaries are covered by the H.264 patent license Cisco pays for. |
-| `mediafoundation` | `auto` | Decode `<video>` through Windows Media Foundation, the Windows default. Not built elsewhere. |
+| `mediafoundation` | `auto` | Decode `<video>` through Windows Media Foundation, the Windows default. Ignored on other systems. |
 | `audio` | `auto` | Enable in-process audio playback (needs SDL3 3.2 or newer). |
 | `gstreamer` | `auto` | Decode `<video>` through GStreamer decoder plugins. `auto` enables it on Linux when GStreamer (≥ 1.18, with gstreamer-app and gstreamer-video) is present, where it becomes the default video decoder; other platforms need `-Dgstreamer=enabled`. Not a required dependency: without it the native libdav1d/libvpx/OpenH264 backends decode video. |
 | `avif` | `auto` | Decode AVIF through libavif. Disabling drops a full AV1 decoder; AVIF images then fail to decode. |

@@ -391,10 +391,10 @@ and separable:
   `JS_ResetGlobalLexicals`, which drops a realm's global `let`, `const`
   and `class` bindings; used to release the realm of a frame document
   that is gone.
-- `subprojects/packagefiles/quickjs-regexp-legacy-statics.patch` — adds
-  the legacy `RegExp` statics every browser engine has (`RegExp.$1` to
-  `$9`, `lastMatch`, `lastParen`, `leftContext`, `rightContext`,
-  `input`), recorded per realm on each successful match.
+- `subprojects/packagefiles/quickjs-regexp-legacy-statics.patch` — the
+  legacy `RegExp` statics (`RegExp.$1` and the others) read as an empty
+  string when no match is recorded, instead of throwing, and
+  `String.prototype.replace` always records its matches in them.
 - `subprojects/packagefiles/quickjs-function-caller.patch` — makes
   `Function.prototype.caller` return the calling sloppy function of the
   same realm, or `null`, instead of throwing.
@@ -403,9 +403,6 @@ and separable:
   values.
 - `subprojects/packagefiles/quickjs-date-parse-unicode-space.patch` —
   `Date.parse` reads every white space character as a space.
-- `subprojects/packagefiles/quickjs-regexp-backpatch-oom.patch` — the
-  regexp compiler checks for an allocation failure before patching a
-  jump offset into its bytecode buffer.
 
 Meson applies them to the fetched sources at `meson setup`; the wrap
 files name them under `diff_files`. QuickJS ships no meson

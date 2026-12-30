@@ -24,6 +24,25 @@ Significant changes in each release:
 * The build no longer stops with "library 'mfuuid' not found" on Linux when
   it is configured with `--auto-features=enabled`, as `arch-meson` does:
   Media Foundation is looked for only on Windows.
+* Dependencies: QuickJS moves to master `f0fd61a` (22 commits after
+  `6daaa0f`): the content type check in `TypedArray.prototype.set`,
+  exceptions lost when a string is compared with a BigInt, escapes in
+  `RegExp.prototype.source`, the `space` argument of `JSON.stringify()`,
+  iterator closing in `Object.fromEntries` and `AggregateError`, argument
+  order in `Date.prototype.setYear()`, and `new super()` is a syntax
+  error. Upstream now has the legacy `RegExp` statics and the allocation
+  checks of the regexp compiler: `quickjs-regexp-backpatch-oom.patch` is
+  dropped, and `quickjs-regexp-legacy-statics.patch` keeps only what
+  upstream does differently from browsers. The script bytecode cache
+  format version is raised, so nothing the previous engine cached is read.
+* Dependencies: lexbor moves to master `9bca27e` (41 commits after
+  `c7d7c4a`): faster URL parsing, Unicode 18, missing validity criteria,
+  long labels and transitional processing in IDNA, missing UTF-8 and
+  UTF-16 encoding labels, GB18030-2005 code points in the GB18030 and GBK
+  encoders, exponential growth of nested `<selectedcontent>`, and
+  quadratic time in a `<select>` with many options. WAMR 2.4.6, Wuffs
+  0.4.0-alpha.13, pdfjs-dist 6.5.438, pl_mpeg, SDL 3.4.22, muon 0.7.1 and
+  the pinned actions are already at their latest upstream versions.
 
 1.0.34:
 =======

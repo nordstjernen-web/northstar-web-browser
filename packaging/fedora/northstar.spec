@@ -25,8 +25,8 @@ Source0:        https://github.com/nordstjernen-web/northstar-web-browser/archiv
 #   sh packaging/fedora/clean-sources.sh .
 %global wuffs_dir wuffs-0.4.0-alpha.13
 %global wamr_dir  wasm-micro-runtime-WAMR-2.4.6
-%global quickjs_commit 6daaa0f12ac4614ffe81376f6f86cc962d4693e7
-%global lexbor_commit  c7d7c4a56296393ed4aebf6294d64cd740466af7
+%global quickjs_commit f0fd61a8dcbd85ab6cacd6fb48bef919c0bb6930
+%global lexbor_commit  9bca27e0e199267b4f9b1e3bd678a85184d09406
 Source1:        %{wuffs_dir}-clean.tar.gz
 Source2:        %{wamr_dir}-clean.tar.gz
 Source3:        https://github.com/bellard/quickjs/archive/%{quickjs_commit}.tar.gz#/quickjs-%{quickjs_commit}.tar.gz

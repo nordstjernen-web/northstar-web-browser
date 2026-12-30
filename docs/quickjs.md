@@ -12,7 +12,7 @@ comparison of the two from that time.
 |---|---|
 | Source | [bellard/quickjs](https://github.com/bellard/quickjs) |
 | Wrap | `subprojects/quickjs.wrap`, always the subproject; a system QuickJS is never used |
-| Version | master `6daaa0f` (after the 2026-06-04 release) |
+| Version | master `f0fd61a` (after the 2026-06-04 release) |
 | `about:northstar` | `JavaScript (QuickJS) 2026-06-04` |
 
 ## How the engine is built
@@ -26,7 +26,7 @@ compiles the library objects the Makefile builds (`quickjs.c`, `dtoa.c`,
 on Windows) into a static library. Nothing is installed, and no `qjs` or
 `qjsc` is built.
 
-Eleven source patches ride on top, named by `diff_files`:
+Ten source patches ride on top, named by `diff_files`:
 
 - `quickjs-external-buffer-transfer.patch`:
   `ArrayBuffer.prototype.transfer()` refuses a buffer created without a
@@ -51,11 +51,12 @@ Eleven source patches ride on top, named by `diff_files`:
 - `quickjs-reset-global-lexicals.patch`: adds `JS_ResetGlobalLexicals`,
   which drops a realm's global `let`, `const` and `class` bindings. It
   releases what the realm of a navigated or removed frame document held.
-- `quickjs-regexp-legacy-statics.patch`: the legacy `RegExp` statics every
-  browser engine has: `RegExp.$1`…`$9`, `lastMatch`, `lastParen`,
-  `leftContext`, `rightContext` and `input`, with their `$&`, `$+`,
-  `` $` ``, `$'` and `$_` aliases, recorded per realm on each successful
-  match.
+- `quickjs-regexp-legacy-statics.patch`: two changes to upstream's legacy
+  `RegExp` statics (`RegExp.$1`…`$9`, `lastMatch`, `lastParen`,
+  `leftContext`, `rightContext`, `input` and their aliases). They read as
+  an empty string when no match is recorded, as in every browser, instead
+  of throwing, and the shortcut `String.prototype.replace` takes for a
+  string replacement records its matches too.
 - `quickjs-function-caller.patch`: `Function.prototype.caller` returns the
   sloppy function that called the receiver, or `null`, as in V8, instead of
   throwing. Strict, built-in and non-plain functions are hidden, and so
@@ -69,10 +70,6 @@ Eleven source patches ride on top, named by `diff_files`:
   white space character as a space, as V8 does. `toLocaleString` puts
   U+202F and U+00A0 in dates; upstream turned them into `x`, so such a
   string did not parse.
-- `quickjs-regexp-backpatch-oom.patch`: the regexp compiler checks its
-  bytecode buffer for an allocation failure before it patches a jump
-  offset into it. The buffer stops growing when memory runs out, and the
-  patch then wrote outside it.
 
 The browser does not link without them, which is why a system QuickJS is
 never taken.

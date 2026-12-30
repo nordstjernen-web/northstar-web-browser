@@ -69,7 +69,7 @@ MP3 audio is decoded by GStreamer (`mpg123audiodec` from
 the tree carries no MP3 decoder.
 
 Fedora packages neither QuickJS nor lexbor. Its `quickjs-ng` is a fork
-with a different API, and Northstar builds Fabrice Bellard's QuickJS with eleven
+with a different API, and Northstar builds Fabrice Bellard's QuickJS with ten
 patches its security checks depend on, so both stay bundled.
 
 ## Sources and the offline build

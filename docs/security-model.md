@@ -86,7 +86,9 @@ variables are documented in `docs/building.md`.
 
 A Seatbelt profile (`sandbox_init`) denies filesystem writes except to
 temporary and runtime directories, `/dev`, the browser's own directories
-and Downloads. Reads are not restricted.
+and Downloads. It also denies starting other programs, sending Apple
+events and writing preferences. Reads and Mach services are not
+restricted, so this is hardening, not a boundary.
 
 ### Windows
 

@@ -203,6 +203,7 @@ typedef struct ns_mut_target {
 } ns_mut_target;
 
 typedef struct ns_mut_observer {
+    JSContext *realm;       /* the constructor's; see ns_js_live_realm() */
     JSValue   cb;
     JSValue   wrapper;
     gboolean  disconnected;
@@ -1025,6 +1026,19 @@ ns_js_calling_realm(ns_js *js, JSContext *ctx)
     for (guint i = 0; outer && i < js->frame_ctxs->len; i++)
         if (g_ptr_array_index(js->frame_ctxs, i) == outer) return outer;
     return caller;
+}
+
+/* The realm an observer or a promise was made in, while it exists, else
+ * the current one.  What the engine makes for its callback (records,
+ * entries, errors) must come from there: an object of the page's realm
+ * handed to a frame of another origin leads to the page's constructors. */
+JSContext *
+ns_js_live_realm(const ns_js *js, JSContext *realm)
+{
+    if (realm && realm == js->main_realm_ctx) return realm;
+    for (guint i = 0; realm && js->frame_ctxs && i < js->frame_ctxs->len; i++)
+        if (g_ptr_array_index(js->frame_ctxs, i) == realm) return realm;
+    return js->ctx;
 }
 
 /* The document a DOM function should take for "the current document" when
@@ -26528,9 +26542,10 @@ ns_mut_record_to_jsvalue(JSContext *ctx, const ns_mut_record_data *rd)
 
 /* Microtask: delivers queued MutationRecords to observers, then fires pending slotchange. */
 static JSValue
-ns_mut_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
+ns_mut_drain_job(JSContext *job_ctx, int argc, JSValueConst *argv)
 {
     (void)argc; (void)argv;
+    JSContext *ctx = job_ctx;
     ns_js *js = js_from_ctx(ctx);
     if (!js) return JS_UNDEFINED;
     js->mutation_drain_scheduled = FALSE;
@@ -26552,6 +26567,7 @@ ns_mut_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
         if (!o || o->disconnected || !o->records || o->records->len == 0) continue;
         GPtrArray *recs = o->records;
         o->records = g_ptr_array_new_with_free_func(ns_mut_record_free);
+        ctx = ns_js_live_realm(js, o->realm);
         JSValue arr = JS_NewArray(ctx);
         for (guint i = 0; i < recs->len; i++) {
             ns_mut_record_data *rd = g_ptr_array_index(recs, i);
@@ -26577,6 +26593,7 @@ ns_mut_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
         JS_FreeValue(ctx, arr);
         JS_FreeValue(ctx, (JSValue)call_args[1]);
     }
+    ctx = job_ctx;
     for (guint oi = 0; oi < pending_observers->len; oi++)
         JS_FreeValue(ctx, g_array_index(pending_observers, JSValue, oi));
     g_array_free(pending_observers, TRUE);
@@ -27506,6 +27523,7 @@ ns_window_observer_ctor(JSContext *ctx, JSValueConst this_val,
     }
     JS_FreeValue(ctx, proto);
     ns_mut_observer *o = g_new0(ns_mut_observer, 1);
+    o->realm = ctx;
     o->targets = g_array_new(FALSE, FALSE, sizeof(ns_mut_target));
     o->records = g_ptr_array_new_with_free_func(ns_mut_record_free);
     o->cb = JS_DupValue(ctx, argv[0]);
@@ -27603,6 +27621,7 @@ typedef struct ns_io_margin {
 } ns_io_margin;
 
 typedef struct ns_io_observer {
+    JSContext *realm;       /* the constructor's; see ns_js_live_realm() */
     JSValue   cb;
     JSValue   wrapper;
     JSValue   root_wrapper;
@@ -28176,6 +28195,7 @@ ns_intersection_observers_tick(ns_js *js)
     for (guint oi = 0; oi < n_observers && !js->halted; oi++) {
         ns_io_observer *o = ns_unwrap_io_observer(held[oi]);
         if (!o || o->disconnected || !o->targets) continue;
+        ctx = ns_js_live_realm(js, o->realm);
         JSValue entries = JS_UNDEFINED;
         guint n_entries = 0;
         for (guint i = 0; i < o->targets->len; i++) {
@@ -28359,6 +28379,7 @@ ns_intersection_observer_ctor(JSContext *ctx, JSValueConst this_val,
     }
     JS_FreeValue(ctx, proto);
     ns_io_observer *o = g_new0(ns_io_observer, 1);
+    o->realm = ctx;
     o->cb = JS_DupValue(ctx, argv[0]);
     o->wrapper = obj;
     o->root_wrapper = root_option;
@@ -28404,6 +28425,12 @@ ns_intersection_observer_ctor(JSContext *ctx, JSValueConst this_val,
     return obj;
 }
 
+/* An observing ResizeObserver, held, and the realm it observes from. */
+typedef struct {
+    JSContext *realm;
+    JSValue    obj;
+} ns_resize_observer;
+
 /* Adds or re-boxes a target in the observer's parallel arrays; tracks new observers. */
 static void
 ns_resize_observer_register(ns_js *js, JSContext *ctx, JSValueConst observer,
@@ -28419,8 +28446,10 @@ ns_resize_observer_register(ns_js *js, JSContext *ctx, JSValueConst observer,
         JS_FreeValue(ctx, targets);
         targets = JS_NewArray(ctx);
         JS_SetPropertyStr(ctx, observer, "__targets", JS_DupValue(ctx, targets));
-        JSValue dup = JS_DupValue(ctx, observer);
-        g_ptr_array_add(js->resize_observers, JS_VALUE_GET_PTR(dup));
+        ns_resize_observer *ro = g_new(ns_resize_observer, 1);
+        ro->realm = ctx;
+        ro->obj = JS_DupValue(ctx, observer);
+        g_ptr_array_add(js->resize_observers, ro);
     }
     if (!JS_IsArray(widths)) {
         JS_FreeValue(ctx, widths);
@@ -28525,12 +28554,15 @@ ns_resize_observers_tick(ns_js *js)
     /* A callback can disconnect any observer, its own included, which drops
      * the list's reference: hold every observer until the tick is over. */
     guint n_observers = js->resize_observers->len;
-    JSValue *held = g_new(JSValue, n_observers + 1);
-    for (guint oi = 0; oi < n_observers; oi++)
-        held[oi] = JS_DupValue(ctx, JS_MKPTR(JS_TAG_OBJECT,
-                                    g_ptr_array_index(js->resize_observers, oi)));
+    ns_resize_observer *held = g_new(ns_resize_observer, n_observers + 1);
+    for (guint oi = 0; oi < n_observers; oi++) {
+        held[oi] = *(ns_resize_observer *)g_ptr_array_index(js->resize_observers,
+                                                            oi);
+        JS_DupValue(ctx, held[oi].obj);
+    }
     for (guint oi = 0; oi < n_observers && !js->halted; oi++) {
-        JSValue observer = held[oi];
+        JSValue observer = held[oi].obj;
+        ctx = ns_js_live_realm(js, held[oi].realm);
         /* Disconnected by an earlier callback: it has no targets then. */
         JSValue cb = JS_GetPropertyStr(ctx, observer, "__cb");
         JSValue targets = JS_GetPropertyStr(ctx, observer, "__targets");
@@ -28592,7 +28624,7 @@ ns_resize_observers_tick(ns_js *js)
         JS_FreeValue(ctx, boxes);
     }
     for (guint oi = 0; oi < n_observers; oi++)
-        JS_FreeValue(ctx, held[oi]);
+        JS_FreeValue(ctx, held[oi].obj);
     g_free(held);
     js->observer_ticking = FALSE;
 }
@@ -28690,9 +28722,16 @@ ns_resize_observer_disconnect(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, this_val, "__boxes", JS_UNDEFINED);
     ns_js *js = js_from_ctx(ctx);
     if (js && js->resize_observers) {
-        void *ptr = JS_VALUE_GET_PTR(this_val);
-        if (g_ptr_array_remove(js->resize_observers, ptr))
-            JS_FreeValue(ctx, JS_MKPTR(JS_TAG_OBJECT, ptr));
+        for (guint i = 0; JS_IsObject(this_val) &&
+                          i < js->resize_observers->len; i++) {
+            ns_resize_observer *ro = g_ptr_array_index(js->resize_observers, i);
+            if (JS_VALUE_GET_PTR(ro->obj) != JS_VALUE_GET_PTR(this_val))
+                continue;
+            g_ptr_array_remove_index(js->resize_observers, i);
+            JS_FreeValue(ctx, ro->obj);
+            g_free(ro);
+            break;
+        }
     }
     return JS_UNDEFINED;
 }
@@ -60430,9 +60469,9 @@ ns_js_free(ns_js *js)
     g_clear_pointer(&js->intersection_observers, g_ptr_array_unref);
     if (js->resize_observers) {
         for (guint i = 0; i < js->resize_observers->len; i++) {
-            JSValue o = JS_MKPTR(JS_TAG_OBJECT,
-                                 g_ptr_array_index(js->resize_observers, i));
-            JS_FreeValue(js->ctx, o);
+            ns_resize_observer *ro = g_ptr_array_index(js->resize_observers, i);
+            JS_FreeValue(js->ctx, ro->obj);
+            g_free(ro);
         }
         g_ptr_array_free(js->resize_observers, TRUE);
         js->resize_observers = NULL;

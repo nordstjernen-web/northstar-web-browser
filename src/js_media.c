@@ -88,6 +88,12 @@ typedef struct {
     int        reported_height;
 } ns_media_player;
 
+/* A pending play() promise and the realm it was made in. */
+typedef struct {
+    JSContext *realm;
+    JSValue    fns[2];      /* resolve, reject */
+} ns_media_promise;
+
 typedef struct {
     ns_node   *el;
     char      *type;
@@ -121,8 +127,7 @@ media_player_find(ns_js *js, const ns_node *el)
 static void
 media_promise_pair_free(gpointer data)
 {
-    JSValue *pair = data;
-    g_free(pair);
+    g_free(data);
 }
 
 /* Returns the element's media player state, creating it with HTML defaults on first use. */
@@ -259,28 +264,29 @@ media_free_promises(JSContext *ctx, GPtrArray *promises)
 {
     if (!promises) return;
     for (guint i = 0; ctx && i < promises->len; i++) {
-        JSValue *pair = g_ptr_array_index(promises, i);
-        JS_FreeValue(ctx, pair[0]);
-        JS_FreeValue(ctx, pair[1]);
+        ns_media_promise *pr = g_ptr_array_index(promises, i);
+        JS_FreeValue(ctx, pr->fns[0]);
+        JS_FreeValue(ctx, pr->fns[1]);
     }
     g_ptr_array_free(promises, TRUE);
 }
 
 /* Resolves, or rejects with a DOMException, a list of pending play() promises. */
 static void
-media_settle_promises(JSContext *ctx, GPtrArray *promises,
+media_settle_promises(ns_js *js, GPtrArray *promises,
                       const char *error_name, const char *message)
 {
-    for (guint i = 0; ctx && i < promises->len; i++) {
-        JSValue *pair = g_ptr_array_index(promises, i);
+    for (guint i = 0; js->ctx && i < promises->len; i++) {
+        ns_media_promise *pr = g_ptr_array_index(promises, i);
+        JSContext *ctx = ns_js_live_realm(js, pr->realm);
         JSValue arg = error_name ? media_dom_error(ctx, error_name, message)
                                  : JS_UNDEFINED;
-        JSValue r = JS_Call(ctx, pair[error_name ? 1 : 0], JS_UNDEFINED, 1,
+        JSValue r = JS_Call(ctx, pr->fns[error_name ? 1 : 0], JS_UNDEFINED, 1,
                             &arg);
         JS_FreeValue(ctx, r);
         JS_FreeValue(ctx, arg);
     }
-    media_free_promises(ctx, promises);
+    media_free_promises(js->ctx, promises);
 }
 
 static void
@@ -300,7 +306,7 @@ media_task_run(ns_js *js, ns_media_task *task)
     if (task->promises) {
         GPtrArray *promises = task->promises;
         task->promises = NULL;
-        media_settle_promises(js->ctx, promises, task->error_name,
+        media_settle_promises(js, promises, task->error_name,
                               task->message);
         return;
     }
@@ -1429,13 +1435,14 @@ ns_media_play(JSContext *ctx, JSValueConst this_val,
         return ns_promise_reject_dom(ctx, "NotAllowedError",
             "play() failed because the user didn't interact with the "
             "document first.");
-    JSValue *pair = g_new0(JSValue, 2);
-    JSValue promise = JS_NewPromiseCapability(ctx, pair);
+    ns_media_promise *pr = g_new0(ns_media_promise, 1);
+    pr->realm = ctx;
+    JSValue promise = JS_NewPromiseCapability(ctx, pr->fns);
     if (JS_IsException(promise)) {
-        g_free(pair);
+        g_free(pr);
         return promise;
     }
-    g_ptr_array_add(p->play_promises, pair);
+    g_ptr_array_add(p->play_promises, pr);
     p->can_autoplay = FALSE;
     media_internal_play(p);
     return promise;

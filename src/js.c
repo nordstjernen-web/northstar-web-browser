@@ -45269,7 +45269,9 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
         }
         gboolean save = href && *href && ns_element_get_attr(act, "download") &&
                         js->download_cb;
-        if (!save && (ns_iframe_follow_href(ctx, act, href) ||
+        /* The frame's own location script handles fragments. */
+        if (!save && ((href && *href == '#' &&
+                       ns_iframe_follow_href(ctx, act, href)) ||
                       ns_js_follow_link_in_frame(js, act, href, NULL)))
             return JS_UNDEFINED;
         if (save) {
@@ -47784,20 +47786,25 @@ static const char ns_iframe_global_bootstrap[] =
     "  function crossWindow(target){"
     "    var proxy, loc = {}, childFrame = target.__ndChildFrame;"
     "    function denied(){ throw new DOMException('Blocked cross-origin frame access', 'SecurityError'); }"
-    "    Object.defineProperty(loc, 'href', { enumerable:true, set:function(v){ target.location.href=v; }, get:denied });"
-    "    loc.replace = function(v){ target.location.replace(v); };"
+    "    function guarded(f){"
+    "      var v; try { v = f(); } catch(e){ denied(); }"
+    "      return (v === null || (typeof v !== 'object' && typeof v !== 'function')) ? v : undefined;"
+    "    }"
+    "    function go(v){ v = '' + v; guarded(function(){ target.location.href = v; }); }"
+    "    Object.defineProperty(loc, 'href', { enumerable:true, set:go, get:denied });"
+    "    loc.replace = function(v){ v = '' + v; guarded(function(){ target.location.replace(v); }); };"
     "    proxy = new nsProxy({}, {__proto__: null,"
     "      get:function(t,p){"
     "        if(p==='window'||p==='self'||p==='frames'||p==='parent'||p==='top') return proxy;"
     "        if(p==='postMessage') return function(){ return nsApply(realWin.__nsPostMessageFrom, realWin, nsArgsWith(target, G.__ndWindowProxy || G, arguments)); };"
     "        if(p==='location') return loc;"
-    "        if(p==='closed') return !!target.closed;"
-    "        if(p==='length') return target.length >>> 0;"
-    "        if(p==='close'||p==='focus'||p==='blur') return function(){ return target[p](); };"
+    "        if(p==='closed') return !!guarded(function(){ return target.closed; });"
+    "        if(p==='length') return guarded(function(){ return target.length >>> 0; }) >>> 0;"
+    "        if(p==='close'||p==='focus'||p==='blur') return function(){ guarded(function(){ target[p](); }); };"
     "        if(p===Symbol.toStringTag) return 'Window';"
     "        if(typeof p==='string' && childFrame){ var cf=childFrame(p); if(cf) return cf; }"
     "        return denied(); },"
-    "      set:function(t,p,v){ if(p==='location'){ target.location.href=v; return true; } return denied(); },"
+    "      set:function(t,p,v){ if(p==='location'){ go(v); return true; } return denied(); },"
     "      has:function(t,p){ return p==='window'||p==='self'||p==='frames'||p==='parent'||p==='top'||"
     "        p==='postMessage'||p==='location'||p==='closed'||p==='length'||p==='close'||p==='focus'||p==='blur'; }"
     "    });"
@@ -48710,9 +48717,17 @@ static const char ns_cross_window_bootstrap[] =
     "  if (wmHas(cache, target)) return wmGet(cache, target);"
     "  var proxy, loc = {__proto__: null};"
     "  function denied(){ throw new DOMEx('Blocked cross-origin frame access', 'SecurityError'); }"
-    "  nsDefProp(loc, 'href', { __proto__: null, enumerable:true, set:function(v){ target.location.href=v; }, get:denied });"
-    "  nsDefProp(loc, 'replace', { __proto__: null, value: function(v){ target.location.replace(v); } });"
-    "  nsDefProp(loc, 'assign', { __proto__: null, value: function(v){ target.location.href=v; } });"
+    /* Only primitives cross: the other window's script may have replaced
+     * what is called there, so it gets no object of this side, and what it
+     * returns or throws stays there. */
+    "  function guarded(f){"
+    "    var v; try { v = f(); } catch(e){ denied(); }"
+    "    return (v === null || (typeof v !== 'object' && typeof v !== 'function')) ? v : undefined;"
+    "  }"
+    "  function go(v){ v = '' + v; guarded(function(){ target.location.href = v; }); }"
+    "  nsDefProp(loc, 'href', { __proto__: null, enumerable:true, set:go, get:denied });"
+    "  nsDefProp(loc, 'replace', { __proto__: null, value: function(v){ v = '' + v; guarded(function(){ target.location.replace(v); }); } });"
+    "  nsDefProp(loc, 'assign', { __proto__: null, value: function(v){ go(v); } });"
     "  function pm(){ return nsApply(G.__nsPostMessageFrom, G, nsArgsWith(target, G.__ndWindowProxy || G, arguments)); }"
     "  proxy = new nsProxy({}, {__proto__: null,"
     "    get:function(t,p){"
@@ -48722,12 +48737,12 @@ static const char ns_cross_window_bootstrap[] =
     "      if(p==='opener') return null;"
     "      if(p==='postMessage') return pm;"
     "      if(p==='location') return loc;"
-    "      if(p==='closed') return !!target.closed;"
-    "      if(p==='length') return target.length >>> 0;"
-    "      if(p==='close'||p==='focus'||p==='blur') return function(){ target[p](); };"
+    "      if(p==='closed') return !!guarded(function(){ return target.closed; });"
+    "      if(p==='length') return guarded(function(){ return target.length >>> 0; }) >>> 0;"
+    "      if(p==='close'||p==='focus'||p==='blur') return function(){ guarded(function(){ target[p](); }); };"
     "      if(p===toStringTag) return 'Window';"
     "      return denied(); },"
-    "    set:function(t,p,v){ if(p==='location'){ target.location.href=v; return true; } return denied(); },"
+    "    set:function(t,p,v){ if(p==='location'){ go(v); return true; } return denied(); },"
     "    has:function(t,p){ return typeof p === 'string' && p in allowed; },"
     "    ownKeys:function(){ return ['window','self','frames','parent','top','opener','postMessage',"
     "      'location','closed','length','close','focus','blur']; },"
@@ -59019,9 +59034,18 @@ ns_realmdoc_close(JSContext *ctx, JSValueConst this_val,
 static JSValue
 ns_document_get_currentScript(JSContext *ctx, JSValueConst this_val)
 {
-    (void)this_val;
     ns_js *jsx = js_from_ctx(ctx);
     if (!jsx || !jsx->current_script) return JS_NULL;
+    /* One script runs at a time for all documents: it is only the current
+     * one of the document it is in. */
+    const ns_node *doc = ns_unwrap_element(this_val);
+    if (!doc || doc->kind != NS_NODE_DOCUMENT)
+        doc = ns_js_doc_for_caller(jsx, ctx);
+    const ns_node *frame = ns_node_enclosing_frame(jsx->current_script);
+    const ns_node *own = frame ? ns_iframe_document_node(frame)
+                               : ns_node_root(jsx->current_script);
+    if (doc && own && own->kind == NS_NODE_DOCUMENT && own != doc)
+        return JS_NULL;
     return ns_make_element(ctx, jsx->current_script);
 }
 
@@ -65053,7 +65077,9 @@ ns_js_follow_link_in_frame(ns_js *js, const ns_node *link, const char *href,
         return ns_node_sandbox_blocks_target(js, link, target);
     const char *src_attr = ns_frame_src_attr(frame);
     const char *frame_url = ns_element_get_attr(frame, "data-nd-frame-url");
-    if (js->halted || !src_attr || !href || !*href) return TRUE;
+    if (js->halted || !src_attr || !href || !*href ||
+        ns_element_get_attr(frame, "srcdoc"))
+        return TRUE;
     const char *base = frame_url && *frame_url ? frame_url
                                                : ns_js_node_doc_base(js, link);
     g_autofree char *url = base ? ns_url_resolve(base, href) : NULL;

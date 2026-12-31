@@ -13878,14 +13878,24 @@ ns_post_message_to_target(JSContext *ctx, JSValue target,
         JS_FreeValue(ctx, tov);
         transfer = JS_GetPropertyStr(ctx, argv[1], "transfer");
     }
+    /* Without a target origin the message is for the sender's own origin
+     * only ("/"), as the HTML standard has it: never for any window. */
+    if (!want_origin) want_origin = g_strdup("/");
 
-    if (want_origin && strcmp(want_origin, "*") != 0) {
+    if (strcmp(want_origin, "*") != 0) {
         g_autofree char *actual = ns_window_origin_of(ctx, target);
         g_autofree char *wanted = NULL;
+        gboolean other_opaque = FALSE;
         if (strcmp(want_origin, "/") == 0) {
             JSValue src_win = JS_IsObject(source_override)
                 ? JS_DupValue(ctx, source_override) : JS_GetGlobalObject(caller);
             wanted = ns_window_origin_of(ctx, src_win);
+            /* Every opaque origin is named "null", and each is its own: only
+             * the sending window itself is of the sender's. */
+            if (pm_js && (!wanted || strcmp(wanted, "null") == 0)) {
+                JSContext *sr = ns_js_window_realm(pm_js, src_win);
+                other_opaque = !sr || sr != ns_js_window_realm(pm_js, target);
+            }
             JS_FreeValue(ctx, src_win);
         } else {
             char *colon = strchr(want_origin, ':');
@@ -13893,7 +13903,7 @@ ns_post_message_to_target(JSContext *ctx, JSValue target,
                 *c = g_ascii_tolower(*c);
             wanted = ns_url_origin_from(want_origin);
         }
-        gboolean match = actual && wanted &&
+        gboolean match = actual && wanted && !other_opaque &&
                          g_ascii_strcasecmp(wanted, actual) == 0;
         if (!match) {
             if (g_getenv("NS_DEBUG_POSTMESSAGE"))

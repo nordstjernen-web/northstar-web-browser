@@ -306,6 +306,14 @@ const char *ns_js_link_download_name(ns_js *js, const ns_node *link,
 /* URL of the document a link is in, or about:blank if its origin is opaque. */
 const char *ns_js_link_initiator(ns_js *js, const ns_node *link);
 
+/* A context of rt's page that can be used: ctx itself while it exists, else
+ * the current one; NULL while the page's script state is being freed.  For
+ * finalizers and for objects that can outlive the realm they were made in. */
+struct JSContext;
+struct JSRuntime;
+struct JSContext *ns_js_live_context(struct JSRuntime *rt,
+                                     struct JSContext *ctx);
+
 /* TRUE when a response's CSP sandbox gives its document an opaque origin. */
 gboolean ns_csp_header_sandbox_is_opaque(const char *csp_header);
 

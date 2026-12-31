@@ -287,6 +287,7 @@ struct ns_js {
      * inherits the nonce. */
     GHashTable   *nonced_scripts;
     gboolean      importer_nonced;   /* of the module being resolved */
+    gboolean      freeing;           /* contexts are going: see ns_js_live_context() */
     GHashTable   *frame_posts;
     GHashTable   *frame_initiators;
     ns_fetch_policy *fetch_policy;

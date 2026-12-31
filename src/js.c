@@ -1056,6 +1056,14 @@ ns_js_live_realm(const ns_js *js, JSContext *realm)
     return js->ctx;
 }
 
+JSContext *
+ns_js_live_context(JSRuntime *rt, JSContext *ctx)
+{
+    ns_js *js = rt ? JS_GetRuntimeOpaque(rt) : NULL;
+    if (!js || js->freeing) return NULL;
+    return ns_js_live_realm(js, ctx);
+}
+
 /* The document a DOM function should take for "the current document" when
  * its receiver does not name one.  js->current_doc is whichever document's
  * turn the engine is in, and a frame's script also runs outside its
@@ -59827,9 +59835,13 @@ ns_js_reset_runtime_state(ns_js *js)
     ns_js_drop_pending_rejections(js);
     ns_js_drop_native_realms(js);
     if (js->frame_ctxs) {
+        /* What is finalized meanwhile must not take a listed context for a
+         * live one. */
+        js->freeing = TRUE;
         for (guint i = 0; i < js->frame_ctxs->len; i++)
             JS_FreeContext(g_ptr_array_index(js->frame_ctxs, i));
         g_ptr_array_set_size(js->frame_ctxs, 0);
+        js->freeing = FALSE;
     }
     if (js->nonced_scripts) g_hash_table_remove_all(js->nonced_scripts);
 
@@ -60750,6 +60762,7 @@ ns_js_free(ns_js *js)
         js->frame_contexts = NULL;
     }
     ns_js_drop_pending_rejections(js);
+    js->freeing = TRUE;
     if (js->frame_ctxs) {
         for (guint i = 0; i < js->frame_ctxs->len; i++)
             JS_FreeContext(g_ptr_array_index(js->frame_ctxs, i));

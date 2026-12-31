@@ -186,7 +186,9 @@ disables the suite.
 - `sandbox` is enforced and intersected down nested frames:
   `allow-scripts`, `allow-same-origin` (storage throws, cookies empty),
   `allow-forms`, `allow-modals`, `allow-popups`, `allow-downloads` and
-  `allow-top-navigation`, for links and forms as for script.
+  `allow-top-navigation`, for links and forms as for script. A popup
+  replaces the page, there being no popup windows, so it needs
+  `allow-top-navigation` as well as `allow-popups`.
 - Shared memory (`SharedArrayBuffer`, shared `WebAssembly.Memory`) passes
   between threads only in cross-origin isolated documents and their
   workers.

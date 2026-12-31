@@ -1470,6 +1470,8 @@ ns_js_attach_idle(ns_js *js, GSourceFunc func, gpointer data)
 
 static void ns_storage_drain_deferred_events(ns_js *js);
 static JSContext *ns_js_window_realm(ns_js *js, JSValueConst window);
+static const ns_node *ns_js_frame_of_window(ns_js *js, JSValueConst window);
+static gboolean ns_js_is_window(ns_js *js, JSValueConst win);
 static const ns_csp *ns_js_realm_csp(ns_js *js, JSContext *ctx);
 static char *ns_js_caller_origin(ns_js *js, JSContext *ctx);
 static char *ns_js_caller_document_url(ns_js *js, JSContext *ctx);
@@ -5236,24 +5238,44 @@ ns_unwrap_element_mut(JSValueConst val)
     return JS_GetOpaque(val, ns_element_class_id);
 }
 
-/* Document node for a window object, falling back to iframe or current document. */
+/* Document node of a window object, known by its realm and never by its
+ * "document" property, which page script can change; for anything that is no
+ * window, the calling realm's document. */
 static ns_node *
 ns_window_document_for(JSContext *ctx, JSValueConst window)
 {
-    ns_node *target = NULL;
-    if (JS_IsObject(window)) {
-        JSValue doc = JS_GetPropertyStr(ctx, window, "document");
-        target = ns_unwrap_element_mut(doc);
-        if (JS_IsException(doc)) JS_FreeValue(ctx, JS_GetException(ctx));
-        JS_FreeValue(ctx, doc);
-        if (target && target->kind == NS_NODE_DOCUMENT) return target;
-    }
     ns_js *js = js_from_ctx(ctx);
-    if (js && js->iframe_doc_set) {
-        target = ns_unwrap_element_mut(js->iframe_doc);
+    if (!js) return NULL;
+    if (JS_IsObject(window)) {
+        const ns_node *frame = ns_js_frame_of_window(js, window);
+        if (frame) return ns_iframe_document_node(frame);
+        JSContext *realm = ns_js_window_realm(js, window);
+        if (realm) {
+            JSContext *main_ctx = js->main_realm_ctx ? js->main_realm_ctx
+                                                     : js->ctx;
+            /* The realm of a frame that is gone has no document. */
+            if (realm != main_ctx) return NULL;
+            return js->main_document ? (ns_node *)js->main_document
+                                     : js->current_doc;
+        }
+        /* A frame without a realm of its own is seen through a window of
+         * the page's realm; it shares the page's origin. */
+        if (ns_js_is_window(js, window)) {
+            JSValue doc = JS_GetPropertyStr(ctx, window, "document");
+            ns_node *target = ns_unwrap_element_mut(doc);
+            if (JS_IsException(doc)) JS_FreeValue(ctx, JS_GetException(ctx));
+            JS_FreeValue(ctx, doc);
+            if (target && target->kind == NS_NODE_DOCUMENT) return target;
+        }
+    }
+    JSContext *caller = ns_js_calling_realm(js, ctx);
+    if (js->iframe_doc_set && caller &&
+        (!js->main_realm_ctx || caller == js->main_realm_ctx)) {
+        ns_node *target = ns_unwrap_element_mut(js->iframe_doc);
         if (target && target->kind == NS_NODE_DOCUMENT) return target;
     }
-    return js ? js->current_doc : NULL;
+    return ns_js_caller_unknown(js, caller) ? NULL
+                                            : ns_js_doc_for_caller(js, ctx);
 }
 
 enum {
@@ -13439,7 +13461,6 @@ ns_window_message_channel(JSContext *ctx, JSValueConst this_val,
     return mc;
 }
 
-static const ns_node *ns_js_frame_of_window(ns_js *js, JSValueConst window);
 
 /* A frame's URL and origin as the browser loaded it.  A frame's script
  * can rewrite its own location object (location.href in a frame realm
@@ -13561,6 +13582,23 @@ ns_js_frame_of_window(ns_js *js, JSValueConst window)
         if (hit || outward == JS_VALUE_GET_PTR(window)) return iframe;
     }
     return NULL;
+}
+
+/* TRUE when win is a window of this page: a realm's global or the window a
+ * frame is seen as from outside. */
+static gboolean
+ns_js_is_window(ns_js *js, JSValueConst win)
+{
+    if (!js || !JS_IsObject(win)) return FALSE;
+    if (ns_js_window_realm(js, win) || ns_js_frame_of_window(js, win))
+        return TRUE;
+    if (!js->frame_windows) return FALSE;
+    GHashTableIter it;
+    gpointer w;
+    g_hash_table_iter_init(&it, js->frame_windows);
+    while (g_hash_table_iter_next(&it, NULL, &w))
+        if (w == JS_VALUE_GET_PTR(win)) return TRUE;
+    return FALSE;
 }
 
 /* Maps a MessageEvent source to the window view the receiving realm may see. */
@@ -13690,7 +13728,18 @@ ns_window_post_message_deliver_job(JSContext *ctx, int argc, JSValueConst *argv)
         JS_FreeValue(ctx, parent_global);
         JS_FreeValue(ctx, source);
     }
+    /* Page script can plant both the target and its forward property: an
+     * object that is no window must not be handed the sender's event. */
+    if (js && !ns_js_is_window(js, actual_target)) {
+        JS_FreeValue(ctx, actual_target);
+        JS_FreeValue(ctx, forwarded);
+        return JS_UNDEFINED;
+    }
     JSContext *receiving = ns_js_window_realm(js, actual_target);
+    if (!receiving && js && js->frame_contexts) {
+        const ns_node *rf = ns_js_frame_of_window(js, actual_target);
+        if (rf) receiving = g_hash_table_lookup(js->frame_contexts, rf);
+    }
     /* Rebuilt even within one realm: transferred ports must arrive as new
      * ports, never as the object the sender still holds. */
     JSValue delivered = receiving
@@ -13892,21 +13941,6 @@ ns_window_post_message_this(JSContext *ctx, JSValueConst this_val,
                                      JS_UNDEFINED, argc, argv);
 }
 
-/* Global of the realm owning the current document, approximating incumbent. */
-static JSValue
-ns_js_incumbent_window(ns_js *js)
-{
-    const ns_node *doc = js ? js->current_doc : NULL;
-    JSContext *main_ctx = js ? (js->main_realm_ctx ? js->main_realm_ctx
-                                                   : js->ctx) : NULL;
-    if (!doc || !main_ctx) return JS_UNDEFINED;
-    if (doc == js->main_document || !doc->parent)
-        return JS_GetGlobalObject(main_ctx);
-    JSContext *fctx = js->frame_contexts
-        ? g_hash_table_lookup(js->frame_contexts, doc->parent) : NULL;
-    return fctx ? JS_GetGlobalObject(fctx) : JS_UNDEFINED;
-}
-
 /* TRUE when win is the calling realm's own global or its frame's outward
  * window: the only sources a caller may claim for postMessage. */
 static gboolean
@@ -13946,11 +13980,25 @@ ns_window_post_message_from(JSContext *ctx, JSValueConst this_val,
     JSValue source = ns_post_message_source_is_callers(js_from_ctx(ctx),
                                                        caller, argv[1])
         ? JS_DupValue(ctx, argv[1]) : JS_GetGlobalObject(caller);
-    if (JS_VALUE_GET_PTR(argv[0]) == JS_VALUE_GET_PTR(argv[1])) {
-        JSValue incumbent = ns_js_incumbent_window(js_from_ctx(ctx));
-        if (JS_IsObject(incumbent)) {
+    /* A frame's own postMessage(), a script function of its realm, called
+     * by a document of the same origin: the source is the document that
+     * called.  Any other caller further out (the page, whose code may be
+     * what is running this frame's) must not lend the message its origin. */
+    if (pm_js && JS_VALUE_GET_PTR(argv[0]) == JS_VALUE_GET_PTR(argv[1])) {
+        JSContext *outer = JS_GetCallerRealmOutside(ctx, caller);
+        gboolean same = FALSE;
+        if (outer && ns_js_live_realm(pm_js, outer) == outer) {
+            /* Realms that are not native are of the page's origin; native
+             * ones have an origin recorded with their frame. */
+            gboolean on = ns_js_native_realm(pm_js, outer) != NULL;
+            gboolean cn = ns_js_native_realm(pm_js, caller) != NULL;
+            g_autofree char *oo = on ? ns_js_realm_origin(pm_js, outer) : NULL;
+            g_autofree char *co = cn ? ns_js_realm_origin(pm_js, caller) : NULL;
+            same = on == cn && (!on || ns_origin_equal(oo, co));
+        }
+        if (same) {
             JS_FreeValue(ctx, source);
-            source = incumbent;
+            source = JS_GetGlobalObject(outer);
         }
     }
     JSValue r = ns_post_message_to_target(ctx, JS_DupValue(ctx, argv[0]),
@@ -48047,7 +48095,8 @@ static const char ns_iframe_native_bootstrap[] =
     "  def('top',        { value: topWin, writable: true });"
     "  def('parent',     { value: parentWin, writable: true });"
     "  def('frames',     { value: win, writable: true });"
-    "  def('document',   { value: iframeDoc, writable: true, enumerable: true });"
+    "  nsDefProp(G, 'document', { __proto__: null, value: iframeDoc, writable: false,"
+    "                             enumerable: true, configurable: false });"
     "  def('history',    { value: hist, writable: true, enumerable: true });"
     "  def('location',   { enumerable: true, get: function(){ return loc; },"
     "                      set: function(v){ loc.href = v; } });"

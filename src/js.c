@@ -63800,7 +63800,7 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
 
 /* TRUE if X-Frame-Options or CSP frame-ancestors forbids this embedding. */
 static gboolean
-ns_iframe_framing_blocked(const char *embedder_url, const char *framed_url,
+ns_iframe_ancestor_blocked(const char *embedder_url, const char *framed_url,
                           ns_response *resp)
 {
     if (!resp) return FALSE;
@@ -63821,6 +63821,25 @@ ns_iframe_framing_blocked(const char *embedder_url, const char *framed_url,
         if (!allowed) return TRUE;
     }
     return FALSE;
+}
+
+/* TRUE if a framed response forbids any of the documents it would be in:
+ * the one with the frame, those around it, and the page. */
+static gboolean
+ns_iframe_framing_blocked(ns_js *js, const ns_node *iframe,
+                          const char *embedder_url, const char *framed_url,
+                          ns_response *resp)
+{
+    if (ns_iframe_ancestor_blocked(embedder_url, framed_url, resp)) return TRUE;
+    for (const ns_node *f = ns_js_node_frame(iframe); f;
+         f = ns_js_node_frame(f)) {
+        /* A frame without a URL of its own shows its embedder's document. */
+        const char *url = ns_element_get_attr(f, "data-nd-frame-url");
+        if (url && *url && ns_iframe_ancestor_blocked(url, framed_url, resp))
+            return TRUE;
+    }
+    return js->document_origin && *js->document_origin &&
+           ns_iframe_ancestor_blocked(js->document_origin, framed_url, resp);
 }
 
 /* Nearest inclusive ancestor document with its own registered CSP, or NULL. */
@@ -64113,7 +64132,8 @@ ns_js_load_iframe_now(ns_js *js, ns_node *iframe)
                                         resp->content_disposition,
                                         resp->x_content_type_options)
                 : NS_DOC_KIND_HTML;
-            if (resp && ns_iframe_framing_blocked(origin, abs_url, resp)) {
+            if (resp && ns_iframe_framing_blocked(js, iframe, origin, abs_url,
+                                                  resp)) {
                 if (js->log_cb) {
                     char *line = g_strdup_printf(
                         "Blocked framing of %s (X-Frame-Options / "

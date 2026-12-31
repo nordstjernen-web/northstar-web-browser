@@ -1652,6 +1652,7 @@ browser_build_from_doc(ns_node *doc, char *base, int viewport_width,
     ns_css_set_target_fragment(has_fragment && fragment && *fragment
                                    ? fragment : NULL);
 
+    ns_engine_mark_blocked_bases(doc, base, csp_header);
     if (ns_config_get()->speculative_preload)
         ns_engine_speculative_preload(doc, base, csp_header, FALSE);
 

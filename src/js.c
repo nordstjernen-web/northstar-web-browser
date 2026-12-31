@@ -45342,6 +45342,23 @@ ns_js_anchor_fragment_navigate(ns_js *js, const char *abs_url)
     return TRUE;
 }
 
+/* The script of a javascript: URL, or NULL for any other.  As URL parsing
+ * has it: leading spaces and control characters do not count, nor do tabs
+ * and line breaks inside, nor the case of the scheme. */
+static const char *
+ns_href_javascript_code(const char *href)
+{
+    static const char scheme[] = "javascript:";
+    if (!href) return NULL;
+    while (*href && (unsigned char)*href <= 0x20) href++;
+    for (gsize i = 0; scheme[i]; href++) {
+        if (*href == '\t' || *href == '\n' || *href == '\r') continue;
+        if (g_ascii_tolower(*href) != scheme[i]) return NULL;
+        i++;
+    }
+    return href;
+}
+
 /* Runs activation behavior: summary, label, links (javascript:, download, nav), controls. */
 static JSValue
 ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
@@ -45360,7 +45377,8 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
     if (ns_node_is_tag(act, NS_TAG_A) ||
         ns_node_is_tag(act, NS_TAG_AREA)) {
         const char *href = ns_element_get_attr(act, "href");
-        if (href && g_str_has_prefix(href, "javascript:")) {
+        const char *js_code = ns_href_javascript_code(href);
+        if (js_code) {
             /* Like an inline script: it runs in the link's own document's
              * realm, and only where that document's policy allows
              * 'unsafe-inline'. */
@@ -45373,12 +45391,10 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
                                js->log_user_data);
                 return JS_UNDEFINED;
             }
-            char *code = g_uri_unescape_string(href + strlen("javascript:"),
-                                               NULL);
+            char *code = g_uri_unescape_string(js_code, NULL);
             JSContext *saved_ctx = js->ctx;
             js->ctx = hctx;
-            char *r = ns_js_eval_source(js, code ? code
-                                        : href + strlen("javascript:"),
+            char *r = ns_js_eval_source(js, code ? code : js_code,
                                         "javascript-url");
             js->ctx = saved_ctx;
             g_free(r);

@@ -81,7 +81,8 @@ policy_parse(const char *policy_text)
     for (int i = 0; clauses[i]; i++) {
         char *clause = g_strstrip(clauses[i]);
         if (!*clause) continue;
-        char **toks = g_strsplit_set(clause, " \t", -1);
+        /* A policy in a <meta> can have line breaks between its words. */
+        char **toks = g_strsplit_set(clause, " \t\n\r\f", -1);
         if (!toks || !toks[0]) { g_strfreev(toks); continue; }
         ns_csp_kind k = directive_kind(toks[0]);
         /* script-src-elem / style-src-elem: script and style elements are
@@ -186,6 +187,12 @@ policy_copy(const ns_csp_policy *src)
         for (guint i = 0; i < src->sources[k]->len; i++)
             g_ptr_array_add(p->sources[k],
                             g_strdup(g_ptr_array_index(src->sources[k], i)));
+    }
+    if (src->script_attr) {
+        p->script_attr = g_ptr_array_new_full(src->script_attr->len, g_free);
+        for (guint i = 0; i < src->script_attr->len; i++)
+            g_ptr_array_add(p->script_attr,
+                            g_strdup(g_ptr_array_index(src->script_attr, i)));
     }
     return p;
 }

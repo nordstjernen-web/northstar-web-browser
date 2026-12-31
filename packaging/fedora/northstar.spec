@@ -1,5 +1,5 @@
 Name:           northstar
-Version:        1.0.34
+Version:        1.0.35
 Release:        1%{?dist}
 Summary:        Small GTK web browser written in C
 
@@ -189,6 +189,9 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/org.north
 %{_datadir}/icons/hicolor/scalable/apps/northstar*.svg
 
 %changelog
+* Thu Dec 31 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.35-1
+- Release 1.0.35.
+
 * Wed Dec 23 2026 Andreas Røsdal <andreas.rosdal@gmail.com> - 1.0.34-1
 - Release 1.0.34.
 

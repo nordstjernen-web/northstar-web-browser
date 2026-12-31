@@ -194,6 +194,31 @@ disk_file_older_first(gconstpointer a, gconstpointer b)
     return x->mtime < y->mtime ? -1 : x->mtime > y->mtime ? 1 : 0;
 }
 
+void
+ns_bytecode_cache_clear(void)
+{
+    g_mutex_lock(&g_lock);
+    if (g_mem) g_hash_table_remove_all(g_mem);
+    g_mem_bytes = 0;
+    char *base = g_strdup(g_dir);
+    g_mutex_unlock(&g_lock);
+    if (!base) return;
+    GDir *top = g_dir_open(base, 0, NULL);
+    const char *sub;
+    while (top && (sub = g_dir_read_name(top))) {
+        g_autofree char *subdir = g_build_filename(base, sub, NULL);
+        GDir *d = g_dir_open(subdir, 0, NULL);
+        const char *name;
+        while (d && (name = g_dir_read_name(d))) {
+            g_autofree char *path = g_build_filename(subdir, name, NULL);
+            if (g_file_test(path, G_FILE_TEST_IS_REGULAR)) g_unlink(path);
+        }
+        if (d) g_dir_close(d);
+    }
+    if (top) g_dir_close(top);
+    g_free(base);
+}
+
 /* Deletes least recently used cache files until the disk cache fits its cap. */
 static void
 prune_disk(void)

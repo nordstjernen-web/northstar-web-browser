@@ -45,8 +45,10 @@ void ns_audio_start_device_helper(void);
  * the context keeps a reference. */
 NsAudioContext *ns_audio_context_new(const char *document_url,
                                      ns_fetch_policy *policy);
+/* policy, if not NULL, is that of the frame's document the audio plays in,
+ * used instead of the context's. */
 void ns_audio_context_open(NsAudioContext *context, const char *token,
-                           const char *url);
+                           const char *url, ns_fetch_policy *policy);
 void ns_audio_context_open_bytes(NsAudioContext *context, const char *token,
                                  GBytes *bytes, gboolean reload);
 void ns_audio_context_play(NsAudioContext *context, const char *token);

@@ -570,6 +570,15 @@ ns_sandbox_from_policy_lines(const char *lines)
     return flags;
 }
 
+gboolean
+ns_csp_header_sandbox_is_opaque(const char *csp_header)
+{
+    g_autofree char *tokens = ns_csp_header_sandbox_tokens(csp_header);
+    if (!tokens) return FALSE;
+    unsigned flags = ns_sandbox_from_policy_lines(tokens);
+    return (flags & NS_SANDBOX_ACTIVE) && !(flags & NS_SANDBOX_ALLOW_SAME_ORIGIN);
+}
+
 /* Intersects sandbox flags of all ancestor iframes (their sandbox attribute
  * and the CSP sandbox directive of the document they hold); returns 0 when
  * none are sandboxed. */
@@ -9903,6 +9912,8 @@ ns_js_console_policy_refusal(ns_js *js, const char *message)
     if (js && js->log_cb && message) js->log_cb(message, js->log_user_data);
 }
 
+static ns_fetch_policy *ns_js_realm_fetch_policy(ns_js *js, JSContext *c);
+
 /* The fetch policy (CSP, mixed content) of the document whose script is
  * calling: a frame's own document when a frame realm calls, since frames
  * call the embedder's constructors and C functions. */
@@ -9911,7 +9922,14 @@ ns_js_caller_fetch_policy(ns_js *js, JSContext *ctx)
 {
     if (!js) return NULL;
     JSContext *c = ns_js_calling_realm(js, ctx);
-    if (!c) c = ctx;
+    return ns_js_realm_fetch_policy(js, c ? c : ctx);
+}
+
+/* The fetch policy of the document a realm belongs to. */
+static ns_fetch_policy *
+ns_js_realm_fetch_policy(ns_js *js, JSContext *c)
+{
+    if (!js) return NULL;
     JSContext *main_ctx = js->main_realm_ctx ? js->main_realm_ctx : js->ctx;
     if (c && c != main_ctx && js->frame_contexts) {
         GHashTableIter it;
@@ -10554,8 +10572,14 @@ ns_js_fetch_for(JSContext *ctx, JSValueConst frame_url, int argc,
     st->credentialed =
         g_strcmp0(ns_fetch_credentials_mode(credentials), "include") == 0;
     st->fetch_start_ms = ns_perf_now_ms(st->js);
-    const char *top = base_url && *base_url ? base_url :
-                      (st->js ? st->js->current_url : NULL);
+    const char *base = base_url && *base_url ? base_url :
+                       (st->js ? st->js->current_url : NULL);
+    /* URLs resolve against the page's, but a page sandboxed by its own CSP
+     * header has an opaque origin, and that is what makes the request: no
+     * cookies, "Origin: null", and CORS to read its own server's replies. */
+    const char *top = base != base_url &&
+                      ns_js_document_origin_is_opaque(st->js) ? "about:blank"
+                                                              : base;
     st->origin_url = g_strdup(top);
     st->signal = JS_UNDEFINED;
     st->abort_handler = JS_UNDEFINED;
@@ -10628,7 +10652,7 @@ ns_js_fetch_for(JSContext *ctx, JSValueConst frame_url, int argc,
         JS_FreeCString(ctx, url);
         return promise;
     }
-    char *abs_url = top ? ns_url_resolve(top, url) : NULL;
+    char *abs_url = base ? ns_url_resolve(base, url) : NULL;
     const char *send_url = abs_url ? abs_url : url;
     const char *use_method = method ? method : "GET";
 
@@ -21638,7 +21662,8 @@ ns_blob_entry_new_for_object(JSContext *ctx, JSValueConst obj)
 
 /* Network-thread blob: URL resolver; returns a new GBytes ref under the lock. */
 static GBytes *
-ns_js_net_blob_resolver(const char *url, char **out_type, gpointer user_data)
+ns_js_net_blob_resolver(const char *url, const char *requester,
+                        char **out_type, gpointer user_data)
 {
     (void)user_data;
     if (out_type) *out_type = NULL;
@@ -63798,7 +63823,7 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
     g_array_free(tasks, TRUE);
 }
 
-/* TRUE if X-Frame-Options or CSP frame-ancestors forbids this embedding. */
+/* TRUE if X-Frame-Options or CSP frame-ancestors forbids one ancestor. */
 static gboolean
 ns_iframe_ancestor_blocked(const char *embedder_url, const char *framed_url,
                           ns_response *resp)
@@ -63852,18 +63877,36 @@ ns_js_csp_owner(ns_js *js, const ns_node *n)
     return NULL;
 }
 
-/* Fetch policy for node's document (frame or page), cached and refreshed on URL change. */
+/* Origin of the document at the root of a frame, named as
+ * ns_js_realm_origin() names that of the realm its scripts run in. */
+static char *
+ns_js_frame_doc_origin(ns_js *js, const ns_node *owner)
+{
+    const ns_node *frame = ns_js_node_frame(owner);
+    if (!frame) return ns_js_realm_origin(js, js->ctx);
+    const char *u = ns_element_get_attr(frame, "data-nd-frame-url");
+    char *o = ns_element_get_attr(frame, "data-nd-frame-opaque") || !u
+        ? NULL : ns_url_origin_from(u);
+    return o ? o : g_strdup_printf("null:%p", (void *)frame);
+}
+
+/* Fetch policy for node's document (frame or page), cached and refreshed on
+ * URL or origin change.  Requests under way keep the policy they started
+ * with, so a cached one is replaced, not changed. */
 ns_fetch_policy *
 ns_js_fetch_policy(ns_js *js, const ns_node *node)
 {
     if (!js) return NULL;
     const ns_node *owner = ns_js_csp_owner(js, node);
     if (!owner) {
+        g_autofree char *origin = ns_js_realm_origin(js, js->ctx);
         if (!js->fetch_policy ||
+            g_strcmp0(ns_fetch_policy_origin(js->fetch_policy), origin) != 0 ||
             g_strcmp0(ns_fetch_policy_document_url(js->fetch_policy),
                       js->current_url) != 0) {
             ns_fetch_policy_unref(js->fetch_policy);
             js->fetch_policy = ns_fetch_policy_new(js->current_url, js->csp);
+            ns_fetch_policy_set_origin(js->fetch_policy, origin);
         }
         /* current_url is the frame's URL while frame script runs; the
          * partition still belongs to the page. */
@@ -63876,9 +63919,11 @@ ns_js_fetch_policy(ns_js *js, const ns_node *node)
             g_direct_hash, g_direct_equal, NULL,
             (GDestroyNotify)ns_fetch_policy_unref);
     ns_fetch_policy *policy = g_hash_table_lookup(js->doc_fetch_policy, owner);
-    if (!policy) {
+    g_autofree char *origin = ns_js_frame_doc_origin(js, owner);
+    if (!policy || g_strcmp0(ns_fetch_policy_origin(policy), origin) != 0) {
         policy = ns_fetch_policy_new(ns_js_node_doc_base(js, owner),
                                      g_hash_table_lookup(js->doc_csp, owner));
+        ns_fetch_policy_set_origin(policy, origin);
         g_hash_table_insert(js->doc_fetch_policy, (gpointer)owner, policy);
     }
     /* A frame's requests are partitioned by the embedding page's site, not

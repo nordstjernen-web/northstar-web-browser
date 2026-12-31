@@ -5679,10 +5679,12 @@ ns_fetch_sync_hop(const char *url, const char *top_url, const char *method,
         cookies_allowed = FALSE;
     /* The same holds for the document that makes the request: a cross-site
      * frame asking for a resource on its embedder's site is third-party by
-     * initiator, even though the target matches the top-level site. */
+     * initiator, even though the target matches the top-level site.  So is
+     * a document without a web origin: a sandboxed or data: frame. */
     if (cookies_allowed && cookie_policy == NS_COOKIE_FIRST_PARTY &&
-        !top_level_nav && top_url && ns_url_is_http_or_https(top_url) &&
-        !ns_url_is_same_site(top_url, url))
+        !top_level_nav && top_url &&
+        (!ns_url_is_http_or_https(top_url) ||
+         !ns_url_is_same_site(top_url, url)))
         cookies_allowed = FALSE;
     /* Cookies carry no SameSite attribute here, so treat them all as
      * SameSite=Lax: a cross-site initiator only gets them sent on safe
@@ -7389,6 +7391,8 @@ ns_net_request_async(const char         *url,
         }
         if (upgraded) url = upgraded;
     }
+    if (!(navigation & NS_NAV_TOP_LEVEL) && ns_fetch_policy_is_opaque(policy))
+        top_url = "about:blank";
 
     if (ns_net_complete_blob(url, top_url, cancellable, callback, user_data))
         return;
@@ -7460,6 +7464,8 @@ ns_net_request_blocking(const char        *url,
             return ns_fetch_refused(verdict, dest, url);
         if (upgraded) url = upgraded;
     }
+    if (!(navigation & NS_NAV_TOP_LEVEL) && ns_fetch_policy_is_opaque(policy))
+        top_url = "about:blank";
     char *key = (!cancellable && !body)
         ? ns_net_request_key(url, top_url, method, extra_headers) : NULL;
     if (key) {

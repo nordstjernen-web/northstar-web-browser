@@ -19,8 +19,8 @@ NsAudioContext *ns_audio_context_new(const char *document_url,
                                      ns_fetch_policy *policy)
 { (void)document_url; (void)policy; return g_new0(NsAudioContext, 1); }
 void ns_audio_context_open(NsAudioContext *context, const char *token,
-                           const char *url)
-{ (void)context; (void)token; (void)url; }
+                           const char *url, ns_fetch_policy *policy)
+{ (void)context; (void)token; (void)url; (void)policy; }
 void ns_audio_context_open_bytes(NsAudioContext *context, const char *token,
                                  GBytes *bytes, gboolean reload)
 { (void)context; (void)token; (void)bytes; (void)reload; }

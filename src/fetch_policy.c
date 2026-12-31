@@ -14,6 +14,7 @@ struct ns_fetch_policy {
     gatomicrefcount rc;
     char           *document_url;
     char           *top_url;
+    char           *origin;
     ns_csp         *csp;
     gboolean        check_scripts;
 };
@@ -37,6 +38,7 @@ ns_fetch_policy_new_script_hops(const ns_fetch_policy *policy)
     ns_fetch_policy *copy = ns_fetch_policy_new(policy->document_url,
                                                 policy->csp);
     copy->top_url = g_strdup(policy->top_url);
+    copy->origin = g_strdup(policy->origin);
     copy->check_scripts = TRUE;
     return copy;
 }
@@ -55,6 +57,27 @@ ns_fetch_policy_top_url(const ns_fetch_policy *policy)
     return policy ? policy->top_url : NULL;
 }
 
+void
+ns_fetch_policy_set_origin(ns_fetch_policy *policy, const char *origin)
+{
+    if (!policy) return;
+    g_free(policy->origin);
+    policy->origin = g_strdup(origin);
+}
+
+const char *
+ns_fetch_policy_origin(const ns_fetch_policy *policy)
+{
+    return policy ? policy->origin : NULL;
+}
+
+gboolean
+ns_fetch_policy_is_opaque(const ns_fetch_policy *policy)
+{
+    return policy && policy->origin && g_str_has_prefix(policy->origin, "null:") &&
+           ns_url_is_http_or_https(policy->document_url);
+}
+
 ns_fetch_policy *
 ns_fetch_policy_ref(ns_fetch_policy *policy)
 {
@@ -68,6 +91,7 @@ ns_fetch_policy_unref(ns_fetch_policy *policy)
     if (!policy || !g_atomic_ref_count_dec(&policy->rc)) return;
     g_free(policy->document_url);
     g_free(policy->top_url);
+    g_free(policy->origin);
     ns_csp_free(policy->csp);
     g_free(policy);
 }

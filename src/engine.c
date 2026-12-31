@@ -589,6 +589,13 @@ ns_engine_speculative_preload(ns_node *doc, const char *base_url,
     preload_add_csp(&csp, csp_header);
     preload_collect_meta_csp(doc, &csp, 0);
     ns_fetch_policy *policy = ns_fetch_policy_new(base_url, csp);
+    /* As the script engine will find it: a page sandboxed by its own header
+     * has an opaque origin and gets no cookies.  The preloads must agree,
+     * also to be found again. */
+    if (ns_csp_header_sandbox_is_opaque(csp_header))
+        ns_fetch_policy_set_origin(policy, "null:preload");
+    const char *requester = ns_fetch_policy_is_opaque(policy) ? "about:blank"
+                                                              : base_url;
     GPtrArray *urls = g_ptr_array_new_with_free_func(preload_target_free);
     GPtrArray *connects = g_ptr_array_new_with_free_func(g_free);
     GHashTable *seen = g_hash_table_new_full(g_str_hash, g_str_equal,
@@ -621,7 +628,7 @@ ns_engine_speculative_preload(ns_node *doc, const char *base_url,
             continue;
         const char *const *headers = ns_net_accept_headers_for(target->dest);
         if (target->dest != NS_FETCH_DEST_DEFAULT) {
-            char *key = ns_net_request_key(target->url, base_url, "GET", headers);
+            char *key = ns_net_request_key(target->url, requester, "GET", headers);
             ns_net_preload_expect(key);
             g_free(key);
         }
@@ -1312,6 +1319,14 @@ typedef struct {
     ns_fetch_policy     *policy;
 } wanted_image;
 
+/* The document that asks for an image: the frame it is in, or the page. */
+static const char *
+wanted_image_document(const wanted_image *w, const char *page_url)
+{
+    const char *url = ns_fetch_policy_document_url(w->policy);
+    return url && *url ? url : page_url;
+}
+
 static void
 wanted_image_free(gpointer data)
 {
@@ -1539,7 +1554,7 @@ ns_engine_fetch_images_start(ns_box *root, const char *base_url,
         item->abs = g_strdup(key);
         s->refs++;
         ns_net_request_async(
-            item->abs, base_url, "GET", NULL, 0, NULL,
+            item->abs, wanted_image_document(w, base_url), "GET", NULL, 0, NULL,
             ns_net_accept_headers_for(NS_FETCH_DEST_IMAGE), w->dest,
             w->policy, NULL, on_image_fetch_async_done, item);
     }
@@ -1592,7 +1607,7 @@ ns_engine_fetch_images(ns_box *root, const char *base_url,
         item->st = &st;
         item->abs = g_strdup(key);
         ns_net_request_async(
-            item->abs, base_url, "GET", NULL, 0, NULL,
+            item->abs, wanted_image_document(w, base_url), "GET", NULL, 0, NULL,
             ns_net_accept_headers_for(NS_FETCH_DEST_IMAGE), w->dest,
             w->policy, NULL, on_image_fetch_done, item);
     }

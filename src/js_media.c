@@ -458,8 +458,11 @@ media_start_progressive(ns_media_player *p)
     ns_image *known = ns_image_cache_peek(js->image_cache, p->src);
     if (known && known->video && !ns_video_stream_is_mse(known->video))
         return FALSE;
-    p->progressive = ns_progressive_new(p->src, js->current_url,
-                                        ns_js_fetch_policy(js, p->el));
+    /* A frame's video is requested by the frame, not by the page. */
+    ns_fetch_policy *policy = ns_js_fetch_policy(js, p->el);
+    const char *document_url = ns_fetch_policy_document_url(policy);
+    p->progressive = ns_progressive_new(
+        p->src, document_url ? document_url : js->current_url, policy);
     media_mse_attach(p, ns_progressive_source(p->progressive));
     return TRUE;
 }
@@ -497,7 +500,8 @@ media_start_fetch(ns_media_player *p)
         ns_audio_context_open_bytes(audio, p->token, bytes, FALSE);
         g_bytes_unref(bytes);
     } else {
-        ns_audio_context_open(audio, p->token, p->src);
+        ns_audio_context_open(audio, p->token, p->src,
+                              ns_js_fetch_policy(js, p->el));
     }
     ns_audio_context_set_volume(audio, p->token, media_output_volume(p));
     ns_audio_context_set_loop(audio, p->token, media_looping(p));

@@ -296,6 +296,9 @@ gboolean            ns_js_dispatch_drag_event(ns_js *js, ns_js_drag_session *ses
                                               const ns_node *related,
                                               gboolean *default_prevented);
 
+/* TRUE when a response's CSP sandbox gives its document an opaque origin. */
+gboolean ns_csp_header_sandbox_is_opaque(const char *csp_header);
+
 G_END_DECLS
 
 #endif

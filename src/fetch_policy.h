@@ -49,6 +49,15 @@ const char      *ns_fetch_policy_document_url(const ns_fetch_policy *policy);
 void             ns_fetch_policy_set_top_url(ns_fetch_policy *policy,
                                              const char *top_url);
 const char      *ns_fetch_policy_top_url(const ns_fetch_policy *policy);
+/* The document's origin as the script engine names it: a web origin, or
+ * "null:..." unique to the document when its origin is opaque. */
+void             ns_fetch_policy_set_origin(ns_fetch_policy *policy,
+                                            const char *origin);
+const char      *ns_fetch_policy_origin(const ns_fetch_policy *policy);
+/* TRUE for a document that came from the web but has an opaque origin (a
+ * sandbox without allow-same-origin): its URL must not decide what is
+ * same-site or same-origin with it. */
+gboolean         ns_fetch_policy_is_opaque(const ns_fetch_policy *policy);
 /* A copy of policy that also holds script loads to script-src at every
  * hop, for a script the page's policy admitted by its URL (one admitted
  * by a nonce or 'strict-dynamic' may be redirected anywhere). */

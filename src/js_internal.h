@@ -283,6 +283,10 @@ struct ns_js {
     ns_csp *csp;
     unsigned document_sandbox;   /* CSP sandbox flags of the top document */
     GHashTable   *doc_csp;
+    /* Scripts a CSP nonce let in, by realm and name: what they import
+     * inherits the nonce. */
+    GHashTable   *nonced_scripts;
+    gboolean      importer_nonced;   /* of the module being resolved */
     GHashTable   *frame_posts;
     GHashTable   *frame_initiators;
     ns_fetch_policy *fetch_policy;

@@ -59778,6 +59778,7 @@ ns_js_reset_runtime_state(ns_js *js)
             JS_FreeContext(g_ptr_array_index(js->frame_ctxs, i));
         g_ptr_array_set_size(js->frame_ctxs, 0);
     }
+    if (js->nonced_scripts) g_hash_table_remove_all(js->nonced_scripts);
 
     ns_drain_microtasks(js);
     gint64 gc_start = ns_trace_now();
@@ -60328,6 +60329,7 @@ ns_js_free(ns_js *js)
     if (js->import_map) g_ptr_array_free(js->import_map, TRUE);
     if (js->csp) { ns_csp_free(js->csp); js->csp = NULL; }
     if (js->doc_csp) { g_hash_table_destroy(js->doc_csp); js->doc_csp = NULL; }
+    g_clear_pointer(&js->nonced_scripts, g_hash_table_destroy);
     g_clear_pointer(&js->frame_posts, g_hash_table_destroy);
     g_clear_pointer(&js->frame_initiators, g_hash_table_destroy);
     g_clear_pointer(&js->fetch_policy, ns_fetch_policy_unref);
@@ -61191,6 +61193,33 @@ ns_js_import_map_resolve(ns_js *js, const char *name)
     return NULL;
 }
 
+static char *
+ns_js_nonced_script_key(JSContext *realm, const char *name)
+{
+    return g_strdup_printf("%p %s", (void *)realm, name ? name : "");
+}
+
+static void
+ns_js_nonced_script_add(ns_js *js, JSContext *realm, const char *name)
+{
+    if (!js->nonced_scripts)
+        js->nonced_scripts = g_hash_table_new_full(g_str_hash, g_str_equal,
+                                                   g_free, NULL);
+    g_hash_table_add(js->nonced_scripts, ns_js_nonced_script_key(realm, name));
+}
+
+/* Records a script element about to run in realm under name, if its nonce is
+ * one its document's policy accepts. */
+static void
+ns_js_note_nonced_script(ns_js *js, JSContext *realm, const ns_node *script,
+                         const char *name)
+{
+    if (!js || !realm || !script) return;
+    if (ns_csp_script_nonce_valid(ns_js_csp_for_node(js, script),
+                                  ns_element_get_attr(script, "nonce")))
+        ns_js_nonced_script_add(js, realm, name);
+}
+
 /* QuickJS module name normalizer: import map first, else URL resolution against base. */
 static char *
 ns_js_module_normalize(JSContext *ctx, const char *base_name,
@@ -61198,6 +61227,14 @@ ns_js_module_normalize(JSContext *ctx, const char *base_name,
 {
     ns_js *js = opaque;
     if (!name) return NULL;
+    /* The loader is called next, and not told who imports. */
+    if (js) {
+        js->importer_nonced = FALSE;
+        if (js->nonced_scripts) {
+            g_autofree char *key = ns_js_nonced_script_key(ctx, base_name);
+            js->importer_nonced = g_hash_table_contains(js->nonced_scripts, key);
+        }
+    }
     char *mapped = ns_js_import_map_resolve(js, name);
     if (mapped) {
         char *out = js_strdup(ctx, mapped);
@@ -61389,13 +61426,22 @@ ns_js_module_loader(JSContext *ctx, const char *module_name, void *opaque,
         JS_ThrowRangeError(ctx, "module load limit exceeded");
         return NULL;
     }
+    /* The importing document is that of the realm: a frame's modules are
+     * judged by, and requested in the name of, the frame's document. */
     const ns_csp *module_csp = js ? ns_js_realm_csp(js, ctx) : NULL;
-    if (js && !ns_csp_allows_import(module_csp, module_name,
-                                    js->current_url)) {
+    ns_fetch_policy *realm_policy = js ? ns_js_realm_fetch_policy(js, ctx) : NULL;
+    const char *document_url = !js ? NULL
+        : js->worker_host ? js->worker_host->base_url
+                          : ns_fetch_policy_document_url(realm_policy);
+    gboolean nonced = js && js->importer_nonced;
+    if (js) js->importer_nonced = FALSE;
+    if (js && !ns_csp_allows_import(module_csp, module_name, document_url,
+                                    nonced)) {
         JS_ThrowReferenceError(ctx,
             "module %s refused by Content-Security-Policy", module_name);
         return NULL;
     }
+    if (nonced) ns_js_nonced_script_add(js, ctx, module_name);
     if (g_str_has_prefix(module_name, "data:")) {
         gsize body_len = 0;
         char *body = ns_js_decode_data_url(module_name, &body_len);
@@ -61463,14 +61509,13 @@ ns_js_module_loader(JSContext *ctx, const char *module_name, void *opaque,
     }
     if (js) js->module_load_count++;
     GError *err = NULL;
-    const char *top_url = !js ? NULL
-        : (js->worker_host ? js->worker_host->base_url : js->current_url);
+    g_autofree char *top_url = g_strdup(document_url);
     /* A module admitted by its URL stays within script-src at every hop. */
     ns_fetch_policy *module_policy =
         !json_module && module_csp &&
         ns_csp_allows(module_csp, NS_CSP_SCRIPT, module_name, top_url)
-            ? ns_fetch_policy_new_script_hops(ns_js_fetch_policy(js, NULL))
-            : ns_fetch_policy_ref(ns_js_fetch_policy(js, NULL));
+            ? ns_fetch_policy_new_script_hops(realm_policy)
+            : ns_fetch_policy_ref(realm_policy);
     /* Module scripts are fetched in CORS mode with "same-origin"
      * credentials: cookies go only to the importer's own origin. */
     const char *module_headers[8];
@@ -61503,8 +61548,7 @@ ns_js_module_loader(JSContext *ctx, const char *module_name, void *opaque,
         return NULL;
     }
     if (resp->final_url && strcmp(resp->final_url, module_name) != 0 &&
-        !ns_csp_allows_import(module_csp, resp->final_url,
-                              js ? js->current_url : NULL)) {
+        !ns_csp_allows_import(module_csp, resp->final_url, top_url, nonced)) {
         ns_response_free(resp);
         g_clear_error(&err);
         JS_ThrowReferenceError(ctx,
@@ -61796,6 +61840,10 @@ ns_js_eval_script_source(ns_js *js, ns_node *script, const char *source,
     /* A script inside a frame that has no realm of its own (sandboxed
      * without allow-scripts, ...) must not fall back to the embedder's. */
     if (!realm && ns_js_node_frame(script)) return;
+    ns_js_note_nonced_script(js, realm ? realm
+                             : is_module && js->module_ctx ? js->module_ctx
+                                                           : js->ctx,
+                             script, origin);
     if (!realm || realm == js->ctx) {
         if (is_module) {
             ns_js_eval_module(js, source, length, origin);
@@ -63699,6 +63747,7 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                 g_ptr_array_index(classic_sources, i);
             ns_node *previous_script = js->current_script;
             js->current_script = source->script;
+            ns_js_note_nonced_script(js, fctx, source->script, source->url);
             js->eval_deadline_us = iframe_deadline_us;
             js->eval_depth++;
             JSValue v = JS_Eval(fctx, source->text, source->len, source->url,
@@ -63764,6 +63813,11 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                                      iframe_doc, sloc, shist };
             js->eval_deadline_us = g_get_monotonic_time() + ns_js_eval_budget_us_for(js);
             js->eval_depth++;
+            for (guint i = 0; i < classic_sources->len; i++) {
+                const ns_iframe_classic_source *source =
+                    g_ptr_array_index(classic_sources, i);
+                ns_js_note_nonced_script(js, js->ctx, source->script, origin);
+            }
             JSValue v = JS_Call(js->ctx, fn, swin, 8, args);
             js->eval_depth--;
             js->eval_deadline_us = 0;

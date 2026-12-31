@@ -56,18 +56,22 @@ runs alike. Both layers **fail open** on kernels that lack them.
   `~/.config|.local/share|.cache/northstar`, the download directory,
   `/dev/null`, `/dev/shm`, GPU, sound and video device nodes. The rest of
   `$HOME` (`~/.ssh`, documents, …) is unreachable, `file:` URLs included.
-  No writable path is executable, and symlink creation is denied.
-- **seccomp-bpf.** A default-deny allow-list of 266 syscalls
+  No writable path is executable, and symlinks, sockets, FIFOs and device
+  nodes cannot be created anywhere. Content threads are also kept from
+  abstract UNIX sockets of other programs (Landlock ABI 6).
+- **seccomp-bpf.** A default-deny allow-list of 265 syscalls
   (`ns_seccomp_allowed_names[]`), applied to every thread with TSYNC and
   `PR_SET_NO_NEW_PRIVS`. No `execve`, `ptrace`, `bpf`, `mount`,
-  `io_uring`, `userfaultfd`, `perf_event_open` or module syscalls. A
+  `io_uring`, `userfaultfd`, `perf_event_open` or module syscalls, and
+  permissions and extended attributes are set through a descriptor only,
+  never by path. A
   second filter refuses `TIOCSTI`/`TIOCLINUX`, namespace `clone` flags,
   `unshare`/`setns`, `SHM_EXEC`, and signals to other processes.
 - **Content-thread filter.** The engine thread, every thread it starts,
   the threads that fetch, decode images, precompile scripts, save pages
   and download, and the whole process in headless runs also refuse
   executable anonymous or shared mappings, mappings both writable and
-  executable, `PROT_EXEC` via `mprotect`, `memfd_create` and new `AF_UNIX` sockets (so no D-Bus, `ssh-agent` or
+  executable, `PROT_EXEC` via `mprotect`, `memfd_create`, new `AF_UNIX` sockets and datagram socket pairs (so no D-Bus, `ssh-agent` or
   X server). The GUI main thread is exempt, because GPU drivers JIT shaders and
   Wayland/D-Bus need sockets, and so is the audio output thread, which is
   started before the engine thread. The filter is per thread, so this is
@@ -138,7 +142,8 @@ disables the suite.
   `javascript:` need `'unsafe-inline'`; `eval` needs `'unsafe-eval'`. Not
   supported: `script-src-attr`, `style-src-attr`,
   `upgrade-insecure-requests`, report-only and reporting.
-- **SRI** is checked for scripts and `<link>` stylesheets.
+- **SRI** is checked for scripts and `<link>` stylesheets. One of another
+  origin must also be shared with the document (CORS).
 - **Address bar** shows the WHATWG-serialised URL: IDN hosts as punycode,
   no `user:password@`.
 - **`about:` pages** with settings are reachable only from the browser
@@ -193,7 +198,8 @@ disables the suite.
   between threads only in cross-origin isolated documents and their
   workers.
 - `postMessage` checks `targetOrigin` against the recipient's origin, and
-  delivery is asynchronous.
+  delivery is asynchronous. Without a `targetOrigin` the message is for
+  the sender's own origin only, and an opaque origin is nobody else's.
 - `document.cookie` reads and writes the site's libcurl jar under one
   lock. `HttpOnly` cookies stay invisible, and names that collide with
   them are refused. The setter caps input at 4 KiB, enforces `Secure`,

@@ -56,6 +56,39 @@ Significant changes in each release:
 * Security: downloads that a page starts are checked with Safe Browsing,
   also after redirects, and a link's `download` attribute names files of
   the page's own origin only.
+* Security: the audit's remaining findings of medium severity are fixed
+  too; the entries below, up to the one on the certificate warning, are
+  from it.
+* Security: a `WebAssembly.Memory` that outlives the frame it was made in
+  no longer uses that frame's freed script context, and instantiation fails
+  when an imported memory cannot be made large enough.
+* Security: `postMessage()` without a target origin delivers to the sender's
+  own origin only, as the HTML standard has it, and no longer to any window.
+  Sandboxed documents no longer count as being of one origin.
+* Security (Linux): downloads get their origin attribute again, which the
+  system call filter had refused. The filter no longer lets permissions be
+  changed by path, content threads cannot make datagram socket pairs or
+  reach abstract sockets of other programs, and no sockets, FIFOs or device
+  nodes can be created.
+* Security: an `integrity` attribute with the algorithm in upper case is
+  checked, and a script or style sheet of another origin with `integrity`
+  must be shared with the page (CORS).
+* Security: a policy in a `<meta>` may have line breaks between its words,
+  `base-uri` also governs the URLs of style sheets and images, preloaded
+  images are held to `img-src`, a frame inherits `script-src-attr`, and
+  `javascript:` links are recognized whatever their case.
+* Security: `Cache-Control` is read whatever its case, answers to requests
+  with `Authorization` are not cached, CORS preflights carry no cookies,
+  HSTS is honoured in `EventSource` redirects and not learned from
+  unverified connections, a `__Host-` cookie needs `Path=/`, and clearing
+  browsing data clears compiled scripts.
+* Security: pages cannot read the start page, the camera is for secure
+  pages only, and a page cannot navigate the window to a `data:` URL.
+* Security: the address bar shows control and direction-changing
+  characters percent-encoded, error and warning pages name international
+  hosts in their ASCII form, a failed load restores the address of the page
+  that stays, names offered when saving are cleaned, and the warning for
+  `--ignore-certificate-errors` answers Enter and Esc with Quit.
 * Security: a page that loads the same script file first as a module and
   then as a classic script no longer crashes the browser. The cached
   module bytecode was run as a classic script without being linked.

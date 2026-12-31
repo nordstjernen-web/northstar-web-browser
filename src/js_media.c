@@ -88,6 +88,12 @@ typedef struct {
     int        reported_height;
 } ns_media_player;
 
+/* A pending play() promise and the realm it was made in. */
+typedef struct {
+    JSContext *realm;
+    JSValue    fns[2];      /* resolve, reject */
+} ns_media_promise;
+
 typedef struct {
     ns_node   *el;
     char      *type;
@@ -121,8 +127,7 @@ media_player_find(ns_js *js, const ns_node *el)
 static void
 media_promise_pair_free(gpointer data)
 {
-    JSValue *pair = data;
-    g_free(pair);
+    g_free(data);
 }
 
 /* Returns the element's media player state, creating it with HTML defaults on first use. */
@@ -259,28 +264,29 @@ media_free_promises(JSContext *ctx, GPtrArray *promises)
 {
     if (!promises) return;
     for (guint i = 0; ctx && i < promises->len; i++) {
-        JSValue *pair = g_ptr_array_index(promises, i);
-        JS_FreeValue(ctx, pair[0]);
-        JS_FreeValue(ctx, pair[1]);
+        ns_media_promise *pr = g_ptr_array_index(promises, i);
+        JS_FreeValue(ctx, pr->fns[0]);
+        JS_FreeValue(ctx, pr->fns[1]);
     }
     g_ptr_array_free(promises, TRUE);
 }
 
 /* Resolves, or rejects with a DOMException, a list of pending play() promises. */
 static void
-media_settle_promises(JSContext *ctx, GPtrArray *promises,
+media_settle_promises(ns_js *js, GPtrArray *promises,
                       const char *error_name, const char *message)
 {
-    for (guint i = 0; ctx && i < promises->len; i++) {
-        JSValue *pair = g_ptr_array_index(promises, i);
+    for (guint i = 0; js->ctx && i < promises->len; i++) {
+        ns_media_promise *pr = g_ptr_array_index(promises, i);
+        JSContext *ctx = ns_js_live_realm(js, pr->realm);
         JSValue arg = error_name ? media_dom_error(ctx, error_name, message)
                                  : JS_UNDEFINED;
-        JSValue r = JS_Call(ctx, pair[error_name ? 1 : 0], JS_UNDEFINED, 1,
+        JSValue r = JS_Call(ctx, pr->fns[error_name ? 1 : 0], JS_UNDEFINED, 1,
                             &arg);
         JS_FreeValue(ctx, r);
         JS_FreeValue(ctx, arg);
     }
-    media_free_promises(ctx, promises);
+    media_free_promises(js->ctx, promises);
 }
 
 static void
@@ -300,7 +306,7 @@ media_task_run(ns_js *js, ns_media_task *task)
     if (task->promises) {
         GPtrArray *promises = task->promises;
         task->promises = NULL;
-        media_settle_promises(js->ctx, promises, task->error_name,
+        media_settle_promises(js, promises, task->error_name,
                               task->message);
         return;
     }
@@ -452,8 +458,11 @@ media_start_progressive(ns_media_player *p)
     ns_image *known = ns_image_cache_peek(js->image_cache, p->src);
     if (known && known->video && !ns_video_stream_is_mse(known->video))
         return FALSE;
-    p->progressive = ns_progressive_new(p->src, js->current_url,
-                                        ns_js_fetch_policy(js, p->el));
+    /* A frame's video is requested by the frame, not by the page. */
+    ns_fetch_policy *policy = ns_js_fetch_policy(js, p->el);
+    const char *document_url = ns_fetch_policy_document_url(policy);
+    p->progressive = ns_progressive_new(
+        p->src, document_url ? document_url : js->current_url, policy);
     media_mse_attach(p, ns_progressive_source(p->progressive));
     return TRUE;
 }
@@ -481,8 +490,8 @@ media_start_fetch(ns_media_player *p)
     ns_js *js = p->js;
     NsAudioContext *audio = media_audio_context(js);
     if (g_str_has_prefix(p->src, "blob:")) {
-        GBytes *bytes = ns_net_resolve_blob_for(p->src,
-                                                ns_js_current_url(js), NULL);
+        GBytes *bytes = ns_net_resolve_blob_for(
+            p->src, ns_js_fetch_policy(js, p->el), NULL);
         if (!bytes) {
             media_fail_source(p, MEDIA_ERR_SRC_NOT_SUPPORTED,
                               "blob URL not found");
@@ -491,7 +500,8 @@ media_start_fetch(ns_media_player *p)
         ns_audio_context_open_bytes(audio, p->token, bytes, FALSE);
         g_bytes_unref(bytes);
     } else {
-        ns_audio_context_open(audio, p->token, p->src);
+        ns_audio_context_open(audio, p->token, p->src,
+                              ns_js_fetch_policy(js, p->el));
     }
     ns_audio_context_set_volume(audio, p->token, media_output_volume(p));
     ns_audio_context_set_loop(audio, p->token, media_looping(p));
@@ -1404,8 +1414,8 @@ ns_media_blob_updated(ns_js *js, const char *url)
         ns_media_player *p = value;
         if (!p->fetching || !p->src || strcmp(p->src, url) != 0) continue;
         if (p->mse || p->progressive) continue;
-        GBytes *bytes = ns_net_resolve_blob_for(url,
-                                                ns_js_current_url(js), NULL);
+        GBytes *bytes = ns_net_resolve_blob_for(
+            url, ns_js_fetch_policy(js, p->el), NULL);
         if (!bytes) continue;
         ns_audio_context_open_bytes(js->audio_context, p->token, bytes, TRUE);
         g_bytes_unref(bytes);
@@ -1429,13 +1439,14 @@ ns_media_play(JSContext *ctx, JSValueConst this_val,
         return ns_promise_reject_dom(ctx, "NotAllowedError",
             "play() failed because the user didn't interact with the "
             "document first.");
-    JSValue *pair = g_new0(JSValue, 2);
-    JSValue promise = JS_NewPromiseCapability(ctx, pair);
+    ns_media_promise *pr = g_new0(ns_media_promise, 1);
+    pr->realm = ctx;
+    JSValue promise = JS_NewPromiseCapability(ctx, pr->fns);
     if (JS_IsException(promise)) {
-        g_free(pair);
+        g_free(pr);
         return promise;
     }
-    g_ptr_array_add(p->play_promises, pair);
+    g_ptr_array_add(p->play_promises, pr);
     p->can_autoplay = FALSE;
     media_internal_play(p);
     return promise;

@@ -39,6 +39,9 @@
 #define NS_AUDIO_CLOCK_RISE  0.02
 #define NS_AUDIO_MAX_BYTES   (256u * 1024u * 1024u)
 #define NS_AUDIO_MAX_FLOATS  ((size_t)200u * 1024u * 1024u)
+/* With at most 255 channels, one second at this rate stays below
+ * NS_AUDIO_MAX_FLOATS, so its size in bytes fits a 32-bit size_t. */
+#define NS_AUDIO_MAX_RATE    768000
 
 typedef struct {
     NsAudioContext *owner;
@@ -97,6 +100,7 @@ typedef struct {
     char           *token;
     char           *url;
     char           *document_url;
+    ns_fetch_policy *policy;
     GBytes         *bytes;
     double          value;
 } ns_audio_command;
@@ -370,6 +374,14 @@ bytes_are_ogg(const unsigned char *b, size_t n)
     return n >= 4 && b[0] == 'O' && b[1] == 'g' && b[2] == 'g' && b[3] == 'S';
 }
 
+/* Samples to decode at most, without overflow where size_t has 32 bits. */
+static size_t
+decode_max_floats(int rate, int ch)
+{
+    guint64 floats = (guint64)rate * (guint64)ch * NS_AUDIO_MAX_SECONDS;
+    return floats > NS_AUDIO_MAX_FLOATS ? NS_AUDIO_MAX_FLOATS : (size_t)floats;
+}
+
 /* Decodes the audio stream of an MPEG-1 program to interleaved stereo float PCM. */
 static int
 decode_mpeg(const unsigned char *bytes, size_t n,
@@ -389,8 +401,7 @@ decode_mpeg(const unsigned char *bytes, size_t n,
     size_t len = 0;
     float *pcm = malloc(cap * sizeof(float));
     if (!pcm) { plm_destroy(plm); return 0; }
-    size_t max_floats = (size_t)rate * 2u * NS_AUDIO_MAX_SECONDS;
-    if (max_floats > NS_AUDIO_MAX_FLOATS) max_floats = NS_AUDIO_MAX_FLOATS;
+    size_t max_floats = decode_max_floats(rate, 2);
     plm_samples_t *s;
     while ((s = plm_decode_audio(plm)) != NULL) {
         size_t add = (size_t)s->count * 2u;
@@ -469,12 +480,15 @@ decode_vorbis(const unsigned char *bytes, size_t n,
     if (ov_open_callbacks(&mem, &vf, NULL, 0, cb) < 0) return 0;
 
     vorbis_info *vi = ov_info(&vf, -1);
-    if (!vi || vi->rate <= 0 || vi->channels < 1) { ov_clear(&vf); return 0; }
+    if (!vi || vi->rate <= 0 || vi->rate > NS_AUDIO_MAX_RATE ||
+        vi->channels < 1 || vi->channels > 255) {
+        ov_clear(&vf);
+        return 0;
+    }
     int rate = (int)vi->rate;
     int ch = vi->channels;
 
-    size_t max_floats = (size_t)rate * (size_t)ch * NS_AUDIO_MAX_SECONDS;
-    if (max_floats > NS_AUDIO_MAX_FLOATS) max_floats = NS_AUDIO_MAX_FLOATS;
+    size_t max_floats = decode_max_floats(rate, ch);
 
     float *pcm = NULL;
     size_t cap = 0, len = 0;
@@ -534,8 +548,7 @@ decode_opus(const unsigned char *bytes, size_t n,
     if (ch < 1 || ch > 8) { op_free(of); return 0; }
     int rate = 48000;
 
-    size_t max_floats = (size_t)rate * (size_t)ch * NS_AUDIO_MAX_SECONDS;
-    if (max_floats > NS_AUDIO_MAX_FLOATS) max_floats = NS_AUDIO_MAX_FLOATS;
+    size_t max_floats = decode_max_floats(rate, ch);
 
     int frame_cap = 5760 * ch;
     float *frame = malloc((size_t)frame_cap * sizeof(float));
@@ -736,7 +749,7 @@ read_local_audio(const char *url, const char *document_url)
 /* Blocking fetch of an audio resource (http/https/data/file) under media fetch policy. */
 static GBytes *
 fetch_audio_bytes(NsAudioContext *context, const char *url,
-                  const char *document_url)
+                  const char *document_url, ns_fetch_policy *policy)
 {
     if (g_ascii_strncasecmp(url, "file:", 5) == 0)
         return read_local_audio(url, document_url);
@@ -747,7 +760,7 @@ fetch_audio_bytes(NsAudioContext *context, const char *url,
     GError *err = NULL;
     ns_response *resp = ns_net_request_blocking(
         url, document_url, "GET", NULL, 0, NULL, NULL, NS_FETCH_DEST_MEDIA,
-        context ? context->policy : NULL, cancel, &err);
+        policy ? policy : context ? context->policy : NULL, cancel, &err);
     if (cancel) g_object_unref(cancel);
     GBytes *bytes = NULL;
     if (resp && !resp->error && resp->status >= 200 && resp->status < 300 &&
@@ -862,7 +875,7 @@ cmd_open(NsAudioContext *context, const ns_audio_command *command)
                                            command->seq);
     if (!p) return;
     GBytes *bytes = fetch_audio_bytes(context, command->url,
-                                      command->document_url);
+                                      command->document_url, command->policy);
     if (command->generation != g_atomic_int_get(&context->generation)) {
         if (bytes) g_bytes_unref(bytes);
         audio_lock();
@@ -897,6 +910,7 @@ cmd_reload_bytes(NsAudioContext *context, const char *token, GBytes *bytes,
     audio_lock();
     ns_audio_player *p = player_find(context, token);
     gboolean streaming = p && p->streaming;
+    long loaded = p ? p->reload_size : 0;
     audio_unlock();
     if (streaming) return;
     if (!p) { cmd_open_bytes(context, token, bytes, seq); return; }
@@ -905,11 +919,12 @@ cmd_reload_bytes(NsAudioContext *context, const char *token, GBytes *bytes,
     const guint8 *data = g_bytes_get_data(bytes, &size);
     if (size == 0) {
         audio_lock();
-        player_release(p);
+        p = player_find(context, token);
+        if (p && !p->streaming) player_release(p);
         audio_unlock();
         return;
     }
-    if ((gsize)p->reload_size == size) return;
+    if ((gsize)loaded == size) return;
 
     float *fresh_pcm = NULL;
     size_t fresh_frames = 0;
@@ -947,9 +962,12 @@ cmd_reload_bytes(NsAudioContext *context, const char *token, GBytes *bytes,
 static void
 cmd_play(NsAudioContext *context, const char *token)
 {
-    ns_audio_player *p = player_find(context, token);
-    if (!p || (!p->pcm && !p->streaming)) return;
     audio_lock();
+    ns_audio_player *p = player_find(context, token);
+    if (!p || (!p->pcm && !p->streaming)) {
+        audio_unlock();
+        return;
+    }
     if (p->cursor >= p->frames && !p->streaming) {
         p->cursor = 0;
         p->clock_floor_valid = 0;
@@ -965,9 +983,12 @@ cmd_play(NsAudioContext *context, const char *token)
 static void
 cmd_pause(NsAudioContext *context, const char *token)
 {
-    ns_audio_player *p = player_find(context, token);
-    if (!p || (!p->pcm && !p->streaming)) return;
     audio_lock();
+    ns_audio_player *p = player_find(context, token);
+    if (!p || (!p->pcm && !p->streaming)) {
+        audio_unlock();
+        return;
+    }
     p->playing = 0;
     audio_unlock();
     emit("paused %s", token);
@@ -977,13 +998,16 @@ cmd_pause(NsAudioContext *context, const char *token)
 static void
 cmd_seek(NsAudioContext *context, const char *token, double seconds)
 {
+    audio_lock();
     ns_audio_player *p = player_find(context, token);
-    if (!p || !p->pcm || p->streaming) return;
+    if (!p || !p->pcm || p->streaming) {
+        audio_unlock();
+        return;
+    }
     if (!(seconds >= 0)) seconds = 0;
     double max_seconds = (double)p->frames / NS_AUDIO_DEVICE_RATE;
     if (seconds > max_seconds) seconds = max_seconds;
     size_t frame = (size_t)(seconds * NS_AUDIO_DEVICE_RATE);
-    audio_lock();
     if (frame > p->frames) frame = p->frames;
     p->cursor = frame;
     p->clock_floor_valid = 0;
@@ -996,22 +1020,20 @@ cmd_seek(NsAudioContext *context, const char *token, double seconds)
 static void
 cmd_volume(NsAudioContext *context, const char *token, double vol)
 {
-    ns_audio_player *p = player_find(context, token);
-    if (!p) return;
     if (!(vol >= 0)) vol = 0;
     if (vol > 1) vol = 1;
     audio_lock();
-    p->volume = (float)vol;
+    ns_audio_player *p = player_find(context, token);
+    if (p) p->volume = (float)vol;
     audio_unlock();
 }
 
 static void
 cmd_loop(NsAudioContext *context, const char *token, gboolean on)
 {
-    ns_audio_player *p = player_find(context, token);
-    if (!p) return;
     audio_lock();
-    p->loop = on ? 1 : 0;
+    ns_audio_player *p = player_find(context, token);
+    if (p) p->loop = on ? 1 : 0;
     audio_unlock();
 }
 
@@ -1055,6 +1077,7 @@ command_free(ns_audio_command *command)
     g_free(command->token);
     g_free(command->url);
     g_free(command->document_url);
+    ns_fetch_policy_unref(command->policy);
     if (command->bytes) g_bytes_unref(command->bytes);
     g_free(command);
 }
@@ -1214,7 +1237,8 @@ audio_start(void)
 /* Queues a command for the worker with a sequence number and context generation. */
 static void
 push_command(ns_audio_op op, NsAudioContext *context, const char *token,
-             const char *url, GBytes *bytes, double value)
+             const char *url, GBytes *bytes, double value,
+             ns_fetch_policy *policy)
 {
     ns_audio_command *command = g_new0(ns_audio_command, 1);
     command->op = op;
@@ -1226,7 +1250,10 @@ push_command(ns_audio_op op, NsAudioContext *context, const char *token,
     command->url = g_strdup(url);
     command->bytes = bytes ? g_bytes_ref(bytes) : NULL;
     command->value = value;
-    if (context && op == NS_AUDIO_OP_OPEN) {
+    command->policy = ns_fetch_policy_ref(policy);
+    if (policy && ns_fetch_policy_document_url(policy)) {
+        command->document_url = g_strdup(ns_fetch_policy_document_url(policy));
+    } else if (context && op == NS_AUDIO_OP_OPEN) {
         g_mutex_lock(&context->lock);
         command->document_url = g_strdup(context->document_url);
         g_mutex_unlock(&context->lock);
@@ -1238,7 +1265,7 @@ push_command(ns_audio_op op, NsAudioContext *context, const char *token,
 static void
 queue_player_command(NsAudioContext *context, ns_audio_op op,
                      const char *token, const char *url, GBytes *bytes,
-                     double value)
+                     double value, ns_fetch_policy *policy)
 {
     if (!context || !token || !*token ||
         g_atomic_int_get(&context->destroyed))
@@ -1250,7 +1277,7 @@ queue_player_command(NsAudioContext *context, ns_audio_op op,
         g_printerr("northstar: audio playback could not initialize\n");
         return;
     }
-    push_command(op, context, token, url, bytes, value);
+    push_command(op, context, token, url, bytes, value, policy);
 }
 
 /* Forces null audio output (no SDL device), e.g. for headless runs. */
@@ -1276,10 +1303,11 @@ ns_audio_context_new(const char *document_url, ns_fetch_policy *policy)
 
 void
 ns_audio_context_open(NsAudioContext *context, const char *token,
-                      const char *url)
+                      const char *url, ns_fetch_policy *policy)
 {
     if (!url || !*url) return;
-    queue_player_command(context, NS_AUDIO_OP_OPEN, token, url, NULL, 0.0);
+    queue_player_command(context, NS_AUDIO_OP_OPEN, token, url, NULL, 0.0,
+                         policy);
 }
 
 /* Queues decoding of in-memory audio; reload updates an existing player in place. */
@@ -1291,19 +1319,19 @@ ns_audio_context_open_bytes(NsAudioContext *context, const char *token,
     queue_player_command(context,
                          reload ? NS_AUDIO_OP_RELOAD_BYTES
                                 : NS_AUDIO_OP_OPEN_BYTES,
-                         token, NULL, bytes, 0.0);
+                         token, NULL, bytes, 0.0, NULL);
 }
 
 void
 ns_audio_context_play(NsAudioContext *context, const char *token)
 {
-    queue_player_command(context, NS_AUDIO_OP_PLAY, token, NULL, NULL, 0.0);
+    queue_player_command(context, NS_AUDIO_OP_PLAY, token, NULL, NULL, 0.0, NULL);
 }
 
 void
 ns_audio_context_pause(NsAudioContext *context, const char *token)
 {
-    queue_player_command(context, NS_AUDIO_OP_PAUSE, token, NULL, NULL, 0.0);
+    queue_player_command(context, NS_AUDIO_OP_PAUSE, token, NULL, NULL, 0.0, NULL);
 }
 
 void
@@ -1311,7 +1339,7 @@ ns_audio_context_seek(NsAudioContext *context, const char *token,
                       double seconds)
 {
     queue_player_command(context, NS_AUDIO_OP_SEEK, token, NULL, NULL,
-                         seconds);
+                         seconds, NULL);
 }
 
 void
@@ -1319,7 +1347,7 @@ ns_audio_context_set_volume(NsAudioContext *context, const char *token,
                             double volume)
 {
     queue_player_command(context, NS_AUDIO_OP_VOLUME, token, NULL, NULL,
-                         volume);
+                         volume, NULL);
 }
 
 void
@@ -1327,13 +1355,13 @@ ns_audio_context_set_loop(NsAudioContext *context, const char *token,
                           gboolean loop)
 {
     queue_player_command(context, NS_AUDIO_OP_LOOP, token, NULL, NULL,
-                         loop ? 1.0 : 0.0);
+                         loop ? 1.0 : 0.0, NULL);
 }
 
 void
 ns_audio_context_close(NsAudioContext *context, const char *token)
 {
-    queue_player_command(context, NS_AUDIO_OP_CLOSE, token, NULL, NULL, 0.0);
+    queue_player_command(context, NS_AUDIO_OP_CLOSE, token, NULL, NULL, 0.0, NULL);
 }
 
 /* Estimated frames actually played, from the smoothed device clock, capped at cursor. */
@@ -1519,7 +1547,7 @@ ns_audio_context_destroy(NsAudioContext *context)
     g_atomic_int_inc(&context->generation);
     context_cancel_fetches(context);
     if (g_worker)
-        push_command(NS_AUDIO_OP_DESTROY, context, NULL, NULL, NULL, 0.0);
+        push_command(NS_AUDIO_OP_DESTROY, context, NULL, NULL, NULL, 0.0, NULL);
     else
         context_free(context);
 }
@@ -1530,7 +1558,7 @@ ns_audio_shutdown(void)
 {
     if (!g_worker) return;
     g_atomic_int_set(&g_shutting_down, 1);
-    push_command(NS_AUDIO_OP_QUIT, NULL, NULL, NULL, NULL, 0.0);
+    push_command(NS_AUDIO_OP_QUIT, NULL, NULL, NULL, NULL, 0.0, NULL);
     g_thread_join(g_worker);
     g_worker = NULL;
     null_audio_stop();

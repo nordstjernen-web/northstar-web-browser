@@ -55,9 +55,16 @@ gboolean ns_csp_inline_event_handler_allowed(const ns_csp *csp);
 /* FALSE when script-src / default-src is set without 'unsafe-eval'. */
 gboolean ns_csp_allows_eval(const ns_csp *csp);
 
-/* script-src for a module imported by another script. */
+/* script-src for a module imported by another script; importer_nonced tells
+ * whether that script was itself admitted by a nonce, which its imports
+ * inherit. */
 gboolean ns_csp_allows_import(const ns_csp *csp, const char *resource_url,
-                              const char *document_url);
+                              const char *document_url,
+                              gboolean importer_nonced);
+
+/* TRUE if the nonce is valid under every script policy that uses nonces, and
+ * at least one does. */
+gboolean ns_csp_script_nonce_valid(const ns_csp *csp, const char *nonce);
 
 
 G_END_DECLS

@@ -105,13 +105,23 @@ const char *ns_net_default_accept_language(void);
 const char *ns_net_effective_accept_language(void);
 char      **ns_net_navigator_languages(void);
 
-typedef GBytes *(*ns_net_blob_resolver)(const char *url, char **out_type,
+/* requester: the asking document's origin (ns_fetch_policy_origin), or NULL
+ * for the browser itself. */
+typedef GBytes *(*ns_net_blob_resolver)(const char *url, const char *requester,
+                                        char **out_type,
                                         gpointer user_data);
 void ns_net_set_blob_resolver(ns_net_blob_resolver resolver, gpointer user_data);
 /* Resolves a blob: URL through the registered resolver, but only for documents of the
- * blob's origin. */
-GBytes *ns_net_resolve_blob_for(const char *url, const char *top_url,
+ * blob's origin, and for one with an opaque origin only the document that made it. */
+GBytes *ns_net_resolve_blob_for(const char *url, const ns_fetch_policy *policy,
                                 char **out_type);
+
+/* Fetches a file to save, on the calling thread: a top-level navigation that
+ * the document at initiator (NULL: the user) started.  Fails for an address
+ * that Safe Browsing lists, also behind a redirect. */
+ns_response *ns_net_fetch_download_blocking(const char *url,
+                                            const char *initiator,
+                                            GError **error);
 
 void ns_net_preconnect_async(const char *url);
 

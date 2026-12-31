@@ -6,6 +6,8 @@
 
 #include "procwindow.h"
 #include <glib/gstdio.h>
+#include <errno.h>
+#include <fcntl.h>
 #include "audio/audio.h"
 #include "icons.h"
 #include "procview.h"
@@ -706,6 +708,8 @@ static void proc_window_load(ProcWindow *pw, const char *url);
 
 typedef struct {
     char      *url;
+    char      *initiator;
+    char      *suggested;
     char      *path;
     char      *name;
     GtkWidget *progress;
@@ -718,7 +722,7 @@ typedef struct {
 
 static void show_downloads_window(ProcWindow *pw);
 static void pw_start_download(ProcWindow *pw, const char *url,
-                              const char *suggested);
+                              const char *initiator, const char *suggested);
 
 static const char *
 downloads_dir(void)
@@ -777,6 +781,8 @@ download_finish_idle(gpointer ud)
         char *sz = g_format_size((guint64)d->size);
         char *msg = g_strdup_printf("%s — %s", d->name, sz);
         gtk_label_set_text(GTK_LABEL(d->status), msg);
+        g_signal_connect_data(d->open, "clicked", G_CALLBACK(on_download_open),
+                              g_strdup(d->path), download_free_str, 0);
         gtk_widget_set_sensitive(d->open, TRUE);
         g_free(sz);
         g_free(msg);
@@ -786,13 +792,15 @@ download_finish_idle(gpointer ud)
         g_free(msg);
     }
     g_free(d->url);
+    g_free(d->initiator);
+    g_free(d->suggested);
     g_free(d->path);
     g_free(d->name);
     g_free(d);
     return G_SOURCE_REMOVE;
 }
 
-/* Downloads requested by a page are fetched without an initiator, so
+/* Downloads requested by a page are fetched as navigations, so
  * only network-style schemes may be saved: never file:, about: or a
  * view-source: wrapper around them. */
 static gboolean
@@ -806,6 +814,52 @@ download_url_allowed(const char *url)
     return FALSE;
 }
 
+/* The page-supplied name reduced to a plain file name, or NULL (see download_name.h). */
+static char *
+download_name_from(const char *candidate)
+{
+    if (!candidate || !*candidate) return NULL;
+    /* g_path_get_basename() only splits on this platform's separators;
+     * the sanitiser turns the other platform's into '_'. */
+    g_autofree char *base = g_path_get_basename(candidate);
+    if (!base || strcmp(base, ".") == 0 || strcmp(base, G_DIR_SEPARATOR_S) == 0)
+        return NULL;
+    return ns_download_file_name(base);
+}
+
+/* A file name for url: the suggested one if usable, else from its path. */
+static char *
+download_name_for(const char *url, const char *suggested)
+{
+    char *name = download_name_from(suggested);
+    if (!name) {
+        g_autofree char *path_part = g_strdup(url);
+        char *q = strpbrk(path_part, "?#");
+        if (q) *q = '\0';
+        name = download_name_from(path_part);
+    }
+    return name ? name : g_strdup("download");
+}
+
+/* Creates an empty file called name, or name.N where that is taken, in the
+ * downloads directory; returns its path, or NULL.  O_EXCL makes the name
+ * ours: no other download, program or symlink can have it. */
+static char *
+download_reserve_file(const char *name)
+{
+    for (int n = 0; n < 1000; n++) {
+        g_autofree char *alt = n ? g_strdup_printf("%s.%d", name, n) : g_strdup(name);
+        g_autofree char *path = g_build_filename(downloads_dir(), alt, NULL);
+        int fd = g_open(path, O_CREAT | O_EXCL | O_WRONLY, 0600);
+        if (fd >= 0) {
+            g_close(fd, NULL);
+            return g_steal_pointer(&path);
+        }
+        if (errno != EEXIST) return NULL;
+    }
+    return NULL;
+}
+
 /* Thread body: fetches the URL, rechecks the final URL, writes the file and tags its origin. */
 static gpointer
 download_worker(gpointer ud)
@@ -813,18 +867,32 @@ download_worker(gpointer ud)
     NsDownload *d = ud;
     ns_security_deny_exec_memory(FALSE, FALSE);
     GError *err = NULL;
-    ns_response *resp = ns_net_fetch_blocking(d->url, NULL, &err);
+    ns_response *resp = ns_net_fetch_download_blocking(d->url, d->initiator,
+                                                       &err);
     if (resp && resp->final_url && !download_url_allowed(resp->final_url)) {
         ns_response_free(resp);
         resp = NULL;
     }
-    if (resp && !resp->error && resp->body &&
-        g_file_set_contents(d->path, (const char *)resp->body->data,
-                            resp->body->len, NULL)) {
-        d->ok = TRUE;
-        d->size = resp->body->len;
-        ns_security_mark_download_origin(
-            d->path, resp->final_url ? resp->final_url : d->url);
+    if (resp && !resp->error && resp->body) {
+        /* The page names files of its own origin only: not one that a
+         * redirect fetched from elsewhere. */
+        if (d->suggested && resp->final_url &&
+            ns_url_is_http_or_https(resp->final_url) &&
+            !ns_url_same_origin(d->url, resp->final_url)) {
+            g_free(d->name);
+            d->name = download_name_for(resp->final_url, NULL);
+        }
+        d->path = download_reserve_file(d->name);
+        if (d->path &&
+            g_file_set_contents(d->path, (const char *)resp->body->data,
+                                resp->body->len, NULL)) {
+            d->ok = TRUE;
+            d->size = resp->body->len;
+            ns_security_mark_download_origin(
+                d->path, resp->final_url ? resp->final_url : d->url);
+        } else if (d->path) {
+            g_unlink(d->path);
+        }
     }
     if (resp) ns_response_free(resp);
     g_clear_error(&err);
@@ -848,8 +916,9 @@ download_row_new(const char *name, gboolean done, const char *open_path,
     GtkWidget *hb = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
     GtkWidget *open = gtk_button_new_with_label(ns_i18n("Open"));
     gtk_widget_set_sensitive(open, done);
-    g_signal_connect_data(open, "clicked", G_CALLBACK(on_download_open),
-                          g_strdup(open_path), download_free_str, 0);
+    if (open_path)
+        g_signal_connect_data(open, "clicked", G_CALLBACK(on_download_open),
+                              g_strdup(open_path), download_free_str, 0);
     if (d) {
         GtkWidget *progress = gtk_progress_bar_new();
         gtk_widget_set_hexpand(progress, TRUE);
@@ -958,49 +1027,20 @@ show_downloads_window(ProcWindow *pw)
     gtk_window_present(GTK_WINDOW(win));
 }
 
-/* The page-supplied name reduced to a plain file name, or NULL (see download_name.h). */
-static char *
-download_name_from(const char *candidate)
-{
-    if (!candidate || !*candidate) return NULL;
-    /* g_path_get_basename() only splits on this platform's separators;
-     * the sanitiser turns the other platform's into '_'. */
-    g_autofree char *base = g_path_get_basename(candidate);
-    if (!base || strcmp(base, ".") == 0 || strcmp(base, G_DIR_SEPARATOR_S) == 0)
-        return NULL;
-    return ns_download_file_name(base);
-}
-
-/* Picks a safe unique file name in the downloads dir and starts a background download. */
+/* Lists a download and starts it in the background. */
 static void
-pw_start_download(ProcWindow *pw, const char *url, const char *suggested)
+pw_start_download(ProcWindow *pw, const char *url, const char *initiator,
+                  const char *suggested)
 {
     if (!url || !*url || !download_url_allowed(url)) return;
-    char *name = download_name_from(suggested);
-    if (!name) {
-        char *path_part = g_strdup(url);
-        char *q = strpbrk(path_part, "?#");
-        if (q) *q = '\0';
-        name = download_name_from(path_part);
-        g_free(path_part);
-    }
-    if (!name) name = g_strdup("download");
-    const char *dir = downloads_dir();
-    char *path = g_build_filename(dir, name, NULL);
-    for (int n = 1; g_file_test(path, G_FILE_TEST_EXISTS) && n < 1000; n++) {
-        g_free(path);
-        char *alt = g_strdup_printf("%s.%d", name, n);
-        path = g_build_filename(dir, alt, NULL);
-        g_free(alt);
-    }
-
     show_downloads_window(pw);
 
     NsDownload *d = g_new0(NsDownload, 1);
     d->url = g_strdup(url);
-    d->path = path;
-    d->name = name;
-    GtkWidget *row = download_row_new(name, FALSE, path, d);
+    d->initiator = g_strdup(initiator);
+    d->suggested = g_strdup(suggested);
+    d->name = download_name_for(url, suggested);
+    GtkWidget *row = download_row_new(d->name, FALSE, NULL, d);
     gtk_list_box_prepend(GTK_LIST_BOX(pw->downloads_list), row);
     d->pulse = g_timeout_add(120, download_pulse, d);
     GThread *t = g_thread_new("ns-download", download_worker, d);
@@ -1167,9 +1207,11 @@ on_view_notify(NsProcView *v, NsProcEvent evt, const char *text,
         break;
     case NS_PROC_EVT_DOWNLOAD:
         if (text && *text) {
-            char **parts = g_strsplit(text, "\t", 2);
-            pw_start_download(pw, parts[0],
-                              parts[1] && *parts[1] ? parts[1] : NULL);
+            char **parts = g_strsplit(text, "\t", 3);
+            if (g_strv_length(parts) == 3)
+                pw_start_download(pw, parts[0],
+                                  *parts[1] ? parts[1] : NULL,
+                                  *parts[2] ? parts[2] : NULL);
             g_strfreev(parts);
         }
         break;

@@ -444,6 +444,7 @@ ns_perf_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
         if (!JS_IsFunction(ctx, o->cb)) continue;
         GPtrArray *records = o->records;
         o->records = g_ptr_array_new_with_free_func(ns_perf_entry_free);
+        ctx = ns_js_live_realm(js, o->realm);
         JSValue arr = ns_perf_records_to_array(ctx, records);
         JSValue list = ns_perf_entry_list_from_array(ctx, arr);
         JSValueConst call_args[2] = { list, JS_DupValue(ctx, o->wrapper) };
@@ -608,6 +609,7 @@ ns_perf_observer_ctor(JSContext *ctx, JSValueConst this_val,
     }
     JS_FreeValue(ctx, proto);
     ns_perf_observer *o = g_new0(ns_perf_observer, 1);
+    o->realm = ctx;
     o->entry_types = g_ptr_array_new_with_free_func(g_free);
     o->records = g_ptr_array_new_with_free_func(ns_perf_entry_free);
     o->cb = (argc >= 1 && JS_IsFunction(ctx, argv[0]))

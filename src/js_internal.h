@@ -36,6 +36,7 @@ typedef struct ns_canvas_state {
 } ns_canvas_state;
 
 typedef struct ns_perf_observer {
+    JSContext *realm;       /* the constructor's; see ns_js_live_realm() */
     JSValue   cb;
     JSValue   wrapper;
     gboolean  disconnected;
@@ -282,6 +283,10 @@ struct ns_js {
     ns_csp *csp;
     unsigned document_sandbox;   /* CSP sandbox flags of the top document */
     GHashTable   *doc_csp;
+    /* Scripts a CSP nonce let in, by realm and name: what they import
+     * inherits the nonce. */
+    GHashTable   *nonced_scripts;
+    gboolean      importer_nonced;   /* of the module being resolved */
     GHashTable   *frame_posts;
     GHashTable   *frame_initiators;
     ns_fetch_policy *fetch_policy;
@@ -507,6 +512,7 @@ JSValue ns_js_realm_event(JSContext *ctx, JSValueConst target, const char *type)
 
 void ns_bind_fn_if_not_callable(JSContext *ctx, JSValueConst obj, const char *name,
                                 JSCFunction *fn, int argc);
+JSContext *ns_js_live_realm(const ns_js *js, JSContext *realm);
 gboolean ns_js_get_bool_prop(JSContext *ctx, JSValueConst obj, const char *key,
                              gboolean *was_set);
 

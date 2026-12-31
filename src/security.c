@@ -28,6 +28,85 @@ ns_env_flag(const char *name)
            g_ascii_strcasecmp(v, "off") != 0;
 }
 
+void
+ns_security_confine_content_thread(void)
+{
+    static GPrivate done;
+    if (g_private_get(&done)) return;
+    g_private_set(&done, GINT_TO_POINTER(1));
+    ns_security_deny_exec_memory(FALSE, FALSE);
+}
+
+/* Enough for every fetch net.c lets run at once, and for decoding beside. */
+#define NS_CONTENT_THREADS_MAX 40
+#define NS_CONTENT_THREAD_IDLE_US (15 * G_TIME_SPAN_SECOND)
+
+typedef struct {
+    GTask           *task;
+    GTaskThreadFunc  func;
+} ns_content_job;
+
+static GMutex g_content_lock;
+static GCond  g_content_cond;
+static GQueue g_content_jobs = G_QUEUE_INIT;
+static guint  g_content_threads, g_content_idle;
+
+/* Pool thread: runs content tasks, and ends after a while without any. */
+static gpointer
+content_thread(gpointer data)
+{
+    (void)data;
+    ns_security_confine_content_thread();
+    g_mutex_lock(&g_content_lock);
+    for (;;) {
+        ns_content_job *job = g_queue_pop_head(&g_content_jobs);
+        if (job) {
+            g_mutex_unlock(&g_content_lock);
+            job->func(job->task, g_task_get_source_object(job->task),
+                      g_task_get_task_data(job->task),
+                      g_task_get_cancellable(job->task));
+            g_object_unref(job->task);
+            g_free(job);
+            g_mutex_lock(&g_content_lock);
+            continue;
+        }
+        gint64 until = g_get_monotonic_time() + NS_CONTENT_THREAD_IDLE_US;
+        gboolean woken = TRUE;
+        g_content_idle++;
+        while (woken && g_queue_is_empty(&g_content_jobs))
+            woken = g_cond_wait_until(&g_content_cond, &g_content_lock, until);
+        g_content_idle--;
+        if (g_queue_is_empty(&g_content_jobs)) break;
+    }
+    g_content_threads--;
+    g_mutex_unlock(&g_content_lock);
+    return NULL;
+}
+
+void
+ns_security_run_content_task(GTask *task, GTaskThreadFunc func)
+{
+    ns_content_job *job = g_new(ns_content_job, 1);
+    job->task = g_object_ref(task);
+    job->func = func;
+    g_mutex_lock(&g_content_lock);
+    g_queue_push_tail(&g_content_jobs, job);
+    if (g_queue_get_length(&g_content_jobs) > g_content_idle &&
+        g_content_threads < NS_CONTENT_THREADS_MAX) {
+        /* With no thread at all the job would never run: then failing to
+         * start one is fatal, as it is in GLib. */
+        GThread *t = g_content_threads
+            ? g_thread_try_new("ns-content", content_thread, NULL, NULL)
+            : g_thread_new("ns-content", content_thread, NULL);
+        if (t) {
+            g_content_threads++;
+            g_thread_unref(t);
+        }
+    }
+    g_cond_signal(&g_content_cond);
+    g_mutex_unlock(&g_content_lock);
+}
+
 static gboolean ns_tool_mode;
 
 void
@@ -1139,6 +1218,18 @@ seccomp_deny_exec_shared(scmp_filter_ctx ctx, const char *name)
                            SCMP_A2(SCMP_CMP_MASKED_EQ, PROT_EXEC, PROT_EXEC),
                            SCMP_A3(SCMP_CMP_MASKED_EQ, MAP_SHARED, MAP_SHARED));
 }
+
+/* Nor is a mapping that is writable and executable at once: a private one
+ * of any readable file would be memory to put code in. */
+static void
+seccomp_deny_write_exec(scmp_filter_ctx ctx, const char *name)
+{
+    int nr = seccomp_syscall_resolve_name(name);
+    if (nr == __NR_SCMP_ERROR) return;
+    (void)seccomp_rule_add(ctx, SCMP_ACT_ERRNO(EACCES), nr, 1,
+                           SCMP_A2(SCMP_CMP_MASKED_EQ, PROT_WRITE | PROT_EXEC,
+                                   PROT_WRITE | PROT_EXEC));
+}
 #endif
 
 /* Seccomp filter refusing executable mappings, memfds and new UNIX sockets;
@@ -1161,9 +1252,17 @@ ns_security_deny_exec_memory(gboolean whole_process, gboolean gpu_driver)
 #ifndef __i386__
         seccomp_deny_exec(ctx, "mmap", TRUE);
         seccomp_deny_exec_shared(ctx, "mmap");
+        seccomp_deny_write_exec(ctx, "mmap");
+#else
+        /* The old call passes its arguments in memory, where a filter
+         * cannot see them. The C libraries use mmap2. */
+        int old_mmap = seccomp_syscall_resolve_name("mmap");
+        if (old_mmap != __NR_SCMP_ERROR)
+            (void)seccomp_rule_add(ctx, SCMP_ACT_ERRNO(EACCES), old_mmap, 0);
 #endif
         seccomp_deny_exec(ctx, "mmap2", TRUE);
         seccomp_deny_exec_shared(ctx, "mmap2");
+        seccomp_deny_write_exec(ctx, "mmap2");
         seccomp_deny_exec(ctx, "mprotect", FALSE);
         seccomp_deny_exec(ctx, "pkey_mprotect", FALSE);
         /* Writable-then-executable memory can also be had from an anonymous
@@ -1224,6 +1323,31 @@ sb_append_subpath(GString *prof, const char *dir)
     g_string_append(prof, "\")\n");
 }
 
+static gboolean
+sb_same_dir(const char *a, const char *b)
+{
+    char ra[PATH_MAX], rb[PATH_MAX];
+    if (!a || !b) return FALSE;
+    return strcmp(realpath(a, ra) ? ra : a, realpath(b, rb) ? rb : b) == 0;
+}
+
+/* The fallback ~/Downloads may be a symlink: what it leads to must lie
+ * strictly below the home directory, and in no hidden directory or
+ * ~/Library, which hold other programs' settings. */
+static gboolean
+sb_downloads_dir_ok(const char *dir)
+{
+    char home[PATH_MAX], real[PATH_MAX];
+    if (!dir || !g_get_home_dir() || !realpath(g_get_home_dir(), home))
+        return FALSE;
+    if (!realpath(dir, real))
+        return TRUE;    /* not there yet: the grant names the path itself */
+    gsize n = strlen(home);
+    return strncmp(real, home, n) == 0 && real[n] == '/' &&
+           real[n + 1] != '\0' && !strstr(real + n, "/.") &&
+           g_ascii_strncasecmp(real + n, "/Library", 8) != 0;
+}
+
 void
 ns_security_sandbox_init(const char *self_exe)
 {
@@ -1231,6 +1355,13 @@ ns_security_sandbox_init(const char *self_exe)
     if (ns_env_flag("NS_NO_SANDBOX"))
         return;
 
+    /* Confining writes is not enough against code that can start a program
+     * outside the sandbox, or tell a running one what to do. */
+    static const char escape_rules[] =
+        "(deny process-exec*)\n"
+        "(deny process-fork)\n"
+        "(deny appleevent-send)\n"
+        "(deny user-preference-write)\n";
     GString *prof = g_string_new(
         "(version 1)\n"
         "(allow default)\n"
@@ -1241,7 +1372,13 @@ ns_security_sandbox_init(const char *self_exe)
         "  (subpath \"/tmp\")\n"
         "  (subpath \"/dev\")\n");
 
-    sb_append_subpath(prof, g_get_user_runtime_dir());
+    /* Without XDG_RUNTIME_DIR GLib answers with the user's whole cache
+     * directory, which holds every application's cache. */
+    const char *runtime = g_getenv("XDG_RUNTIME_DIR");
+    if (runtime && g_path_is_absolute(runtime) &&
+        !sb_same_dir(runtime, g_get_user_cache_dir()) &&
+        !sb_same_dir(runtime, g_get_home_dir()))
+        sb_append_subpath(prof, runtime);
 
     char *cfg = g_build_filename(g_get_user_config_dir(), "northstar", NULL);
     sb_append_subpath(prof, cfg);
@@ -1253,7 +1390,12 @@ ns_security_sandbox_init(const char *self_exe)
     sb_append_subpath(prof, cache);
     g_free(cache);
 
-    sb_append_subpath(prof, ns_security_downloads_dir());
+    const char *downloads = ns_security_downloads_dir();
+    if (sb_downloads_dir_ok(downloads))
+        sb_append_subpath(prof, downloads);
+    else
+        g_info("sandbox: not granting the download directory %s",
+               downloads ? downloads : "(none)");
 
     if (ns_extra_writable_dirs) {
         for (guint i = 0; i < ns_extra_writable_dirs->len; i++)
@@ -1262,11 +1404,24 @@ ns_security_sandbox_init(const char *self_exe)
     }
 
     g_string_append(prof, ")\n");
+    gsize writes_only = prof->len;
+    g_string_append(prof, escape_rules);
 
     char *err = NULL;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     int rc = sandbox_init(prof->str, 0, &err);
+    if (rc != 0) {
+        /* A macOS that does not know one of these operations refuses the
+         * whole profile: keep the file rules at least. */
+        g_warning("sandbox: macOS Seatbelt refused the process rules: %s",
+                  err ? err : "unknown error");
+        if (err)
+            sandbox_free_error(err);
+        err = NULL;
+        g_string_truncate(prof, writes_only);
+        rc = sandbox_init(prof->str, 0, &err);
+    }
 #pragma clang diagnostic pop
     if (rc != 0) {
         g_warning("sandbox: macOS Seatbelt init failed, process is NOT "

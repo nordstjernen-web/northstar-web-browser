@@ -27,6 +27,9 @@
 #include "videodec.h"
 #include "yuv.h"
 
+/* Larger than any level of the codecs decoded here. */
+#define NS_MF_MAX_DIM 16384
+
 enum { NS_MF_MAX_OUTPUTS = 32 };
 
 /* MF_LOW_LATENCY; mfapi.h declares it only for WINVER >= 0x0602. */
@@ -441,10 +444,17 @@ sample_to_texture(ns_mf_video_decoder *self, IMFSample *sample)
     gboolean nv12 = p010 || IsEqualGUID(&self->out_subtype, &MFVideoFormat_NV12);
     int bytes = p010 ? 2 : 1;
     if (SUCCEEDED(IMFMediaBuffer_QueryInterface(buf, &IID_IMF2DBuffer, (void **)&b2)) &&
-        SUCCEEDED(IMF2DBuffer_Lock2D(b2, &base, &pitch)) && pitch > 0) {
-        locked2d = TRUE;
-        IMFMediaBuffer_GetCurrentLength(buf, &cur);
-    } else if (SUCCEEDED(IMFMediaBuffer_Lock(buf, &base, NULL, &cur))) {
+        SUCCEEDED(IMF2DBuffer_Lock2D(b2, &base, &pitch))) {
+        /* A bottom-up picture is read through the contiguous copy below. */
+        if (pitch > 0) {
+            locked2d = TRUE;
+        } else {
+            IMF2DBuffer_Unlock2D(b2);
+            base = NULL;
+            pitch = 0;
+        }
+    }
+    if (!locked2d && SUCCEEDED(IMFMediaBuffer_Lock(buf, &base, NULL, &cur))) {
         locked = TRUE;
         pitch = self->frame_width * bytes;
     }
@@ -454,7 +464,26 @@ sample_to_texture(ns_mf_video_decoder *self, IMFSample *sample)
     gsize chroma_rows = (gsize)(self->frame_height + 1) / 2;
     gsize need = nv12 ? luma + (gsize)pitch * chroma_rows
                       : luma + 2 * ((gsize)pitch / 2) * chroma_rows;
-    if (base && (locked2d || locked) && (!locked || cur >= need)) {
+    /* The picture must lie inside the buffer, whose size is the decoder's
+     * and need not be what the output type said.  A two-dimensional lock
+     * tells no length: compare the picture without row padding there. */
+    int row_w = (self->width + 1) & ~1;
+    gboolean fits = self->width > 0 && self->height > 0 &&
+                    self->width <= NS_MF_MAX_DIM && self->height <= NS_MF_MAX_DIM &&
+                    self->height <= self->frame_height &&
+                    self->frame_height <= NS_MF_MAX_DIM &&
+                    row_w <= pitch / bytes;
+    if (fits && locked) {
+        fits = cur >= need;
+    } else if (fits) {
+        DWORD held = 0;
+        gsize packed = (gsize)self->frame_width * (gsize)bytes *
+                       ((gsize)self->frame_height + (gsize)self->frame_height / 2);
+        fits = self->frame_width > 0 && self->frame_width <= pitch / bytes &&
+               SUCCEEDED(IMF2DBuffer_GetContiguousLength(b2, &held)) &&
+               held >= packed;
+    }
+    if (base && (locked2d || locked) && fits) {
         ns_yuv_picture yuv = {
             .planes = { base, NULL, NULL },
             .strides = { pitch, 0, 0 },

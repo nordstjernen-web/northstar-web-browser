@@ -7,7 +7,7 @@
 #ifndef NS_SECURITY_H
 #define NS_SECURITY_H
 
-#include <glib.h>
+#include <gio/gio.h>
 
 G_BEGIN_DECLS
 
@@ -41,6 +41,15 @@ void ns_security_seccomp_init(void);
 /* gpu_driver: the thread will run a GPU driver (WebGL), so executable
  * mappings and memfds stay allowed; new UNIX sockets are refused either way. */
 void ns_security_deny_exec_memory(gboolean whole_process, gboolean gpu_driver);
+
+/* Applies the content-thread filter, without the GPU exception, to the
+ * calling thread; does nothing the second time. */
+void ns_security_confine_content_thread(void);
+
+/* g_task_run_in_thread() for work on untrusted data: runs func on a thread
+ * that only does such work and is confined.  GLib's own pool is shared with
+ * the toolkit and its threads descend from the unconfined main thread. */
+void ns_security_run_content_task(GTask *task, GTaskThreadFunc func);
 
 void ns_security_win32_mitigations_init(gboolean interactive);
 

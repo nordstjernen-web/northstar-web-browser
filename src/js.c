@@ -182,6 +182,7 @@ struct ns_worker_host {
     gsize         inline_script_len;
     gboolean      is_module;
     gboolean      is_service_worker;
+    gboolean      may_share_memory;     /* started by an isolated document */
     gint          sw_active;
     gint          sw_controls_client;
     gint          sw_claim_clients;
@@ -203,6 +204,7 @@ typedef struct ns_mut_target {
 } ns_mut_target;
 
 typedef struct ns_mut_observer {
+    JSContext *realm;       /* the constructor's; see ns_js_live_realm() */
     JSValue   cb;
     JSValue   wrapper;
     gboolean  disconnected;
@@ -568,6 +570,15 @@ ns_sandbox_from_policy_lines(const char *lines)
     return flags;
 }
 
+gboolean
+ns_csp_header_sandbox_is_opaque(const char *csp_header)
+{
+    g_autofree char *tokens = ns_csp_header_sandbox_tokens(csp_header);
+    if (!tokens) return FALSE;
+    unsigned flags = ns_sandbox_from_policy_lines(tokens);
+    return (flags & NS_SANDBOX_ACTIVE) && !(flags & NS_SANDBOX_ALLOW_SAME_ORIGIN);
+}
+
 /* Intersects sandbox flags of all ancestor iframes (their sandbox attribute
  * and the CSP sandbox directive of the document they hold); returns 0 when
  * none are sandboxed. */
@@ -605,6 +616,9 @@ ns_js_document_origin_is_opaque(const ns_js *js)
     return js && (js->document_sandbox & NS_SANDBOX_ACTIVE) &&
            !(js->document_sandbox & NS_SANDBOX_ALLOW_SAME_ORIGIN);
 }
+
+static gboolean ns_node_sandbox_blocks_target(ns_js *js, const ns_node *node,
+                                              const char *target);
 
 /* True when an enclosing sandboxed iframe lacks allow-forms. */
 static gboolean
@@ -1025,6 +1039,19 @@ ns_js_calling_realm(ns_js *js, JSContext *ctx)
     for (guint i = 0; outer && i < js->frame_ctxs->len; i++)
         if (g_ptr_array_index(js->frame_ctxs, i) == outer) return outer;
     return caller;
+}
+
+/* The realm an observer or a promise was made in, while it exists, else
+ * the current one.  What the engine makes for its callback (records,
+ * entries, errors) must come from there: an object of the page's realm
+ * handed to a frame of another origin leads to the page's constructors. */
+JSContext *
+ns_js_live_realm(const ns_js *js, JSContext *realm)
+{
+    if (realm && realm == js->main_realm_ctx) return realm;
+    for (guint i = 0; realm && js->frame_ctxs && i < js->frame_ctxs->len; i++)
+        if (g_ptr_array_index(js->frame_ctxs, i) == realm) return realm;
+    return js->ctx;
 }
 
 /* The document a DOM function should take for "the current document" when
@@ -1456,6 +1483,8 @@ ns_js_attach_idle(ns_js *js, GSourceFunc func, gpointer data)
 
 static void ns_storage_drain_deferred_events(ns_js *js);
 static JSContext *ns_js_window_realm(ns_js *js, JSValueConst window);
+static const ns_node *ns_js_frame_of_window(ns_js *js, JSValueConst window);
+static gboolean ns_js_is_window(ns_js *js, JSValueConst win);
 static const ns_csp *ns_js_realm_csp(ns_js *js, JSContext *ctx);
 static char *ns_js_caller_origin(ns_js *js, JSContext *ctx);
 static char *ns_js_caller_document_url(ns_js *js, JSContext *ctx);
@@ -5222,24 +5251,44 @@ ns_unwrap_element_mut(JSValueConst val)
     return JS_GetOpaque(val, ns_element_class_id);
 }
 
-/* Document node for a window object, falling back to iframe or current document. */
+/* Document node of a window object, known by its realm and never by its
+ * "document" property, which page script can change; for anything that is no
+ * window, the calling realm's document. */
 static ns_node *
 ns_window_document_for(JSContext *ctx, JSValueConst window)
 {
-    ns_node *target = NULL;
-    if (JS_IsObject(window)) {
-        JSValue doc = JS_GetPropertyStr(ctx, window, "document");
-        target = ns_unwrap_element_mut(doc);
-        if (JS_IsException(doc)) JS_FreeValue(ctx, JS_GetException(ctx));
-        JS_FreeValue(ctx, doc);
-        if (target && target->kind == NS_NODE_DOCUMENT) return target;
-    }
     ns_js *js = js_from_ctx(ctx);
-    if (js && js->iframe_doc_set) {
-        target = ns_unwrap_element_mut(js->iframe_doc);
+    if (!js) return NULL;
+    if (JS_IsObject(window)) {
+        const ns_node *frame = ns_js_frame_of_window(js, window);
+        if (frame) return ns_iframe_document_node(frame);
+        JSContext *realm = ns_js_window_realm(js, window);
+        if (realm) {
+            JSContext *main_ctx = js->main_realm_ctx ? js->main_realm_ctx
+                                                     : js->ctx;
+            /* The realm of a frame that is gone has no document. */
+            if (realm != main_ctx) return NULL;
+            return js->main_document ? (ns_node *)js->main_document
+                                     : js->current_doc;
+        }
+        /* A frame without a realm of its own is seen through a window of
+         * the page's realm; it shares the page's origin. */
+        if (ns_js_is_window(js, window)) {
+            JSValue doc = JS_GetPropertyStr(ctx, window, "document");
+            ns_node *target = ns_unwrap_element_mut(doc);
+            if (JS_IsException(doc)) JS_FreeValue(ctx, JS_GetException(ctx));
+            JS_FreeValue(ctx, doc);
+            if (target && target->kind == NS_NODE_DOCUMENT) return target;
+        }
+    }
+    JSContext *caller = ns_js_calling_realm(js, ctx);
+    if (js->iframe_doc_set && caller &&
+        (!js->main_realm_ctx || caller == js->main_realm_ctx)) {
+        ns_node *target = ns_unwrap_element_mut(js->iframe_doc);
         if (target && target->kind == NS_NODE_DOCUMENT) return target;
     }
-    return js ? js->current_doc : NULL;
+    return ns_js_caller_unknown(js, caller) ? NULL
+                                            : ns_js_doc_for_caller(js, ctx);
 }
 
 enum {
@@ -9863,6 +9912,8 @@ ns_js_console_policy_refusal(ns_js *js, const char *message)
     if (js && js->log_cb && message) js->log_cb(message, js->log_user_data);
 }
 
+static ns_fetch_policy *ns_js_realm_fetch_policy(ns_js *js, JSContext *c);
+
 /* The fetch policy (CSP, mixed content) of the document whose script is
  * calling: a frame's own document when a frame realm calls, since frames
  * call the embedder's constructors and C functions. */
@@ -9871,7 +9922,14 @@ ns_js_caller_fetch_policy(ns_js *js, JSContext *ctx)
 {
     if (!js) return NULL;
     JSContext *c = ns_js_calling_realm(js, ctx);
-    if (!c) c = ctx;
+    return ns_js_realm_fetch_policy(js, c ? c : ctx);
+}
+
+/* The fetch policy of the document a realm belongs to. */
+static ns_fetch_policy *
+ns_js_realm_fetch_policy(ns_js *js, JSContext *c)
+{
+    if (!js) return NULL;
     JSContext *main_ctx = js->main_realm_ctx ? js->main_realm_ctx : js->ctx;
     if (c && c != main_ctx && js->frame_contexts) {
         GHashTableIter it;
@@ -10514,8 +10572,14 @@ ns_js_fetch_for(JSContext *ctx, JSValueConst frame_url, int argc,
     st->credentialed =
         g_strcmp0(ns_fetch_credentials_mode(credentials), "include") == 0;
     st->fetch_start_ms = ns_perf_now_ms(st->js);
-    const char *top = base_url && *base_url ? base_url :
-                      (st->js ? st->js->current_url : NULL);
+    const char *base = base_url && *base_url ? base_url :
+                       (st->js ? st->js->current_url : NULL);
+    /* URLs resolve against the page's, but a page sandboxed by its own CSP
+     * header has an opaque origin, and that is what makes the request: no
+     * cookies, "Origin: null", and CORS to read its own server's replies. */
+    const char *top = base != base_url &&
+                      ns_js_document_origin_is_opaque(st->js) ? "about:blank"
+                                                              : base;
     st->origin_url = g_strdup(top);
     st->signal = JS_UNDEFINED;
     st->abort_handler = JS_UNDEFINED;
@@ -10588,7 +10652,7 @@ ns_js_fetch_for(JSContext *ctx, JSValueConst frame_url, int argc,
         JS_FreeCString(ctx, url);
         return promise;
     }
-    char *abs_url = top ? ns_url_resolve(top, url) : NULL;
+    char *abs_url = base ? ns_url_resolve(base, url) : NULL;
     const char *send_url = abs_url ? abs_url : url;
     const char *use_method = method ? method : "GET";
 
@@ -13425,7 +13489,6 @@ ns_window_message_channel(JSContext *ctx, JSValueConst this_val,
     return mc;
 }
 
-static const ns_node *ns_js_frame_of_window(ns_js *js, JSValueConst window);
 
 /* A frame's URL and origin as the browser loaded it.  A frame's script
  * can rewrite its own location object (location.href in a frame realm
@@ -13547,6 +13610,23 @@ ns_js_frame_of_window(ns_js *js, JSValueConst window)
         if (hit || outward == JS_VALUE_GET_PTR(window)) return iframe;
     }
     return NULL;
+}
+
+/* TRUE when win is a window of this page: a realm's global or the window a
+ * frame is seen as from outside. */
+static gboolean
+ns_js_is_window(ns_js *js, JSValueConst win)
+{
+    if (!js || !JS_IsObject(win)) return FALSE;
+    if (ns_js_window_realm(js, win) || ns_js_frame_of_window(js, win))
+        return TRUE;
+    if (!js->frame_windows) return FALSE;
+    GHashTableIter it;
+    gpointer w;
+    g_hash_table_iter_init(&it, js->frame_windows);
+    while (g_hash_table_iter_next(&it, NULL, &w))
+        if (w == JS_VALUE_GET_PTR(win)) return TRUE;
+    return FALSE;
 }
 
 /* Maps a MessageEvent source to the window view the receiving realm may see. */
@@ -13676,7 +13756,18 @@ ns_window_post_message_deliver_job(JSContext *ctx, int argc, JSValueConst *argv)
         JS_FreeValue(ctx, parent_global);
         JS_FreeValue(ctx, source);
     }
+    /* Page script can plant both the target and its forward property: an
+     * object that is no window must not be handed the sender's event. */
+    if (js && !ns_js_is_window(js, actual_target)) {
+        JS_FreeValue(ctx, actual_target);
+        JS_FreeValue(ctx, forwarded);
+        return JS_UNDEFINED;
+    }
     JSContext *receiving = ns_js_window_realm(js, actual_target);
+    if (!receiving && js && js->frame_contexts) {
+        const ns_node *rf = ns_js_frame_of_window(js, actual_target);
+        if (rf) receiving = g_hash_table_lookup(js->frame_contexts, rf);
+    }
     /* Rebuilt even within one realm: transferred ports must arrive as new
      * ports, never as the object the sender still holds. */
     JSValue delivered = receiving
@@ -13878,21 +13969,6 @@ ns_window_post_message_this(JSContext *ctx, JSValueConst this_val,
                                      JS_UNDEFINED, argc, argv);
 }
 
-/* Global of the realm owning the current document, approximating incumbent. */
-static JSValue
-ns_js_incumbent_window(ns_js *js)
-{
-    const ns_node *doc = js ? js->current_doc : NULL;
-    JSContext *main_ctx = js ? (js->main_realm_ctx ? js->main_realm_ctx
-                                                   : js->ctx) : NULL;
-    if (!doc || !main_ctx) return JS_UNDEFINED;
-    if (doc == js->main_document || !doc->parent)
-        return JS_GetGlobalObject(main_ctx);
-    JSContext *fctx = js->frame_contexts
-        ? g_hash_table_lookup(js->frame_contexts, doc->parent) : NULL;
-    return fctx ? JS_GetGlobalObject(fctx) : JS_UNDEFINED;
-}
-
 /* TRUE when win is the calling realm's own global or its frame's outward
  * window: the only sources a caller may claim for postMessage. */
 static gboolean
@@ -13932,11 +14008,25 @@ ns_window_post_message_from(JSContext *ctx, JSValueConst this_val,
     JSValue source = ns_post_message_source_is_callers(js_from_ctx(ctx),
                                                        caller, argv[1])
         ? JS_DupValue(ctx, argv[1]) : JS_GetGlobalObject(caller);
-    if (JS_VALUE_GET_PTR(argv[0]) == JS_VALUE_GET_PTR(argv[1])) {
-        JSValue incumbent = ns_js_incumbent_window(js_from_ctx(ctx));
-        if (JS_IsObject(incumbent)) {
+    /* A frame's own postMessage(), a script function of its realm, called
+     * by a document of the same origin: the source is the document that
+     * called.  Any other caller further out (the page, whose code may be
+     * what is running this frame's) must not lend the message its origin. */
+    if (pm_js && JS_VALUE_GET_PTR(argv[0]) == JS_VALUE_GET_PTR(argv[1])) {
+        JSContext *outer = JS_GetCallerRealmOutside(ctx, caller);
+        gboolean same = FALSE;
+        if (outer && ns_js_live_realm(pm_js, outer) == outer) {
+            /* Realms that are not native are of the page's origin; native
+             * ones have an origin recorded with their frame. */
+            gboolean on = ns_js_native_realm(pm_js, outer) != NULL;
+            gboolean cn = ns_js_native_realm(pm_js, caller) != NULL;
+            g_autofree char *oo = on ? ns_js_realm_origin(pm_js, outer) : NULL;
+            g_autofree char *co = cn ? ns_js_realm_origin(pm_js, caller) : NULL;
+            same = on == cn && (!on || ns_origin_equal(oo, co));
+        }
+        if (same) {
             JS_FreeValue(ctx, source);
-            source = incumbent;
+            source = JS_GetGlobalObject(outer);
         }
     }
     JSValue r = ns_post_message_to_target(ctx, JS_DupValue(ctx, argv[0]),
@@ -14366,6 +14456,21 @@ ns_sc_fail(JSContext *ctx)
 
 static gboolean ns_worker_transfer_is_port(JSContext *ctx, JSValueConst v);
 
+/* Whether script of this realm may pass shared memory on: only a
+ * cross-origin isolated document, not a frame of another origin in it, and
+ * the workers it starts.  Without the check, shared WebAssembly memory
+ * would bring back the shared-counter clock that removing
+ * SharedArrayBuffer from other pages takes away. */
+static gboolean
+ns_sc_may_share_memory(JSContext *ctx)
+{
+    ns_js *js = js_from_ctx(ctx);
+    if (!js) return FALSE;
+    if (js->worker_host) return js->worker_host->may_share_memory;
+    return js->navigation_timing.cross_origin_isolated &&
+           !ns_js_native_realm(js, ctx);
+}
+
 /* Turns a pending exception into a DataCloneError; passes other values through. */
 static JSValue
 ns_sc_fail_on_exception(JSContext *ctx, JSValue v)
@@ -14542,12 +14647,15 @@ ns_sc_clone_value(ns_sc *s, JSValueConst v)
 
     /* a SharedArrayBuffer is shared, not copied */
     if (ns_shared_buffer_is(ctx, v)) {
+        if (!ns_sc_may_share_memory(ctx)) return ns_sc_fail(ctx);
         ns_sc_memo_put(s, ptr, v);
         return JS_DupValue(ctx, v);
     }
 
     if (ns_wasm_is_cross_thread_object(v)) {
-        if (!ns_sc_cross_thread_ids) return ns_sc_fail(ctx);
+        if (!ns_sc_cross_thread_ids ||
+            (ns_wasm_is_shared_memory(v) && !ns_sc_may_share_memory(ctx)))
+            return ns_sc_fail(ctx);
         guint64 id = ns_wasm_cross_thread_export(ctx, v);
         if (!id) return JS_EXCEPTION;
         g_array_append_val(ns_sc_cross_thread_ids, id);
@@ -14574,7 +14682,7 @@ ns_sc_clone_value(ns_sc *s, JSValueConst v)
         if (JS_IsArrayBuffer(buf)) {
             newbuf = ns_sc_clone(s, buf);
         } else if (ns_shared_buffer_is(ctx, buf)) {
-            newbuf = JS_DupValue(ctx, buf);
+            newbuf = ns_sc_clone(s, buf);
         } else {
             size_t total = 0;
             uint8_t *bp = JS_GetArrayBuffer(ctx, &total, buf);
@@ -21554,7 +21662,8 @@ ns_blob_entry_new_for_object(JSContext *ctx, JSValueConst obj)
 
 /* Network-thread blob: URL resolver; returns a new GBytes ref under the lock. */
 static GBytes *
-ns_js_net_blob_resolver(const char *url, char **out_type, gpointer user_data)
+ns_js_net_blob_resolver(const char *url, const char *requester,
+                        char **out_type, gpointer user_data)
 {
     (void)user_data;
     if (out_type) *out_type = NULL;
@@ -21566,6 +21675,12 @@ ns_js_net_blob_resolver(const char *url, char **out_type, gpointer user_data)
         if (!js || !js->blob_urls) continue;
         ns_blob_entry *e = g_hash_table_lookup(js->blob_urls, url);
         if (e) {
+            /* Opaque origins all label their blobs "null": only the document
+             * that made one may have it. */
+            if (requester && e->creator &&
+                g_str_has_prefix(e->creator, "null:") &&
+                strcmp(requester, e->creator) != 0)
+                break;
             if (out_type) *out_type = e->type ? g_strdup(e->type) : NULL;
             found = e->bytes ? g_bytes_ref(e->bytes) : NULL;
             break;
@@ -24276,6 +24391,8 @@ ns_worker_script_url_allowed(ns_worker_host *host, const char *url,
     return ns_url_is_http_or_https(url) || g_str_has_prefix(url, "file:");
 }
 
+static gboolean content_type_is_javascript(const char *ct);
+
 /* Blocking fetch of a worker or importScripts script with CSP; returns new body or NULL. */
 static char *
 ns_worker_fetch_script(ns_worker_host *host, const char *url,
@@ -24319,9 +24436,24 @@ ns_worker_fetch_script(ns_worker_host *host, const char *url,
         resp->body->len <= NS_WORKER_SCRIPT_BYTES_MAX) {
         const char *final_url = resp->final_url ? resp->final_url : url;
         g_autofree char *redirect_error = NULL;
+        /* A service worker answers for every page under its scope, so its
+         * script must be one the server meant as such: no upload of another
+         * type, and nothing a redirect leads to. */
+        gboolean service_worker = host && host->is_service_worker &&
+                                  !allow_cross_origin;
+        gboolean is_script = !ns_url_is_http_or_https(final_url) ||
+                             content_type_is_javascript(resp->content_type);
         if (!ns_worker_script_url_allowed(host, final_url, allow_cross_origin,
                                           &redirect_error)) {
             if (out_error) *out_error = g_steal_pointer(&redirect_error);
+        } else if (service_worker && resp->redirect_count > 0) {
+            if (out_error) *out_error =
+                g_strdup("the service worker script is behind a redirect");
+        } else if (!is_script &&
+                   (service_worker ||
+                    ns_net_header_is_nosniff(resp->x_content_type_options))) {
+            if (out_error) *out_error =
+                g_strdup("the script does not have a JavaScript MIME type");
         } else {
             body = g_strndup((const char *)resp->body->data, resp->body->len);
             if (out_final_url) *out_final_url = g_strdup(final_url);
@@ -25738,6 +25870,7 @@ ns_worker_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         if (host->base_url != creator) g_free(creator);
     }
     host->name = g_strdup(name ? name : "");
+    host->may_share_memory = ns_sc_may_share_memory(ctx);
     host->inline_script = inline_script;
     host->inline_script_len = inline_script_len;
     host->is_module = is_module;
@@ -25930,7 +26063,7 @@ ns_sw_unregister(JSContext *ctx, JSValueConst this_val,
 /* Creates ServiceWorker and registration objects and spawns the SW thread. */
 static JSValue
 ns_sw_start_registration(JSContext *ctx, JSValueConst container, ns_js *js,
-                         const char *abs_url, const char *scope,
+                         const char *client_url, const char *abs_url, const char *scope,
                          gboolean fire_update)
 {
     ns_new_class_id(&ns_worker_class_id);
@@ -25978,7 +26111,7 @@ ns_sw_start_registration(JSContext *ctx, JSValueConst container, ns_js *js,
     host->context = g_main_context_new();
     host->owner_context = g_main_context_ref(js->main_context);
     host->url = g_strdup(abs_url);
-    host->base_url = g_strdup(js->current_url ? js->current_url : abs_url);
+    host->base_url = g_strdup(client_url ? client_url : abs_url);
     host->name = g_strdup("");
     /* The worker's own response policy is not read; it runs under that of
      * the document that registered it rather than under none at all. */
@@ -26039,6 +26172,7 @@ ns_sw_prepare_document(ns_js *js)
         for (guint i = 0; i < saved->len; i++) {
             ns_sw_saved *item = g_ptr_array_index(saved, i);
             JSValue reg = ns_sw_start_registration(ctx, container, js,
+                                                   js->current_url,
                                                    item->script, item->scope,
                                                    FALSE);
             JS_FreeValue(ctx, reg);
@@ -26149,6 +26283,21 @@ ns_sw_url_is_secure(const char *url)
     return host && ns_url_host_is_loopback(host);
 }
 
+/* URL of the calling document if it may use the page's service workers, or
+ * NULL: a sandboxed document and a frame of another origin have none. */
+static char *
+ns_sw_client_url(ns_js *js, JSContext *ctx)
+{
+    if (!js) return NULL;
+    g_autofree char *url = ns_js_caller_document_url(js, ctx);
+    if (!url || !ns_url_is_http_or_https(url)) return NULL;
+    if (js->document_origin) {
+        g_autofree char *origin = ns_url_origin_from(url);
+        if (!ns_origin_equal(origin, js->document_origin)) return NULL;
+    }
+    return g_steal_pointer(&url);
+}
+
 /* serviceWorker.register(): checks secure context, scope and policy; reuses same script. */
 static JSValue
 ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
@@ -26160,8 +26309,13 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         return ns_sw_reject(ctx, "TypeError", "register requires a script URL");
     const char *raw = JS_ToCString(ctx, argv[0]);
     if (!raw) return JS_EXCEPTION;
-    char *abs_url = js->current_url ? ns_url_resolve(js->current_url, raw)
-                                : ns_url_resolve(NULL, raw);
+    g_autofree char *client_url = ns_sw_client_url(js, ctx);
+    if (!client_url) {
+        JS_FreeCString(ctx, raw);
+        return ns_sw_reject(ctx, "SecurityError",
+                            "service workers need a document of the page's origin");
+    }
+    char *abs_url = ns_url_resolve(client_url, raw);
     JS_FreeCString(ctx, raw);
     if (!abs_url)
         return ns_sw_reject(ctx, "TypeError", "invalid script URL");
@@ -26172,13 +26326,13 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         if (JS_IsString(sv)) {
             const char *s = JS_ToCString(ctx, sv);
             if (s) {
-                scope = ns_url_resolve(js->current_url ? js->current_url : abs_url, s);
+                scope = ns_url_resolve(client_url, s);
                 JS_FreeCString(ctx, s);
             }
         }
         JS_FreeValue(ctx, sv);
     }
-    if (!ns_sw_url_is_secure(js->current_url) || !ns_sw_url_is_secure(abs_url)) {
+    if (!ns_sw_url_is_secure(client_url) || !ns_sw_url_is_secure(abs_url)) {
         g_free(abs_url);
         g_free(scope);
         return ns_sw_reject(ctx, "SecurityError",
@@ -26202,7 +26356,7 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
     }
 
     ns_worker_host policy = {0};
-    policy.base_url = js->current_url;
+    policy.base_url = client_url;
     char *policy_error = NULL;
     if (!ns_worker_script_url_allowed(&policy, abs_url, FALSE, &policy_error)) {
         JSValue ret = ns_sw_reject(ctx, "SecurityError",
@@ -26237,8 +26391,8 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         JS_FreeValue(ctx, removed);
         JS_FreeValue(ctx, existing);
     }
-    JSValue reg = ns_sw_start_registration(ctx, this_val, js, abs_url, scope,
-                                           TRUE);
+    JSValue reg = ns_sw_start_registration(ctx, this_val, js, client_url,
+                                           abs_url, scope, TRUE);
     g_free(abs_url);
     g_free(scope);
     JSValue ret = ns_promise_resolve_take(ctx, JS_DupValue(ctx, reg));
@@ -26252,9 +26406,10 @@ ns_sw_get_registrations(JSContext *ctx, JSValueConst this_val,
                         int argc, JSValueConst *argv)
 {
     (void)argc; (void)argv;
+    g_autofree char *client = ns_sw_client_url(js_from_ctx(ctx), ctx);
     JSValue regs = JS_GetPropertyStr(ctx, this_val, "_registrations");
     JSValue out = JS_NewArray(ctx);
-    if (JS_IsArray(regs)) {
+    if (client && JS_IsArray(regs)) {
         uint32_t n = ns_js_array_length(ctx, regs);
         for (uint32_t i = 0; i < n; i++)
             JS_SetPropertyUint32(ctx, out, i,
@@ -26272,9 +26427,9 @@ ns_sw_get_registration(JSContext *ctx, JSValueConst this_val,
     ns_js *js = js_from_ctx(ctx);
     const char *raw = NULL;
     if (argc > 0 && !JS_IsUndefined(argv[0])) raw = JS_ToCString(ctx, argv[0]);
-    char *client_url = raw
-        ? ns_url_resolve(js && js->current_url ? js->current_url : NULL, raw)
-        : g_strdup(js && js->current_url ? js->current_url : "");
+    g_autofree char *document_url = ns_sw_client_url(js, ctx);
+    char *client_url = !document_url ? NULL
+        : raw ? ns_url_resolve(document_url, raw) : g_strdup(document_url);
     if (raw) JS_FreeCString(ctx, raw);
     JSValue regs = JS_GetPropertyStr(ctx, this_val, "_registrations");
     JSValue found = JS_UNDEFINED;
@@ -26528,9 +26683,10 @@ ns_mut_record_to_jsvalue(JSContext *ctx, const ns_mut_record_data *rd)
 
 /* Microtask: delivers queued MutationRecords to observers, then fires pending slotchange. */
 static JSValue
-ns_mut_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
+ns_mut_drain_job(JSContext *job_ctx, int argc, JSValueConst *argv)
 {
     (void)argc; (void)argv;
+    JSContext *ctx = job_ctx;
     ns_js *js = js_from_ctx(ctx);
     if (!js) return JS_UNDEFINED;
     js->mutation_drain_scheduled = FALSE;
@@ -26552,6 +26708,7 @@ ns_mut_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
         if (!o || o->disconnected || !o->records || o->records->len == 0) continue;
         GPtrArray *recs = o->records;
         o->records = g_ptr_array_new_with_free_func(ns_mut_record_free);
+        ctx = ns_js_live_realm(js, o->realm);
         JSValue arr = JS_NewArray(ctx);
         for (guint i = 0; i < recs->len; i++) {
             ns_mut_record_data *rd = g_ptr_array_index(recs, i);
@@ -26577,6 +26734,7 @@ ns_mut_drain_job(JSContext *ctx, int argc, JSValueConst *argv)
         JS_FreeValue(ctx, arr);
         JS_FreeValue(ctx, (JSValue)call_args[1]);
     }
+    ctx = job_ctx;
     for (guint oi = 0; oi < pending_observers->len; oi++)
         JS_FreeValue(ctx, g_array_index(pending_observers, JSValue, oi));
     g_array_free(pending_observers, TRUE);
@@ -27506,6 +27664,7 @@ ns_window_observer_ctor(JSContext *ctx, JSValueConst this_val,
     }
     JS_FreeValue(ctx, proto);
     ns_mut_observer *o = g_new0(ns_mut_observer, 1);
+    o->realm = ctx;
     o->targets = g_array_new(FALSE, FALSE, sizeof(ns_mut_target));
     o->records = g_ptr_array_new_with_free_func(ns_mut_record_free);
     o->cb = JS_DupValue(ctx, argv[0]);
@@ -27603,6 +27762,7 @@ typedef struct ns_io_margin {
 } ns_io_margin;
 
 typedef struct ns_io_observer {
+    JSContext *realm;       /* the constructor's; see ns_js_live_realm() */
     JSValue   cb;
     JSValue   wrapper;
     JSValue   root_wrapper;
@@ -28166,9 +28326,17 @@ ns_intersection_observers_tick(ns_js *js)
     if (js->observer_ticking) return;
     js->observer_ticking = TRUE;
     JSContext *ctx = js->ctx;
-    for (guint oi = 0; oi < js->intersection_observers->len; oi++) {
+    /* Hold the observers: a callback can release any of them. */
+    guint n_observers = js->intersection_observers->len;
+    JSValue *held = g_new(JSValue, n_observers + 1);
+    for (guint oi = 0; oi < n_observers; oi++) {
         ns_io_observer *o = g_ptr_array_index(js->intersection_observers, oi);
+        held[oi] = o ? JS_DupValue(ctx, o->wrapper) : JS_UNDEFINED;
+    }
+    for (guint oi = 0; oi < n_observers && !js->halted; oi++) {
+        ns_io_observer *o = ns_unwrap_io_observer(held[oi]);
         if (!o || o->disconnected || !o->targets) continue;
+        ctx = ns_js_live_realm(js, o->realm);
         JSValue entries = JS_UNDEFINED;
         guint n_entries = 0;
         for (guint i = 0; i < o->targets->len; i++) {
@@ -28188,6 +28356,9 @@ ns_intersection_observers_tick(ns_js *js)
             JS_FreeValue(ctx, entries);
         }
     }
+    for (guint oi = 0; oi < n_observers; oi++)
+        JS_FreeValue(ctx, held[oi]);
+    g_free(held);
     js->observer_ticking = FALSE;
 }
 
@@ -28349,6 +28520,7 @@ ns_intersection_observer_ctor(JSContext *ctx, JSValueConst this_val,
     }
     JS_FreeValue(ctx, proto);
     ns_io_observer *o = g_new0(ns_io_observer, 1);
+    o->realm = ctx;
     o->cb = JS_DupValue(ctx, argv[0]);
     o->wrapper = obj;
     o->root_wrapper = root_option;
@@ -28394,6 +28566,12 @@ ns_intersection_observer_ctor(JSContext *ctx, JSValueConst this_val,
     return obj;
 }
 
+/* An observing ResizeObserver, held, and the realm it observes from. */
+typedef struct {
+    JSContext *realm;
+    JSValue    obj;
+} ns_resize_observer;
+
 /* Adds or re-boxes a target in the observer's parallel arrays; tracks new observers. */
 static void
 ns_resize_observer_register(ns_js *js, JSContext *ctx, JSValueConst observer,
@@ -28409,8 +28587,10 @@ ns_resize_observer_register(ns_js *js, JSContext *ctx, JSValueConst observer,
         JS_FreeValue(ctx, targets);
         targets = JS_NewArray(ctx);
         JS_SetPropertyStr(ctx, observer, "__targets", JS_DupValue(ctx, targets));
-        JSValue dup = JS_DupValue(ctx, observer);
-        g_ptr_array_add(js->resize_observers, JS_VALUE_GET_PTR(dup));
+        ns_resize_observer *ro = g_new(ns_resize_observer, 1);
+        ro->realm = ctx;
+        ro->obj = JS_DupValue(ctx, observer);
+        g_ptr_array_add(js->resize_observers, ro);
     }
     if (!JS_IsArray(widths)) {
         JS_FreeValue(ctx, widths);
@@ -28512,9 +28692,19 @@ ns_resize_observers_tick(ns_js *js)
     if (js->observer_ticking) return;
     js->observer_ticking = TRUE;
     JSContext *ctx = js->ctx;
-    for (guint oi = 0; oi < js->resize_observers->len; oi++) {
-        JSValue observer = JS_MKPTR(JS_TAG_OBJECT,
-                                    g_ptr_array_index(js->resize_observers, oi));
+    /* A callback can disconnect any observer, its own included, which drops
+     * the list's reference: hold every observer until the tick is over. */
+    guint n_observers = js->resize_observers->len;
+    ns_resize_observer *held = g_new(ns_resize_observer, n_observers + 1);
+    for (guint oi = 0; oi < n_observers; oi++) {
+        held[oi] = *(ns_resize_observer *)g_ptr_array_index(js->resize_observers,
+                                                            oi);
+        JS_DupValue(ctx, held[oi].obj);
+    }
+    for (guint oi = 0; oi < n_observers && !js->halted; oi++) {
+        JSValue observer = held[oi].obj;
+        ctx = ns_js_live_realm(js, held[oi].realm);
+        /* Disconnected by an earlier callback: it has no targets then. */
         JSValue cb = JS_GetPropertyStr(ctx, observer, "__cb");
         JSValue targets = JS_GetPropertyStr(ctx, observer, "__targets");
         JSValue widths = JS_GetPropertyStr(ctx, observer, "__lastWidths");
@@ -28574,6 +28764,9 @@ ns_resize_observers_tick(ns_js *js)
         JS_FreeValue(ctx, heights);
         JS_FreeValue(ctx, boxes);
     }
+    for (guint oi = 0; oi < n_observers; oi++)
+        JS_FreeValue(ctx, held[oi].obj);
+    g_free(held);
     js->observer_ticking = FALSE;
 }
 
@@ -28670,9 +28863,16 @@ ns_resize_observer_disconnect(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, this_val, "__boxes", JS_UNDEFINED);
     ns_js *js = js_from_ctx(ctx);
     if (js && js->resize_observers) {
-        void *ptr = JS_VALUE_GET_PTR(this_val);
-        if (g_ptr_array_remove(js->resize_observers, ptr))
-            JS_FreeValue(ctx, JS_MKPTR(JS_TAG_OBJECT, ptr));
+        for (guint i = 0; JS_IsObject(this_val) &&
+                          i < js->resize_observers->len; i++) {
+            ns_resize_observer *ro = g_ptr_array_index(js->resize_observers, i);
+            if (JS_VALUE_GET_PTR(ro->obj) != JS_VALUE_GET_PTR(this_val))
+                continue;
+            g_ptr_array_remove_index(js->resize_observers, i);
+            JS_FreeValue(ctx, ro->obj);
+            g_free(ro);
+            break;
+        }
     }
     return JS_UNDEFINED;
 }
@@ -45157,16 +45357,23 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
             g_free(code);
             return JS_UNDEFINED;
         }
-        if (ns_iframe_follow_href(ctx, act, href))
+        gboolean save = href && *href && ns_element_get_attr(act, "download") &&
+                        js->download_cb;
+        /* The frame's own location script handles fragments. */
+        if (!save && ((href && *href == '#' &&
+                       ns_iframe_follow_href(ctx, act, href)) ||
+                      ns_js_follow_link_in_frame(js, act, href, NULL)))
             return JS_UNDEFINED;
-        if (href && *href && ns_element_get_attr(act, "download") && js->download_cb) {
+        if (save) {
             if (!ns_js_has_transient_activation(js) ||
-                !ns_js_document_allows_downloads(js))
+                !ns_js_link_allows_downloads(js, act))
                 return JS_UNDEFINED;
             ns_js_consume_user_activation(js);
             g_autofree char *abs_url = ns_element_anchor_resolved_href(act, js);
-            const char *dl = ns_element_get_attr(act, "download");
-            js->download_cb(abs_url ? abs_url : href, dl, js->download_user_data);
+            const char *file_url = abs_url ? abs_url : href;
+            js->download_cb(file_url, ns_js_link_initiator(js, act),
+                            ns_js_link_download_name(js, act, file_url),
+                            js->download_user_data);
             return JS_UNDEFINED;
         }
         if (href && *href) {
@@ -47671,20 +47878,25 @@ static const char ns_iframe_global_bootstrap[] =
     "  function crossWindow(target){"
     "    var proxy, loc = {}, childFrame = target.__ndChildFrame;"
     "    function denied(){ throw new DOMException('Blocked cross-origin frame access', 'SecurityError'); }"
-    "    Object.defineProperty(loc, 'href', { enumerable:true, set:function(v){ target.location.href=v; }, get:denied });"
-    "    loc.replace = function(v){ target.location.replace(v); };"
+    "    function guarded(f){"
+    "      var v; try { v = f(); } catch(e){ denied(); }"
+    "      return (v === null || (typeof v !== 'object' && typeof v !== 'function')) ? v : undefined;"
+    "    }"
+    "    function go(v){ v = '' + v; guarded(function(){ target.location.href = v; }); }"
+    "    Object.defineProperty(loc, 'href', { enumerable:true, set:go, get:denied });"
+    "    loc.replace = function(v){ v = '' + v; guarded(function(){ target.location.replace(v); }); };"
     "    proxy = new nsProxy({}, {__proto__: null,"
     "      get:function(t,p){"
     "        if(p==='window'||p==='self'||p==='frames'||p==='parent'||p==='top') return proxy;"
     "        if(p==='postMessage') return function(){ return nsApply(realWin.__nsPostMessageFrom, realWin, nsArgsWith(target, G.__ndWindowProxy || G, arguments)); };"
     "        if(p==='location') return loc;"
-    "        if(p==='closed') return !!target.closed;"
-    "        if(p==='length') return target.length >>> 0;"
-    "        if(p==='close'||p==='focus'||p==='blur') return function(){ return target[p](); };"
+    "        if(p==='closed') return !!guarded(function(){ return target.closed; });"
+    "        if(p==='length') return guarded(function(){ return target.length >>> 0; }) >>> 0;"
+    "        if(p==='close'||p==='focus'||p==='blur') return function(){ guarded(function(){ target[p](); }); };"
     "        if(p===Symbol.toStringTag) return 'Window';"
     "        if(typeof p==='string' && childFrame){ var cf=childFrame(p); if(cf) return cf; }"
     "        return denied(); },"
-    "      set:function(t,p,v){ if(p==='location'){ target.location.href=v; return true; } return denied(); },"
+    "      set:function(t,p,v){ if(p==='location'){ go(v); return true; } return denied(); },"
     "      has:function(t,p){ return p==='window'||p==='self'||p==='frames'||p==='parent'||p==='top'||"
     "        p==='postMessage'||p==='location'||p==='closed'||p==='length'||p==='close'||p==='focus'||p==='blur'; }"
     "    });"
@@ -47988,7 +48200,8 @@ static const char ns_iframe_native_bootstrap[] =
     "  def('top',        { value: topWin, writable: true });"
     "  def('parent',     { value: parentWin, writable: true });"
     "  def('frames',     { value: win, writable: true });"
-    "  def('document',   { value: iframeDoc, writable: true, enumerable: true });"
+    "  nsDefProp(G, 'document', { __proto__: null, value: iframeDoc, writable: false,"
+    "                             enumerable: true, configurable: false });"
     "  def('history',    { value: hist, writable: true, enumerable: true });"
     "  def('location',   { enumerable: true, get: function(){ return loc; },"
     "                      set: function(v){ loc.href = v; } });"
@@ -48596,9 +48809,17 @@ static const char ns_cross_window_bootstrap[] =
     "  if (wmHas(cache, target)) return wmGet(cache, target);"
     "  var proxy, loc = {__proto__: null};"
     "  function denied(){ throw new DOMEx('Blocked cross-origin frame access', 'SecurityError'); }"
-    "  nsDefProp(loc, 'href', { __proto__: null, enumerable:true, set:function(v){ target.location.href=v; }, get:denied });"
-    "  nsDefProp(loc, 'replace', { __proto__: null, value: function(v){ target.location.replace(v); } });"
-    "  nsDefProp(loc, 'assign', { __proto__: null, value: function(v){ target.location.href=v; } });"
+    /* Only primitives cross: the other window's script may have replaced
+     * what is called there, so it gets no object of this side, and what it
+     * returns or throws stays there. */
+    "  function guarded(f){"
+    "    var v; try { v = f(); } catch(e){ denied(); }"
+    "    return (v === null || (typeof v !== 'object' && typeof v !== 'function')) ? v : undefined;"
+    "  }"
+    "  function go(v){ v = '' + v; guarded(function(){ target.location.href = v; }); }"
+    "  nsDefProp(loc, 'href', { __proto__: null, enumerable:true, set:go, get:denied });"
+    "  nsDefProp(loc, 'replace', { __proto__: null, value: function(v){ v = '' + v; guarded(function(){ target.location.replace(v); }); } });"
+    "  nsDefProp(loc, 'assign', { __proto__: null, value: function(v){ go(v); } });"
     "  function pm(){ return nsApply(G.__nsPostMessageFrom, G, nsArgsWith(target, G.__ndWindowProxy || G, arguments)); }"
     "  proxy = new nsProxy({}, {__proto__: null,"
     "    get:function(t,p){"
@@ -48608,12 +48829,12 @@ static const char ns_cross_window_bootstrap[] =
     "      if(p==='opener') return null;"
     "      if(p==='postMessage') return pm;"
     "      if(p==='location') return loc;"
-    "      if(p==='closed') return !!target.closed;"
-    "      if(p==='length') return target.length >>> 0;"
-    "      if(p==='close'||p==='focus'||p==='blur') return function(){ target[p](); };"
+    "      if(p==='closed') return !!guarded(function(){ return target.closed; });"
+    "      if(p==='length') return guarded(function(){ return target.length >>> 0; }) >>> 0;"
+    "      if(p==='close'||p==='focus'||p==='blur') return function(){ guarded(function(){ target[p](); }); };"
     "      if(p===toStringTag) return 'Window';"
     "      return denied(); },"
-    "    set:function(t,p,v){ if(p==='location'){ target.location.href=v; return true; } return denied(); },"
+    "    set:function(t,p,v){ if(p==='location'){ go(v); return true; } return denied(); },"
     "    has:function(t,p){ return typeof p === 'string' && p in allowed; },"
     "    ownKeys:function(){ return ['window','self','frames','parent','top','opener','postMessage',"
     "      'location','closed','length','close','focus','blur']; },"
@@ -50195,12 +50416,23 @@ ns_point_args(JSContext *ctx, int argc, JSValueConst *argv, double *x,
     return TRUE;
 }
 
+/* Document or shadow root a hit test is confined to: the receiver, else the
+ * calling realm's own document, so that a frame which detaches the method
+ * from its document never searches the page around it. */
+static const ns_node *
+ns_hit_scope(ns_js *js, JSContext *ctx, JSValueConst this_val)
+{
+    const ns_node *n = ns_unwrap_element(this_val);
+    if (n && (n->kind == NS_NODE_DOCUMENT || ns_node_is_shadow_root(n)))
+        return n;
+    return ns_js_doc_for_caller(js, ctx);
+}
+
 /* elementFromPoint(): hit-tests layout at client (x, y), retargeted into the scope. */
 static JSValue
 ns_document_element_from_point(JSContext *ctx, JSValueConst this_val,
                                int argc, JSValueConst *argv)
 {
-    (void)this_val;
     double x = 0, y = 0;
     if (!ns_point_args(ctx, argc, argv, &x, &y)) return JS_EXCEPTION;
     if (x < 0 || y < 0) return JS_NULL;
@@ -50208,8 +50440,7 @@ ns_document_element_from_point(JSContext *ctx, JSValueConst this_val,
     if (!js || !js->current_doc) return JS_NULL;
     ns_js_flush_layout(js);
     if (!js->layout_root) return JS_NULL;
-    const ns_node *scope = ns_unwrap_element(this_val);
-    if (!scope) scope = js->current_doc;
+    const ns_node *scope = ns_hit_scope(js, ctx, this_val);
     if (!scope) return JS_NULL;
     if (!ns_hit_point_to_layout(ctx, js, scope, &x, &y)) return JS_NULL;
     const ns_node *hit = ns_box_hit_dom(js->layout_root, x, y);
@@ -50222,7 +50453,6 @@ static JSValue
 ns_document_elements_from_point(JSContext *ctx, JSValueConst this_val,
                                 int argc, JSValueConst *argv)
 {
-    (void)this_val;
     double x = 0, y = 0;
     if (!ns_point_args(ctx, argc, argv, &x, &y)) return JS_EXCEPTION;
     JSValue arr = JS_NewArray(ctx);
@@ -50231,8 +50461,7 @@ ns_document_elements_from_point(JSContext *ctx, JSValueConst this_val,
     if (!js || !js->current_doc) return arr;
     ns_js_flush_layout(js);
     if (!js->layout_root) return arr;
-    const ns_node *scope = ns_unwrap_element(this_val);
-    if (!scope) scope = js->current_doc;
+    const ns_node *scope = ns_hit_scope(js, ctx, this_val);
     if (!scope) return arr;
     if (!ns_hit_point_to_layout(ctx, js, scope, &x, &y)) return arr;
     GPtrArray *hits = ns_box_hit_dom_stack(js->layout_root, x, y);
@@ -58897,9 +59126,18 @@ ns_realmdoc_close(JSContext *ctx, JSValueConst this_val,
 static JSValue
 ns_document_get_currentScript(JSContext *ctx, JSValueConst this_val)
 {
-    (void)this_val;
     ns_js *jsx = js_from_ctx(ctx);
     if (!jsx || !jsx->current_script) return JS_NULL;
+    /* One script runs at a time for all documents: it is only the current
+     * one of the document it is in. */
+    const ns_node *doc = ns_unwrap_element(this_val);
+    if (!doc || doc->kind != NS_NODE_DOCUMENT)
+        doc = ns_js_doc_for_caller(jsx, ctx);
+    const ns_node *frame = ns_node_enclosing_frame(jsx->current_script);
+    const ns_node *own = frame ? ns_iframe_document_node(frame)
+                               : ns_node_root(jsx->current_script);
+    if (doc && own && own->kind == NS_NODE_DOCUMENT && own != doc)
+        return JS_NULL;
     return ns_make_element(ctx, jsx->current_script);
 }
 
@@ -59178,7 +59416,20 @@ ns_location_top_nav_allowed(ns_js *js, JSContext *ctx)
     if (js && ns_js_realm_detached(js, JS_GetCallerRealmOrNull(ctx)))
         return FALSE;
     const ns_node *iframe = ns_js_caller_iframe(js, ctx);
-    if (!iframe) return TRUE;
+    if (!iframe) {
+        if (!js || !js->frame_contexts ||
+            !ns_js_caller_unknown(js, JS_GetCallerRealmOrNull(ctx)))
+            return TRUE;
+        /* No script on the stack: a native function passed as a callback,
+         * by the page or by a frame.  Any frame that may not do this
+         * decides it for all. */
+        GHashTableIter it;
+        gpointer frame;
+        g_hash_table_iter_init(&it, js->frame_contexts);
+        while (g_hash_table_iter_next(&it, &frame, NULL))
+            if (ns_node_sandbox_blocks_target(js, frame, "_top")) return FALSE;
+        return TRUE;
+    }
     unsigned sb = ns_iframe_effective_sandbox(iframe);
     if (!(sb & NS_SANDBOX_ACTIVE) || (sb & NS_SANDBOX_ALLOW_TOP_NAV))
         return TRUE;
@@ -59568,6 +59819,7 @@ ns_js_reset_runtime_state(ns_js *js)
             JS_FreeContext(g_ptr_array_index(js->frame_ctxs, i));
         g_ptr_array_set_size(js->frame_ctxs, 0);
     }
+    if (js->nonced_scripts) g_hash_table_remove_all(js->nonced_scripts);
 
     ns_drain_microtasks(js);
     gint64 gc_start = ns_trace_now();
@@ -60118,6 +60370,7 @@ ns_js_free(ns_js *js)
     if (js->import_map) g_ptr_array_free(js->import_map, TRUE);
     if (js->csp) { ns_csp_free(js->csp); js->csp = NULL; }
     if (js->doc_csp) { g_hash_table_destroy(js->doc_csp); js->doc_csp = NULL; }
+    g_clear_pointer(&js->nonced_scripts, g_hash_table_destroy);
     g_clear_pointer(&js->frame_posts, g_hash_table_destroy);
     g_clear_pointer(&js->frame_initiators, g_hash_table_destroy);
     g_clear_pointer(&js->fetch_policy, ns_fetch_policy_unref);
@@ -60410,9 +60663,9 @@ ns_js_free(ns_js *js)
     g_clear_pointer(&js->intersection_observers, g_ptr_array_unref);
     if (js->resize_observers) {
         for (guint i = 0; i < js->resize_observers->len; i++) {
-            JSValue o = JS_MKPTR(JS_TAG_OBJECT,
-                                 g_ptr_array_index(js->resize_observers, i));
-            JS_FreeValue(js->ctx, o);
+            ns_resize_observer *ro = g_ptr_array_index(js->resize_observers, i);
+            JS_FreeValue(js->ctx, ro->obj);
+            g_free(ro);
         }
         g_ptr_array_free(js->resize_observers, TRUE);
         js->resize_observers = NULL;
@@ -60981,6 +61234,33 @@ ns_js_import_map_resolve(ns_js *js, const char *name)
     return NULL;
 }
 
+static char *
+ns_js_nonced_script_key(JSContext *realm, const char *name)
+{
+    return g_strdup_printf("%p %s", (void *)realm, name ? name : "");
+}
+
+static void
+ns_js_nonced_script_add(ns_js *js, JSContext *realm, const char *name)
+{
+    if (!js->nonced_scripts)
+        js->nonced_scripts = g_hash_table_new_full(g_str_hash, g_str_equal,
+                                                   g_free, NULL);
+    g_hash_table_add(js->nonced_scripts, ns_js_nonced_script_key(realm, name));
+}
+
+/* Records a script element about to run in realm under name, if its nonce is
+ * one its document's policy accepts. */
+static void
+ns_js_note_nonced_script(ns_js *js, JSContext *realm, const ns_node *script,
+                         const char *name)
+{
+    if (!js || !realm || !script) return;
+    if (ns_csp_script_nonce_valid(ns_js_csp_for_node(js, script),
+                                  ns_element_get_attr(script, "nonce")))
+        ns_js_nonced_script_add(js, realm, name);
+}
+
 /* QuickJS module name normalizer: import map first, else URL resolution against base. */
 static char *
 ns_js_module_normalize(JSContext *ctx, const char *base_name,
@@ -60988,6 +61268,14 @@ ns_js_module_normalize(JSContext *ctx, const char *base_name,
 {
     ns_js *js = opaque;
     if (!name) return NULL;
+    /* The loader is called next, and not told who imports. */
+    if (js) {
+        js->importer_nonced = FALSE;
+        if (js->nonced_scripts) {
+            g_autofree char *key = ns_js_nonced_script_key(ctx, base_name);
+            js->importer_nonced = g_hash_table_contains(js->nonced_scripts, key);
+        }
+    }
     char *mapped = ns_js_import_map_resolve(js, name);
     if (mapped) {
         char *out = js_strdup(ctx, mapped);
@@ -61179,13 +61467,22 @@ ns_js_module_loader(JSContext *ctx, const char *module_name, void *opaque,
         JS_ThrowRangeError(ctx, "module load limit exceeded");
         return NULL;
     }
+    /* The importing document is that of the realm: a frame's modules are
+     * judged by, and requested in the name of, the frame's document. */
     const ns_csp *module_csp = js ? ns_js_realm_csp(js, ctx) : NULL;
-    if (js && !ns_csp_allows_import(module_csp, module_name,
-                                    js->current_url)) {
+    ns_fetch_policy *realm_policy = js ? ns_js_realm_fetch_policy(js, ctx) : NULL;
+    const char *document_url = !js ? NULL
+        : js->worker_host ? js->worker_host->base_url
+                          : ns_fetch_policy_document_url(realm_policy);
+    gboolean nonced = js && js->importer_nonced;
+    if (js) js->importer_nonced = FALSE;
+    if (js && !ns_csp_allows_import(module_csp, module_name, document_url,
+                                    nonced)) {
         JS_ThrowReferenceError(ctx,
             "module %s refused by Content-Security-Policy", module_name);
         return NULL;
     }
+    if (nonced) ns_js_nonced_script_add(js, ctx, module_name);
     if (g_str_has_prefix(module_name, "data:")) {
         gsize body_len = 0;
         char *body = ns_js_decode_data_url(module_name, &body_len);
@@ -61253,14 +61550,13 @@ ns_js_module_loader(JSContext *ctx, const char *module_name, void *opaque,
     }
     if (js) js->module_load_count++;
     GError *err = NULL;
-    const char *top_url = !js ? NULL
-        : (js->worker_host ? js->worker_host->base_url : js->current_url);
+    g_autofree char *top_url = g_strdup(document_url);
     /* A module admitted by its URL stays within script-src at every hop. */
     ns_fetch_policy *module_policy =
         !json_module && module_csp &&
         ns_csp_allows(module_csp, NS_CSP_SCRIPT, module_name, top_url)
-            ? ns_fetch_policy_new_script_hops(ns_js_fetch_policy(js, NULL))
-            : ns_fetch_policy_ref(ns_js_fetch_policy(js, NULL));
+            ? ns_fetch_policy_new_script_hops(realm_policy)
+            : ns_fetch_policy_ref(realm_policy);
     /* Module scripts are fetched in CORS mode with "same-origin"
      * credentials: cookies go only to the importer's own origin. */
     const char *module_headers[8];
@@ -61293,8 +61589,7 @@ ns_js_module_loader(JSContext *ctx, const char *module_name, void *opaque,
         return NULL;
     }
     if (resp->final_url && strcmp(resp->final_url, module_name) != 0 &&
-        !ns_csp_allows_import(module_csp, resp->final_url,
-                              js ? js->current_url : NULL)) {
+        !ns_csp_allows_import(module_csp, resp->final_url, top_url, nonced)) {
         ns_response_free(resp);
         g_clear_error(&err);
         JS_ThrowReferenceError(ctx,
@@ -61586,6 +61881,10 @@ ns_js_eval_script_source(ns_js *js, ns_node *script, const char *source,
     /* A script inside a frame that has no realm of its own (sandboxed
      * without allow-scripts, ...) must not fall back to the embedder's. */
     if (!realm && ns_js_node_frame(script)) return;
+    ns_js_note_nonced_script(js, realm ? realm
+                             : is_module && js->module_ctx ? js->module_ctx
+                                                           : js->ctx,
+                             script, origin);
     if (!realm || realm == js->ctx) {
         if (is_module) {
             ns_js_eval_module(js, source, length, origin);
@@ -63489,6 +63788,7 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                 g_ptr_array_index(classic_sources, i);
             ns_node *previous_script = js->current_script;
             js->current_script = source->script;
+            ns_js_note_nonced_script(js, fctx, source->script, source->url);
             js->eval_deadline_us = iframe_deadline_us;
             js->eval_depth++;
             JSValue v = JS_Eval(fctx, source->text, source->len, source->url,
@@ -63554,6 +63854,11 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                                      iframe_doc, sloc, shist };
             js->eval_deadline_us = g_get_monotonic_time() + ns_js_eval_budget_us_for(js);
             js->eval_depth++;
+            for (guint i = 0; i < classic_sources->len; i++) {
+                const ns_iframe_classic_source *source =
+                    g_ptr_array_index(classic_sources, i);
+                ns_js_note_nonced_script(js, js->ctx, source->script, origin);
+            }
             JSValue v = JS_Call(js->ctx, fn, swin, 8, args);
             js->eval_depth--;
             js->eval_deadline_us = 0;
@@ -63619,9 +63924,9 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
     g_array_free(tasks, TRUE);
 }
 
-/* TRUE if X-Frame-Options or CSP frame-ancestors forbids this embedding. */
+/* TRUE if X-Frame-Options or CSP frame-ancestors forbids one ancestor. */
 static gboolean
-ns_iframe_framing_blocked(const char *embedder_url, const char *framed_url,
+ns_iframe_ancestor_blocked(const char *embedder_url, const char *framed_url,
                           ns_response *resp)
 {
     if (!resp) return FALSE;
@@ -63644,6 +63949,25 @@ ns_iframe_framing_blocked(const char *embedder_url, const char *framed_url,
     return FALSE;
 }
 
+/* TRUE if a framed response forbids any of the documents it would be in:
+ * the one with the frame, those around it, and the page. */
+static gboolean
+ns_iframe_framing_blocked(ns_js *js, const ns_node *iframe,
+                          const char *embedder_url, const char *framed_url,
+                          ns_response *resp)
+{
+    if (ns_iframe_ancestor_blocked(embedder_url, framed_url, resp)) return TRUE;
+    for (const ns_node *f = ns_js_node_frame(iframe); f;
+         f = ns_js_node_frame(f)) {
+        /* A frame without a URL of its own shows its embedder's document. */
+        const char *url = ns_element_get_attr(f, "data-nd-frame-url");
+        if (url && *url && ns_iframe_ancestor_blocked(url, framed_url, resp))
+            return TRUE;
+    }
+    return js->document_origin && *js->document_origin &&
+           ns_iframe_ancestor_blocked(js->document_origin, framed_url, resp);
+}
+
 /* Nearest inclusive ancestor document with its own registered CSP, or NULL. */
 static const ns_node *
 ns_js_csp_owner(ns_js *js, const ns_node *n)
@@ -63654,18 +63978,36 @@ ns_js_csp_owner(ns_js *js, const ns_node *n)
     return NULL;
 }
 
-/* Fetch policy for node's document (frame or page), cached and refreshed on URL change. */
+/* Origin of the document at the root of a frame, named as
+ * ns_js_realm_origin() names that of the realm its scripts run in. */
+static char *
+ns_js_frame_doc_origin(ns_js *js, const ns_node *owner)
+{
+    const ns_node *frame = ns_js_node_frame(owner);
+    if (!frame) return ns_js_realm_origin(js, js->ctx);
+    const char *u = ns_element_get_attr(frame, "data-nd-frame-url");
+    char *o = ns_element_get_attr(frame, "data-nd-frame-opaque") || !u
+        ? NULL : ns_url_origin_from(u);
+    return o ? o : g_strdup_printf("null:%p", (void *)frame);
+}
+
+/* Fetch policy for node's document (frame or page), cached and refreshed on
+ * URL or origin change.  Requests under way keep the policy they started
+ * with, so a cached one is replaced, not changed. */
 ns_fetch_policy *
 ns_js_fetch_policy(ns_js *js, const ns_node *node)
 {
     if (!js) return NULL;
     const ns_node *owner = ns_js_csp_owner(js, node);
     if (!owner) {
+        g_autofree char *origin = ns_js_realm_origin(js, js->ctx);
         if (!js->fetch_policy ||
+            g_strcmp0(ns_fetch_policy_origin(js->fetch_policy), origin) != 0 ||
             g_strcmp0(ns_fetch_policy_document_url(js->fetch_policy),
                       js->current_url) != 0) {
             ns_fetch_policy_unref(js->fetch_policy);
             js->fetch_policy = ns_fetch_policy_new(js->current_url, js->csp);
+            ns_fetch_policy_set_origin(js->fetch_policy, origin);
         }
         /* current_url is the frame's URL while frame script runs; the
          * partition still belongs to the page. */
@@ -63678,9 +64020,11 @@ ns_js_fetch_policy(ns_js *js, const ns_node *node)
             g_direct_hash, g_direct_equal, NULL,
             (GDestroyNotify)ns_fetch_policy_unref);
     ns_fetch_policy *policy = g_hash_table_lookup(js->doc_fetch_policy, owner);
-    if (!policy) {
+    g_autofree char *origin = ns_js_frame_doc_origin(js, owner);
+    if (!policy || g_strcmp0(ns_fetch_policy_origin(policy), origin) != 0) {
         policy = ns_fetch_policy_new(ns_js_node_doc_base(js, owner),
                                      g_hash_table_lookup(js->doc_csp, owner));
+        ns_fetch_policy_set_origin(policy, origin);
         g_hash_table_insert(js->doc_fetch_policy, (gpointer)owner, policy);
     }
     /* A frame's requests are partitioned by the embedding page's site, not
@@ -63934,7 +64278,8 @@ ns_js_load_iframe_now(ns_js *js, ns_node *iframe)
                                         resp->content_disposition,
                                         resp->x_content_type_options)
                 : NS_DOC_KIND_HTML;
-            if (resp && ns_iframe_framing_blocked(origin, abs_url, resp)) {
+            if (resp && ns_iframe_framing_blocked(js, iframe, origin, abs_url,
+                                                  resp)) {
                 if (js->log_cb) {
                     char *line = g_strdup_printf(
                         "Blocked framing of %s (X-Frame-Options / "
@@ -64764,13 +65109,76 @@ ns_js_csp_form_action_allowed(const ns_js *js, const char *action_url)
                          js->current_url);
 }
 
+const char *
+ns_js_link_initiator(ns_js *js, const ns_node *link)
+{
+    const ns_fetch_policy *policy = js ? ns_js_fetch_policy(js, link) : NULL;
+    const char *url = ns_fetch_policy_is_opaque(policy)
+        ? NULL : ns_fetch_policy_document_url(policy);
+    return url && *url ? url : "about:blank";
+}
+
+const char *
+ns_js_link_download_name(ns_js *js, const ns_node *link, const char *url)
+{
+    const char *name = ns_element_get_attr(link, "download");
+    if (!js || !name || !*name || !url) return NULL;
+    if (g_ascii_strncasecmp(url, "data:", 5) == 0 ||
+        g_ascii_strncasecmp(url, "blob:", 5) == 0)
+        return name;
+    const ns_fetch_policy *policy = ns_js_fetch_policy(js, link);
+    return !ns_fetch_policy_is_opaque(policy) &&
+           ns_url_same_origin(ns_fetch_policy_document_url(policy), url)
+        ? name : NULL;
+}
+
+/* Loads url into a frame on behalf of the document at frame_url in it. */
+static void
+ns_js_frame_go(ns_js *js, ns_node *frame, const char *src_attr,
+               const char *url, const char *frame_url)
+{
+    if (!js->frame_initiators)
+        js->frame_initiators = g_hash_table_new_full(g_direct_hash,
+                                                     g_direct_equal, NULL,
+                                                     g_free);
+    gboolean opaque = ns_element_get_attr(frame, "data-nd-frame-opaque") != NULL;
+    g_hash_table_replace(js->frame_initiators, frame,
+                         g_strdup(opaque ? "about:blank" : frame_url));
+    ns_js_set_attr_recorded(js, frame, src_attr, url);
+    ns_js_schedule_iframe_load_full(js, frame, TRUE);
+}
+
+/* TRUE for a link or form target that names a context outside the frame. */
+static gboolean
+ns_target_leaves_frame(const char *target)
+{
+    return target && (g_ascii_strcasecmp(target, "_top") == 0 ||
+                      g_ascii_strcasecmp(target, "_parent") == 0 ||
+                      g_ascii_strcasecmp(target, "_blank") == 0);
+}
+
+/* Whether the sandbox of the frames around node refuses a target that
+ * leaves its frame. */
+static gboolean
+ns_node_sandbox_blocks_target(ns_js *js, const ns_node *node,
+                              const char *target)
+{
+    unsigned sb = ns_iframe_effective_sandbox(node);
+    if (!(sb & NS_SANDBOX_ACTIVE)) return FALSE;
+    if (g_ascii_strcasecmp(target, "_blank") == 0)
+        return !(sb & NS_SANDBOX_ALLOW_POPUPS);
+    return !(sb & NS_SANDBOX_ALLOW_TOP_NAV) &&
+           !((sb & NS_SANDBOX_ALLOW_TOP_NAV_UA) &&
+             ns_js_has_transient_activation(js));
+}
+
 /* Submits a form that lives in a frame's document into that frame, as a
  * browser navigates the form's own browsing context: the action resolves
  * against the frame's URL, the frame's CSP form-action applies, and a GET
  * reloads the frame with the query while a POST is sent by the frame
  * loader.  Returns FALSE when the form is not in a loadable frame or its
- * target leaves the frame (_top, _parent, _blank), so the caller navigates
- * the page as before; TRUE when the submission was handled or refused. */
+ * target leaves the frame (_top, _parent, _blank) and the frame's sandbox
+ * allows that, so the caller navigates the page as before; TRUE when the submission was handled or refused. */
 gboolean
 ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
                            const ns_node *submitter)
@@ -64786,11 +65194,9 @@ ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
     const char *formtarget = button
         ? ns_element_get_attr(button, "formtarget") : NULL;
     if (formtarget && *formtarget) target = formtarget;
-    if (target && (g_ascii_strcasecmp(target, "_top") == 0 ||
-                   g_ascii_strcasecmp(target, "_parent") == 0 ||
-                   g_ascii_strcasecmp(target, "_blank") == 0))
-        return FALSE;
     if (ns_node_sandbox_blocks_forms(form)) return TRUE;
+    if (ns_target_leaves_frame(target))
+        return ns_node_sandbox_blocks_target(js, form, target);
 
     const char *frame_url = ns_js_node_doc_base(js, form);
     if (!frame_url || !*frame_url) return TRUE;
@@ -64860,15 +65266,54 @@ ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
                                   data->str);
         g_string_free(data, TRUE);
     }
-    if (!js->frame_initiators)
-        js->frame_initiators = g_hash_table_new_full(g_direct_hash,
-                                                     g_direct_equal, NULL,
-                                                     g_free);
-    g_hash_table_replace(js->frame_initiators, frame, g_strdup(frame_url));
-    ns_js_set_attr_recorded(js, frame, src_attr, url);
-    ns_js_schedule_iframe_load_full(js, frame, TRUE);
+    ns_js_frame_go(js, frame, src_attr, url, frame_url);
     g_free(url);
     return TRUE;
+}
+
+/* Follows a link that lives in a frame's document in that frame.  Returns
+ * FALSE when the link is in no frame, or when its target leaves the frame
+ * and the frame's sandbox allows that, so the caller navigates the page;
+ * TRUE when it was handled here or refused.  A link in a frame never
+ * navigates the page only because the frame could not be. */
+gboolean
+ns_js_follow_link_in_frame(ns_js *js, const ns_node *link, const char *href,
+                           const char *target)
+{
+    ns_node *frame = js && link ? ns_js_node_frame(link) : NULL;
+    if (!frame) return FALSE;
+    if (ns_target_leaves_frame(target))
+        return ns_node_sandbox_blocks_target(js, link, target);
+    const char *src_attr = ns_frame_src_attr(frame);
+    const char *frame_url = ns_element_get_attr(frame, "data-nd-frame-url");
+    if (js->halted || !src_attr || !href || !*href ||
+        ns_element_get_attr(frame, "srcdoc"))
+        return TRUE;
+    const char *base = frame_url && *frame_url ? frame_url
+                                               : ns_js_node_doc_base(js, link);
+    g_autofree char *url = base ? ns_url_resolve(base, href) : NULL;
+    if (!url || (g_ascii_strncasecmp(url, "http:", 5) != 0 &&
+                 g_ascii_strncasecmp(url, "https:", 6) != 0 &&
+                 g_ascii_strncasecmp(url, "data:", 5) != 0))
+        return TRUE;
+    /* A fragment of the document that is shown needs no load. */
+    const char *frag = strchr(url, '#');
+    size_t len = frag ? (size_t)(frag - url) : 0;
+    if (frag && strncmp(url, base, len) == 0 &&
+        (base[len] == '\0' || base[len] == '#'))
+        return TRUE;
+    ns_js_frame_go(js, frame, src_attr, url, base);
+    return TRUE;
+}
+
+/* Whether a link's document may start downloads: neither the page nor a
+ * frame around the link is sandboxed without allow-downloads. */
+gboolean
+ns_js_link_allows_downloads(const ns_js *js, const ns_node *link)
+{
+    unsigned sb = ns_iframe_effective_sandbox(link);
+    return ns_js_document_allows_downloads(js) &&
+           (!(sb & NS_SANDBOX_ACTIVE) || (sb & NS_SANDBOX_ALLOW_DOWNLOADS));
 }
 
 void

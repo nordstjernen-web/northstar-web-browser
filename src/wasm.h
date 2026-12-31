@@ -15,6 +15,7 @@ void ns_wasm_install(JSContext *ctx, JSValueConst global);
 /* A WebAssembly.Module or WebAssembly.Memory, which postMessage to a
  * worker passes by handle instead of serializing. */
 gboolean ns_wasm_is_cross_thread_object(JSValueConst v);
+gboolean ns_wasm_is_shared_memory(JSValueConst v);
 /* Registers v for another thread and returns its handle id; 0 with a
  * pending exception when v cannot be posted (a non-shared Memory). */
 guint64 ns_wasm_cross_thread_export(JSContext *ctx, JSValueConst v);

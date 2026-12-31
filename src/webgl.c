@@ -750,14 +750,16 @@ wgl_view_range_narrow(gboolean present, int64_t off, int64_t cnt, size_t bpe,
 {
     if (!present)
         return TRUE;
-    uint64_t boff = (uint64_t)off * bpe;
-    if (boff > *len)
+    /* off and cnt are page numbers up to 2^63: compare element counts, whose
+     * products with bpe then cannot wrap. */
+    if (bpe == 0 || off < 0 || cnt < 0 || (uint64_t)off > *len / bpe)
         return FALSE;
-    uint64_t blen = cnt ? (uint64_t)cnt * bpe : *len - boff;
-    if (boff + blen > *len)
+    size_t boff = (size_t)off * bpe;
+    size_t avail = *len - boff;
+    if ((uint64_t)cnt > avail / bpe)
         return FALSE;
     *p += boff;
-    *len = (size_t)blen;
+    *len = cnt ? (size_t)cnt * bpe : avail;
     return TRUE;
 }
 
@@ -1783,6 +1785,73 @@ wgl_param_cap(GLenum pname)
     }
 }
 
+/* Whether getParameter(pname) is a single integer (or a boolean, enum or
+ * object name read as one) in this WebGL version or one of its extensions. */
+static gboolean
+wgl_param_is_int(const ns_webgl *g, GLenum pname)
+{
+    static const GLenum v1[] = {
+        0x84E0, /* ACTIVE_TEXTURE */
+        0x0D55, /* ALPHA_BITS */
+        0x8894, /* ARRAY_BUFFER_BINDING */
+        0x8009, /* BLEND_EQUATION, BLEND_EQUATION_RGB */
+        0x883D, /* BLEND_EQUATION_ALPHA */
+        0x80CA, 0x80C8, 0x80CB, 0x80C9, /* BLEND_DST/SRC_ALPHA/RGB */
+        0x0D54, /* BLUE_BITS */
+        0x0C23, /* COLOR_WRITEMASK */
+        0x0B45, /* CULL_FACE_MODE */
+        0x8B8D, /* CURRENT_PROGRAM */
+        0x0D56, /* DEPTH_BITS */
+        0x0B74, /* DEPTH_FUNC */
+        0x0B72, /* DEPTH_WRITEMASK */
+        0x8895, /* ELEMENT_ARRAY_BUFFER_BINDING */
+        0x8CA6, /* FRAMEBUFFER_BINDING */
+        0x0B46, /* FRONT_FACE */
+        0x8192, /* GENERATE_MIPMAP_HINT */
+        0x0D53, /* GREEN_BITS */
+        0x0B21, /* LINE_WIDTH */
+        0x8B4D, 0x851C, 0x8DFD, 0x84E8, 0x8872, 0x0D33, 0x8DFC, 0x8869,
+        0x8B4C, 0x8DFB, /* MAX_* limits */
+        0x0D05, /* PACK_ALIGNMENT */
+        0x8038, 0x8037, 0x2A00, /* POLYGON_OFFSET_FACTOR/FILL/UNITS */
+        0x0D52, /* RED_BITS */
+        0x8CA7, /* RENDERBUFFER_BINDING */
+        0x80A9, 0x80A8, /* SAMPLES, SAMPLE_BUFFERS */
+        0x809E, 0x80A0, /* SAMPLE_ALPHA_TO_COVERAGE, SAMPLE_COVERAGE */
+        0x80AB, 0x80AA, /* SAMPLE_COVERAGE_INVERT/VALUE */
+        0x8801, 0x8800, 0x8802, 0x8803, 0x8CA3, /* STENCIL_BACK_* */
+        0x0D57, 0x0B91, 0x0B94, 0x0B92, 0x0B95, 0x0B96, 0x0B97, /* STENCIL_* */
+        0x0D50, /* SUBPIXEL_BITS */
+        0x8069, 0x8514, /* TEXTURE_BINDING_2D/CUBE_MAP */
+        0x0CF5, /* UNPACK_ALIGNMENT */
+        0x8B8B, /* FRAGMENT_SHADER_DERIVATIVE_HINT */
+        0x85B5, /* VERTEX_ARRAY_BINDING */
+        NS_MAX_TEXTURE_MAX_ANISOTROPY_EXT,
+    };
+    static const GLenum v2[] = {
+        0x8F36, 0x8F37, /* COPY_READ/WRITE_BUFFER_BINDING */
+        0x8073, 0x88FF, 0x8CDF, 0x8A33, 0x8A2E, 0x8A31, 0x8824, 0x80E9,
+        0x80E8, 0x8D6B, 0x9125, 0x8A2D, 0x8B49, 0x8905, 0x8D57, 0x9111,
+        0x84FD, 0x8C8A, 0x8C8B, 0x8C80, 0x8A30, 0x8A2F, 0x8B4B, 0x9122,
+        0x8A2B, 0x8B4A, 0x8904, /* MAX_*, MIN_PROGRAM_TEXEL_OFFSET */
+        0x0D02, 0x0D04, 0x0D03, /* PACK_ROW_LENGTH, _SKIP_PIXELS, _SKIP_ROWS */
+        0x88ED, 0x88EF, /* PIXEL_PACK/UNPACK_BUFFER_BINDING */
+        0x8C89, /* RASTERIZER_DISCARD */
+        0x0C02, /* READ_BUFFER */
+        0x8CAA, /* READ_FRAMEBUFFER_BINDING */
+        0x8919, /* SAMPLER_BINDING */
+        0x8C1D, 0x806A, /* TEXTURE_BINDING_2D_ARRAY/3D */
+        0x8E24, 0x8E25, 0x8C8F, 0x8E23, /* TRANSFORM_FEEDBACK_* */
+        0x8A28, 0x8A34, /* UNIFORM_BUFFER_BINDING, _OFFSET_ALIGNMENT */
+        0x806E, 0x0CF2, 0x806D, 0x0CF4, 0x0CF3, /* UNPACK_* */
+    };
+    if (wgl_pname_among(pname, v1, G_N_ELEMENTS(v1))) return TRUE;
+    if (g->version < 2) return FALSE;
+    /* DRAW_BUFFER0 .. DRAW_BUFFER15 */
+    return (pname >= 0x8825 && pname <= 0x8834) ||
+           wgl_pname_among(pname, v2, G_N_ELEMENTS(v2));
+}
+
 static int wgl_enabled_compressed_formats(JSContext *ctx, ns_webgl *g,
                                           GLint *out, int cap);
 
@@ -1897,6 +1966,10 @@ wgl_getParameter(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *
         return JS_NewBool(ctx, g->unpack_flip_y);
     case NS_UNPACK_PREMULTIPLY_ALPHA_WEBGL:
         return JS_NewBool(ctx, g->premultiply);
+    case NS_UNPACK_COLORSPACE_CONVERSION_WEBGL:
+        return JS_NewInt32(ctx, 0x9244);    /* BROWSER_DEFAULT_WEBGL */
+    case 0x9247:                            /* MAX_CLIENT_WAIT_TIMEOUT_WEBGL */
+        return g->version >= 2 ? JS_NewInt32(ctx, 0) : wgl_invalid_enum(g);
     case GL_DEPTH_TEST:
     case GL_BLEND:
     case GL_CULL_FACE:
@@ -1917,6 +1990,9 @@ wgl_getParameter(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *
     case GL_SHADER_BINARY_FORMATS:
         return wgl_invalid_enum(g);
     default: {
+        /* The driver knows many more names than WebGL, some of which write
+         * long arrays: only ask for the single integers WebGL defines. */
+        if (!wgl_param_is_int(g, pname)) return wgl_invalid_enum(g);
         GLint v[32] = { 0 };
         glGetIntegerv(pname, v);
         GLint cap = wgl_param_cap(pname);
@@ -2585,8 +2661,15 @@ wgl_shaderSource(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *
                 p = rewritten;
                 plen = (GLint)strlen(rewritten);
             }
+            char *cleaned = NULL;
             char *rejection = ns_glsl_validate(p, (size_t)plen, g->version,
-                                               wgl_shader_is_fragment(name));
+                                               wgl_shader_is_fragment(name),
+                                               &cleaned);
+            if (cleaned) {
+                g_free(rewritten);
+                rewritten = cleaned;
+                p = rewritten;
+            }
             wgl_shader_remember(g, name, src, slen, rejection);
             char *prefixed = NULL;
             if (rejection) {
@@ -3586,6 +3669,19 @@ wgl_tex_source_pixels(JSContext *ctx, ns_webgl *g, JSValueConst src,
     return out;
 }
 
+/* Whether a pixel transfer of need bytes at offset stays inside the buffer
+ * bound to target.  The driver's robust access is not relied on: some
+ * drivers have none. */
+static gboolean
+wgl_pbo_range_ok(ns_webgl *g, GLenum target, int64_t offset, size_t need)
+{
+    if (need != 0 && wgl_buffer_range_ok(g, target, (GLintptr)offset, need))
+        return TRUE;
+    if (need == 0 && offset >= 0) return TRUE;
+    g->injected_error = GL_INVALID_OPERATION;
+    return FALSE;
+}
+
 static int
 wgl_unpack_pbo_offset(JSContext *ctx, ns_webgl *g, JSValueConst v,
                       const void **out)
@@ -3622,7 +3718,10 @@ wgl_texImage2D(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         const void *pbo = NULL;
         int pbo_state = wgl_unpack_pbo_offset(ctx, g, argv[8], &pbo);
         if (pbo_state) {
-            if (pbo_state > 0)
+            if (pbo_state > 0 &&
+                wgl_pbo_range_ok(g, GL_PIXEL_UNPACK_BUFFER, (intptr_t)pbo,
+                                 wgl_transfer_bytes(g, w, h, 1, format, type,
+                                                    FALSE)))
                 glTexImage2D(target, level, internalformat, w, h, border, format,
                              type, pbo);
             return JS_UNDEFINED;
@@ -3745,7 +3844,10 @@ wgl_texSubImage2D(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst 
         const void *pbo = NULL;
         int pbo_state = wgl_unpack_pbo_offset(ctx, g, argv[8], &pbo);
         if (pbo_state) {
-            if (pbo_state > 0)
+            if (pbo_state > 0 &&
+                wgl_pbo_range_ok(g, GL_PIXEL_UNPACK_BUFFER, (intptr_t)pbo,
+                                 wgl_transfer_bytes(g, w, h, 1, format, type,
+                                                    FALSE)))
                 glTexSubImage2D(target, level, xoff, yoff, w, h, format,
                                 wgl_upload_type(g, type), pbo);
             return JS_UNDEFINED;
@@ -4044,7 +4146,9 @@ wgl_readPixels(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
             g->injected_error = GL_INVALID_OPERATION;
             return JS_UNDEFINED;
         }
-        glReadPixels(x, y, w, h, format, type, (void *)(intptr_t)offset);
+        if (wgl_pbo_range_ok(g, GL_PIXEL_PACK_BUFFER, offset,
+                             wgl_transfer_bytes(g, w, h, 1, format, type, TRUE)))
+            glReadPixels(x, y, w, h, format, type, (void *)(intptr_t)offset);
         return JS_UNDEFINED;
     }
     if (!JS_IsObject(argv[6])) return JS_UNDEFINED;
@@ -4705,6 +4809,12 @@ wgl_copyBufferSubData(JSContext *ctx, JSValueConst this_val, int argc, JSValueCo
     GLintptr read_offset = (GLintptr)argi(ctx, argc, argv, 2);
     GLintptr write_offset = (GLintptr)argi(ctx, argc, argv, 3);
     GLsizeiptr size = (GLsizeiptr)argi(ctx, argc, argv, 4);
+    if (read_offset < 0 || write_offset < 0 || size < 0 ||
+        !wgl_buffer_range_ok(g, read_target, read_offset, (size_t)size) ||
+        !wgl_buffer_range_ok(g, write_target, write_offset, (size_t)size)) {
+        g->injected_error = GL_INVALID_VALUE;
+        return JS_UNDEFINED;
+    }
     glCopyBufferSubData(read_target, write_target, read_offset, write_offset, size);
     wgl_elem_shadow_clear(g, wgl_bound_buffer(g, write_target));
     return JS_UNDEFINED;
@@ -5029,7 +5139,10 @@ wgl_texImage3D(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
     const void *pbo = NULL;
     int pbo_state = argc >= 10 ? wgl_unpack_pbo_offset(ctx, g, argv[9], &pbo) : 0;
     if (pbo_state) {
-        if (pbo_state > 0)
+        if (pbo_state > 0 &&
+            wgl_pbo_range_ok(g, GL_PIXEL_UNPACK_BUFFER, (intptr_t)pbo,
+                             wgl_transfer_bytes(g, w, h, d, format, type,
+                                                FALSE)))
             glTexImage3D(target, level, internalformat, w, h, d, border, format,
                          type, pbo);
         return JS_UNDEFINED;
@@ -5053,10 +5166,12 @@ wgl_texImage3D(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
             return JS_UNDEFINED;
         }
     }
+    int rows = 0;
+    if (__builtin_mul_overflow(h, d, &rows)) rows = 0;
     if (!px && argc >= 10 && JS_IsObject(argv[9]) && d > 0) {
         gboolean threw = FALSE;
         uint8_t *rgba = wgl_tex_source_pixels(ctx, g, argv[9], format, type,
-                                              w, h * d, &threw);
+                                              w, rows, &threw);
         if (threw) return JS_EXCEPTION;
         if (rgba) {
             wgl_unpack_state saved;
@@ -5101,7 +5216,10 @@ wgl_texSubImage3D(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst 
     const void *pbo = NULL;
     int pbo_state = argc >= 11 ? wgl_unpack_pbo_offset(ctx, g, argv[10], &pbo) : 0;
     if (pbo_state) {
-        if (pbo_state > 0)
+        if (pbo_state > 0 &&
+            wgl_pbo_range_ok(g, GL_PIXEL_UNPACK_BUFFER, (intptr_t)pbo,
+                             wgl_transfer_bytes(g, w, h, d, format, type,
+                                                FALSE)))
             glTexSubImage3D(target, level, xoff, yoff, zoff, w, h, d, format,
                             type, pbo);
         return JS_UNDEFINED;
@@ -5125,10 +5243,12 @@ wgl_texSubImage3D(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst 
             return JS_UNDEFINED;
         }
     }
+    int rows = 0;
+    if (__builtin_mul_overflow(h, d, &rows)) rows = 0;
     if (!px && argc >= 11 && JS_IsObject(argv[10]) && d > 0) {
         gboolean threw = FALSE;
         uint8_t *rgba = wgl_tex_source_pixels(ctx, g, argv[10], format, type,
-                                              w, h * d, &threw);
+                                              w, rows, &threw);
         if (threw) return JS_EXCEPTION;
         if (rgba) {
             wgl_unpack_state saved;
@@ -5600,6 +5720,12 @@ wgl_compressed_upload(JSContext *ctx, JSValueConst this_val, int argc,
             g->injected_error = GL_INVALID_OPERATION;
             return JS_UNDEFINED;
         }
+        if ((size_t)image_size != need) {
+            g->injected_error = GL_INVALID_VALUE;
+            return JS_UNDEFINED;
+        }
+        if (!wgl_pbo_range_ok(g, GL_PIXEL_UNPACK_BUFFER, pbo_off, need))
+            return JS_UNDEFINED;
         const void *ptr = (const void *)pbo_off;
         if (three_d && sub)
             glCompressedTexSubImage3D(target, level, off[0], off[1], off[2], w, h, d,

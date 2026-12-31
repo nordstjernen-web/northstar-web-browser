@@ -1401,8 +1401,9 @@ static void browser_js_navigate(const char *url, gboolean reload, gpointer ud)
     g_clear_pointer(&b->pending_nav_initiator, g_free);
 }
 
-/* Script download hook: queues "url\tfilename" for the shell if navigation is allowed. */
-static void browser_js_download(const char *url, const char *filename, gpointer ud)
+/* Script download hook: queues "url\tinitiator\tfilename" for the shell if navigation is allowed. */
+static void browser_js_download(const char *url, const char *initiator,
+                                const char *filename, gpointer ud)
 {
     ns_browser *b = ud;
     if (!b || !url || !*url) return;
@@ -1411,7 +1412,8 @@ static void browser_js_download(const char *url, const char *filename, gpointer 
     char *abs = browser_resolve_navigation(b, url);
     if (!abs) return;
     g_free(b->pending_download);
-    b->pending_download = g_strdup_printf("%s\t%s", abs,
+    b->pending_download = g_strdup_printf("%s\t%s\t%s", abs,
+                                          initiator ? initiator : "",
                                           filename ? filename : "");
     g_free(abs);
 }
@@ -1599,7 +1601,8 @@ browser_prepare_document_response(ns_response *resp)
              g_ascii_strncasecmp(final_url, "https://", 8) == 0)) {
             char *name = ns_html_attachment_filename(resp->content_disposition);
             if (name) g_strdelimit(name, "\t\r\n", '_');
-            download = g_strdup_printf("%s\t%s", final_url, name ? name : "");
+            download = g_strdup_printf("%s\t\t%s", final_url,
+                                       name ? name : "");
             g_free(name);
         }
         break;
@@ -3522,6 +3525,33 @@ browser_collect_form_entries(ns_browser *b, const ns_node *form,
     ns_form_collect_inputs(form, b->doc, b->doc, out, first, clicked);
 }
 
+/* Records the frame around node, if any and of another origin, as the
+ * initiator of the coming navigation.  Returns the URL that the node's
+ * relative URLs resolve against. */
+static const char *
+browser_take_frame_initiator(ns_browser *b, const ns_node *node)
+{
+    g_clear_pointer(&b->pending_nav_initiator, g_free);
+    const ns_node *p = ns_node_enclosing_frame(node);
+    if (!p) return b->base_url;
+    const char *fu = ns_element_get_attr(p, "data-nd-frame-url");
+    gboolean opaque = ns_element_get_attr(p, "data-nd-frame-opaque") != NULL;
+    if (opaque || !fu || !ns_url_same_origin(fu, b->base_url))
+        b->pending_nav_initiator =
+            g_strdup(opaque || !fu ? "about:blank" : fu);
+    return fu && *fu ? fu : b->base_url;
+}
+
+/* A clicked link's URL, resolved in its own document; the document is
+ * recorded as the initiator. */
+static char *
+browser_link_url(ns_browser *b, const ns_node *link, const char *href)
+{
+    if (!link) return NULL;
+    const char *base = browser_take_frame_initiator(b, link);
+    return base ? ns_url_resolve(base, href) : NULL;
+}
+
 /* Builds a GET/POST form submission per method/action, charset, CSP and frame identity. */
 static void
 browser_perform_form_navigation(ns_browser *b, const ns_node *form,
@@ -3537,18 +3567,7 @@ browser_perform_form_navigation(ns_browser *b, const ns_node *form,
      * base for the action and as the initiator (Origin, Sec-Fetch-Site,
      * Lax cookies) -- not the embedder's, or a cross-origin frame could
      * post to its embedder as if the embedder had. */
-    const char *form_base = b->base_url;
-    g_clear_pointer(&b->pending_nav_initiator, g_free);
-    for (const ns_node *p = ns_node_enclosing_frame(form); p;
-         p = ns_node_enclosing_frame(p)) {
-        const char *fu = ns_element_get_attr(p, "data-nd-frame-url");
-        gboolean opaque = ns_element_get_attr(p, "data-nd-frame-opaque") != NULL;
-        if (fu && *fu) form_base = fu;
-        if (opaque || !fu || !ns_url_same_origin(fu, b->base_url))
-            b->pending_nav_initiator =
-                g_strdup(opaque || !fu ? "about:blank" : fu);
-        break;
-    }
+    const char *form_base = browser_take_frame_initiator(b, form);
     gboolean from_text = clicked && ns_node_is_text_input(clicked);
 
     const char *method = ns_element_get_attr(form, "method");
@@ -3998,10 +4017,25 @@ browser_release(ns_browser *browser, gboolean have_pos, int rx, int ry,
         if (href && *href && save_as) {
             /* <a download> saves the target instead of navigating; a
              * sandboxed page needs allow-downloads. */
-            if (ns_js_document_allows_downloads(browser->js))
-                browser_js_download(href, save_as, browser);
+            if (ns_js_link_allows_downloads(browser->js, link)) {
+                g_autofree char *abs = browser_link_url(browser, link, href);
+                const char *file_url = abs ? abs : href;
+                browser_js_download(
+                    file_url, ns_js_link_initiator(browser->js, link),
+                    ns_js_link_download_name(browser->js, link, file_url),
+                    browser);
+            }
         } else if (href && *href) {
-            browser->pending_nav = browser_resolve_navigation(browser, href);
+            const char *target = link ? ns_element_get_attr(link, "target")
+                                      : NULL;
+            if (link && browser->js &&
+                ns_js_follow_link_in_frame(browser->js, link, href, target)) {
+                browser->dirty = TRUE;
+            } else {
+                g_autofree char *abs = browser_link_url(browser, link, href);
+                browser->pending_nav =
+                    browser_resolve_navigation(browser, abs ? abs : href);
+            }
         }
     }
     }

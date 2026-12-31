@@ -21,6 +21,7 @@ typedef struct {
     int         webgl_version;
     int         es_version;
     GString    *log;
+    char       *clean;  /* copy of src without unsupported #extension lines, or NULL */
 } ns_glsl_scan;
 
 static void ns_glsl_error(ns_glsl_scan *s, int line, const char *fmt, ...)
@@ -106,21 +107,42 @@ ns_glsl_check_version_directive(ns_glsl_scan *s, int line, const char *p,
 }
 
 static void
-ns_glsl_check_extension_directive(ns_glsl_scan *s, int line, const char *p,
-                                  const char *end)
+ns_glsl_check_extension_directive(ns_glsl_scan *s, int line, const char *hash,
+                                  const char *p, const char *end)
 {
     char name[64], behavior[16];
+    const char *eol = p;
+    while (eol < end && *eol != '\n' && *eol != '\r') eol++;
     p = ns_glsl_skip_blanks(p, end);
     p += ns_glsl_directive_word(p, end, name, sizeof name);
     p = ns_glsl_skip_blanks(p, end);
-    if (p < end && *p == ':') p = ns_glsl_skip_blanks(p + 1, end);
-    ns_glsl_directive_word(p, end, behavior, sizeof behavior);
-    if (strcmp(name, "all") == 0) return;
+    gboolean colon = p < end && *p == ':';
+    if (colon) p = ns_glsl_skip_blanks(p + 1, end);
+    p += ns_glsl_directive_word(p, end, behavior, sizeof behavior);
+    p = ns_glsl_skip_blanks(p, end);
+    /* Comments and line continuations inside the directive are refused, so
+     * that the driver cannot read another extension than is read here. */
+    if (!colon || !*name || !*behavior || memchr(p, '\\', (size_t)(eol - p)) ||
+        (p < eol && !(p + 1 < eol && p[0] == '/' && p[1] == '/'))) {
+        ns_glsl_error(s, line, "'#extension' : malformed directive");
+        return;
+    }
+    if (strcmp(behavior, "disable") == 0) return;
+    if (strcmp(name, "all") == 0) {
+        if (strcmp(behavior, "warn") != 0)
+            ns_glsl_error(s, line, "'#extension' : extension 'all' can only "
+                          "have 'warn' or 'disable'");
+        return;
+    }
     if (strcmp(name, "GL_OES_standard_derivatives") == 0 && s->es_version < 300)
         return;
     if (strcmp(behavior, "require") == 0)
         ns_glsl_error(s, line, "'#extension' : extension '%s' is not available "
                       "to WebGL shaders", name);
+    /* Asking for an extension that is not there is only a warning in GLSL.
+     * The driver may well have it, so it must not see the request. */
+    if (!s->clean) s->clean = g_strndup(s->src, s->len);
+    memset(s->clean + (hash - s->src), ' ', (size_t)(eol - hash));
 }
 
 static const char *
@@ -132,9 +154,12 @@ ns_glsl_check_directive(ns_glsl_scan *s, int line, const char *p,
         "error", "pragma", "extension", "version", "line",
     };
     char word[32];
+    const char *hash = p;
     p = ns_glsl_skip_blanks(p + 1, end);
     size_t n = ns_glsl_directive_word(p, end, word, sizeof word);
-    gboolean known = n == 0;
+    /* Only an empty directive has no name: a comment or a line continuation
+     * after the '#' would hide the name from the checks below. */
+    gboolean known = n == 0 && (p >= end || *p == '\n' || *p == '\r');
     for (gsize i = 0; !known && i < G_N_ELEMENTS(allowed); i++)
         known = strcmp(word, allowed[i]) == 0;
     if (!known)
@@ -142,7 +167,7 @@ ns_glsl_check_directive(ns_glsl_scan *s, int line, const char *p,
     else if (strcmp(word, "version") == 0)
         ns_glsl_check_version_directive(s, line, p + n, end);
     else if (strcmp(word, "extension") == 0)
-        ns_glsl_check_extension_directive(s, line, p + n, end);
+        ns_glsl_check_extension_directive(s, line, hash, p + n, end);
     return p + n;
 }
 
@@ -154,14 +179,14 @@ ns_glsl_scan_source(ns_glsl_scan *s)
     gboolean line_start = TRUE;
     while (p < end) {
         unsigned char c = (unsigned char)*p;
-        if (c == '\n') {
-            line++;
+        if (c == '\n' || c == '\r') {
+            if (c == '\n') line++;
             line_start = TRUE;
             p++;
             continue;
         }
         if (c == '/' && p + 1 < end && p[1] == '/') {
-            while (p < end && *p != '\n') p++;
+            while (p < end && *p != '\n' && *p != '\r') p++;
             continue;
         }
         if (c == '/' && p + 1 < end && p[1] == '*') {
@@ -337,7 +362,7 @@ ns_glsl_run_glslang(ns_glsl_scan *s, gboolean fragment)
     ns_glsl_init_once();
     glslang_resource_t res = *glslang_default_resource();
     if (s->es_version < 300) ns_glsl_es100_limits(&res);
-    g_autofree char *code = g_strndup(s->src, s->len);
+    g_autofree char *code = g_strndup(s->clean ? s->clean : s->src, s->len);
     glslang_input_t in;
     memset(&in, 0, sizeof in);
     in.language = GLSLANG_SOURCE_GLSL;
@@ -373,8 +398,9 @@ ns_glsl_run_glslang(ns_glsl_scan *s, gboolean fragment)
 
 char *
 ns_glsl_validate(const char *src, size_t len, int webgl_version,
-                 gboolean fragment)
+                 gboolean fragment, char **out_source)
 {
+    *out_source = NULL;
     ns_glsl_scan s = {
         .src = src, .len = len, .webgl_version = webgl_version,
         .es_version = 100, .log = g_string_new(NULL),
@@ -384,8 +410,10 @@ ns_glsl_validate(const char *src, size_t len, int webgl_version,
     if (!s.log->len) ns_glsl_run_glslang(&s, fragment);
     if (!s.log->len) {
         g_string_free(s.log, TRUE);
+        *out_source = s.clean;
         return NULL;
     }
+    g_free(s.clean);
     return g_string_free(s.log, FALSE);
 }
 
@@ -393,8 +421,9 @@ ns_glsl_validate(const char *src, size_t len, int webgl_version,
 
 char *
 ns_glsl_validate(const char *src, size_t len, int webgl_version,
-                 gboolean fragment)
+                 gboolean fragment, char **out_source)
 {
+    *out_source = NULL;
     (void)src; (void)len; (void)webgl_version; (void)fragment;
     return g_strdup("ERROR: WebGL is not built into this binary\n");
 }

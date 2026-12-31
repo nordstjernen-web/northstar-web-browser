@@ -34,7 +34,9 @@ typedef struct ns_js_drag_session ns_js_drag_session;
 typedef void (*ns_js_log_cb)(const char *line, gpointer user_data);
 typedef void (*ns_js_mutated_cb)(gpointer user_data);
 typedef void (*ns_js_navigate_cb)(const char *url, gboolean reload, gpointer user_data);
-typedef void (*ns_js_download_cb)(const char *url, const char *filename, gpointer user_data);
+/* initiator: URL of the document that asks (about:blank: an opaque one). */
+typedef void (*ns_js_download_cb)(const char *url, const char *initiator,
+                                  const char *filename, gpointer user_data);
 typedef void (*ns_js_scroll_to_cb)(const ns_node *target, gpointer user_data);
 typedef void (*ns_js_fragment_nav_cb)(const char *url, gpointer user_data);
 typedef void (*ns_js_form_submit_cb)(const ns_node *form, const ns_node *submitter,
@@ -114,6 +116,9 @@ void   ns_js_apply_meta_csp(ns_js *js, const ns_node *doc);
 gboolean ns_js_csp_form_action_allowed(const ns_js *js, const char *action_url);
 gboolean ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
                                    const ns_node *submitter);
+gboolean ns_js_follow_link_in_frame(ns_js *js, const ns_node *link,
+                                    const char *href, const char *target);
+gboolean ns_js_link_allows_downloads(const ns_js *js, const ns_node *link);
 const char *ns_js_current_url(const ns_js *js);
 const char *ns_js_storage_partition(const ns_js *js);
 void   ns_js_free(ns_js *js);
@@ -292,6 +297,17 @@ gboolean            ns_js_dispatch_drag_event(ns_js *js, ns_js_drag_session *ses
                                               gboolean alt, gboolean meta,
                                               const ns_node *related,
                                               gboolean *default_prevented);
+
+/* The file name an <a download> link may suggest for url: its attribute's,
+ * unless the file comes from another origin than the link's document. */
+const char *ns_js_link_download_name(ns_js *js, const ns_node *link,
+                                     const char *url);
+
+/* URL of the document a link is in, or about:blank if its origin is opaque. */
+const char *ns_js_link_initiator(ns_js *js, const ns_node *link);
+
+/* TRUE when a response's CSP sandbox gives its document an opaque origin. */
+gboolean ns_csp_header_sandbox_is_opaque(const char *csp_header);
 
 G_END_DECLS
 

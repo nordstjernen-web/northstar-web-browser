@@ -22,6 +22,12 @@ gboolean ns_wasm_is_cross_thread_object(JSValueConst v)
     return FALSE;
 }
 
+gboolean ns_wasm_is_shared_memory(JSValueConst v)
+{
+    (void)v;
+    return FALSE;
+}
+
 guint64 ns_wasm_cross_thread_export(JSContext *ctx, JSValueConst v)
 {
     (void)v;
@@ -2739,6 +2745,15 @@ ns_wasm_is_cross_thread_object(JSValueConst v)
     return JS_IsObject(v) &&
            (JS_GetOpaque(v, ns_wasm_module_class_id) ||
             JS_GetOpaque(v, ns_wasm_memory_class_id));
+}
+
+/* TRUE for a WebAssembly.Memory that threads can share. */
+gboolean
+ns_wasm_is_shared_memory(JSValueConst v)
+{
+    ns_wasm_memory *mem = JS_IsObject(v)
+        ? JS_GetOpaque(v, ns_wasm_memory_class_id) : NULL;
+    return mem && mem->shared;
 }
 
 guint64

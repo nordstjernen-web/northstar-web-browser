@@ -4,6 +4,55 @@ Significant changes in each release:
 
 1.0.35:
 =======
+* Security: this release fixes the serious findings of an audit of the
+  source that was published on the debian-devel mailing list in December
+  2026. The entries below, up to the one on module scripts, are from it.
+* Security: WebGL checks the offset and length of an array view without
+  overflow, checks transfers through pixel buffers and between buffers
+  against their sizes, answers `getParameter()` only for names that WebGL
+  defines, and keeps driver-specific shader extensions from the driver.
+* Security: a Web Audio buffer source whose position is not a finite number
+  no longer reads outside its buffer, and an Ogg Vorbis file with an absurd
+  sample rate no longer overflows a buffer on 32-bit systems. Two threads
+  could also use an audio player while a third released it.
+* Security: a `ShadowRealm` stays alive while a function wrapped in it runs,
+  and so do `ResizeObserver` and `IntersectionObserver` during their
+  callbacks.
+* Security: WebAssembly modules with large exception payloads cannot
+  overflow the interpreter's frame.
+* Security (Windows): pictures from Media Foundation are checked against
+  the size of their buffer before they are read.
+* Security: a frame of another site, or a sandboxed one, can no longer reach
+  the page around it through `elementFromPoint()`, observers, `play()`
+  promises, `postMessage()` sources, `window.document` or objects passed
+  through a window of another origin.
+* Security: the `sandbox` attribute also governs links, downloads and form
+  targets in the frame. A link clicked in a frame opens in that frame, as
+  in other browsers; it used to replace the page.
+* Security: memory can be shared between threads, `WebAssembly.Memory`
+  included, only by cross-origin isolated pages, since it makes a precise
+  clock.
+* Security (Linux): the system call filter refuses file mappings that are
+  both writable and executable, and now also covers the threads that fetch,
+  decode images, precompile scripts and save pages.
+* Security (macOS): the sandbox denies starting programs, Apple events and
+  writing preferences, and no longer opens the whole user cache folder.
+* Security: a page that its own CSP header sandboxes makes `fetch()`
+  requests without cookies and cannot read its server's replies without
+  CORS. Sandboxed frames and frames of other sites send no cookies to the
+  page's site, with images, video and audio neither.
+* Security: with a nonce in `script-src`, only scripts that a nonce let in
+  may import modules from anywhere.
+* Security: `X-Frame-Options` and `frame-ancestors` are checked against all
+  the documents around a frame, not only the nearest.
+* Security: sandboxed frames and frames of other sites cannot register
+  service workers for the page's site, and a service worker's script must
+  have a JavaScript type and not be redirected.
+* Security: a `blob:` URL of a sandboxed document can be read by that
+  document only.
+* Security: downloads that a page starts are checked with Safe Browsing,
+  also after redirects, and a link's `download` attribute names files of
+  the page's own origin only.
 * Security: a page that loads the same script file first as a module and
   then as a classic script no longer crashes the browser. The cached
   module bytecode was run as a classic script without being linked.

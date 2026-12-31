@@ -539,10 +539,26 @@ policy_inline_script_allowed(const ns_csp_policy *p,
     return list_has_token(list, "'unsafe-inline'");
 }
 
-/* Checks a module import URL, deferring nonce and strict-dynamic policies to the parent. */
+gboolean
+ns_csp_script_nonce_valid(const ns_csp *csp, const char *nonce)
+{
+    if (!csp || !nonce || !*nonce) return FALSE;
+    g_autofree char *want = g_strdup_printf("'nonce-%s'", nonce);
+    gboolean any = FALSE;
+    for (guint i = 0; i < csp->policies->len; i++) {
+        const ns_csp_policy *p = g_ptr_array_index(csp->policies, i);
+        ns_csp_kind k = inline_script_kind(p);
+        if (k == NS_CSP_KIND_COUNT || !list_has_nonce(p->sources[k])) continue;
+        if (!list_has_token(p->sources[k], want)) return FALSE;
+        any = TRUE;
+    }
+    return any;
+}
+
+/* Checks a module import URL, trusting what a nonced script imports. */
 gboolean
 ns_csp_allows_import(const ns_csp *csp, const char *resource_url,
-                     const char *document_url)
+                     const char *document_url, gboolean importer_nonced)
 {
     if (!csp || !resource_url) return TRUE;
     for (guint i = 0; i < csp->policies->len; i++) {
@@ -550,11 +566,10 @@ ns_csp_allows_import(const ns_csp *csp, const char *resource_url,
         ns_csp_kind k = inline_script_kind(p);
         if (k == NS_CSP_KIND_COUNT) continue;
         /* Imported modules inherit the importing script's nonce, and
-         * 'strict-dynamic' trusts what trusted scripts load; neither can
-         * be told apart here, so such policies are left to the check on
-         * the top-level script.  A hash says nothing about an import:
-         * hash-only policies still need the import's URL to match. */
-        if (list_has_nonce(p->sources[k]) ||
+         * 'strict-dynamic' trusts whatever a script it let run loads.  A
+         * script let in by its URL or hash passes nothing on: the import's
+         * own URL must match. */
+        if ((importer_nonced && list_has_nonce(p->sources[k])) ||
             list_has_token(p->sources[k], "'strict-dynamic'"))
             continue;
         if (!policy_allows_with_nonce(p, NS_CSP_SCRIPT, resource_url,

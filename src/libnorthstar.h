@@ -85,6 +85,10 @@ int ns_browser_take_pending_scroll(ns_browser *browser, int *out_scroll_x,
 char *ns_browser_take_pending_camera(ns_browser *browser);
 void ns_browser_resolve_camera(ns_browser *browser, const char *origin,
                                int allow);
+/* "url\tinitiator\tfilename" of a download the page asked for, or NULL.
+ * The initiator is the URL of the document that asked (about:blank for an
+ * opaque one) and is empty, like the filename, when there is none.
+ * malloc'd. */
 char *ns_browser_take_pending_download(ns_browser *browser);
 int   ns_browser_has_pending_clipboard(ns_browser *browser);
 char *ns_browser_take_pending_clipboard(ns_browser *browser);

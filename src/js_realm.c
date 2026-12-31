@@ -82,6 +82,7 @@ realm_wrapped_call(JSContext *ctx, JSValueConst this_val, int argc,
     ns_shadowrealm *r = realm_from_data(data[1]);
     if (!r || !r->child || !r->parent)
         return JS_ThrowTypeError(ctx, "ShadowRealm is no longer available");
+    JSRuntime *rt = JS_GetRuntime(ctx);
     JSContext *tctx = ctx == r->child ? r->parent : r->child;
     for (int i = 0; i < argc; i++) {
         if (JS_IsObject(argv[i]) && !JS_IsFunction(ctx, argv[i]))
@@ -101,6 +102,11 @@ realm_wrapped_call(JSContext *ctx, JSValueConst this_val, int argc,
                 "ShadowRealm wrapped function: argument could not be wrapped");
         }
     }
+    /* A child-side wrapper holds the realm weakly, and what runs in the
+     * parent can drop the last reference to the ShadowRealm: keep the object,
+     * and so the child context, until the call has unwound into the child. */
+    r->refcount++;
+    JSValue pinned = JS_DupValue(ctx, r->self);
     JSValue res = JS_Call(tctx, target, JS_UNDEFINED, argc,
                           (JSValueConst *)args);
     for (int i = 0; i < argc; i++) JS_FreeValue(tctx, args[i]);
@@ -112,9 +118,13 @@ realm_wrapped_call(JSContext *ctx, JSValueConst this_val, int argc,
                                        msg ? msg : "ShadowRealm callable threw");
         if (msg) JS_FreeCString(tctx, msg);
         JS_FreeValue(tctx, exc);
-        return te;
+        res = te;
+    } else {
+        res = realm_wrap_value(ctx, r, res);
     }
-    return realm_wrap_value(ctx, r, res);
+    JS_FreeValueRT(rt, pinned);
+    ns_shadowrealm_unref(r);
+    return res;
 }
 
 /* Wraps a value crossing into dst: primitives pass, callables get wrappers, objects throw.

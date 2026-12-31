@@ -607,6 +607,9 @@ ns_js_document_origin_is_opaque(const ns_js *js)
            !(js->document_sandbox & NS_SANDBOX_ALLOW_SAME_ORIGIN);
 }
 
+static gboolean ns_node_sandbox_blocks_target(ns_js *js, const ns_node *node,
+                                              const char *target);
+
 /* True when an enclosing sandboxed iframe lacks allow-forms. */
 static gboolean
 ns_node_sandbox_blocks_forms(const ns_node *node)
@@ -45264,11 +45267,14 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
             g_free(code);
             return JS_UNDEFINED;
         }
-        if (ns_iframe_follow_href(ctx, act, href))
+        gboolean save = href && *href && ns_element_get_attr(act, "download") &&
+                        js->download_cb;
+        if (!save && (ns_iframe_follow_href(ctx, act, href) ||
+                      ns_js_follow_link_in_frame(js, act, href, NULL)))
             return JS_UNDEFINED;
-        if (href && *href && ns_element_get_attr(act, "download") && js->download_cb) {
+        if (save) {
             if (!ns_js_has_transient_activation(js) ||
-                !ns_js_document_allows_downloads(js))
+                !ns_js_link_allows_downloads(js, act))
                 return JS_UNDEFINED;
             ns_js_consume_user_activation(js);
             g_autofree char *abs_url = ns_element_anchor_resolved_href(act, js);
@@ -59294,7 +59300,20 @@ ns_location_top_nav_allowed(ns_js *js, JSContext *ctx)
     if (js && ns_js_realm_detached(js, JS_GetCallerRealmOrNull(ctx)))
         return FALSE;
     const ns_node *iframe = ns_js_caller_iframe(js, ctx);
-    if (!iframe) return TRUE;
+    if (!iframe) {
+        if (!js || !js->frame_contexts ||
+            !ns_js_caller_unknown(js, JS_GetCallerRealmOrNull(ctx)))
+            return TRUE;
+        /* No script on the stack: a native function passed as a callback,
+         * by the page or by a frame.  Any frame that may not do this
+         * decides it for all. */
+        GHashTableIter it;
+        gpointer frame;
+        g_hash_table_iter_init(&it, js->frame_contexts);
+        while (g_hash_table_iter_next(&it, &frame, NULL))
+            if (ns_node_sandbox_blocks_target(js, frame, "_top")) return FALSE;
+        return TRUE;
+    }
     unsigned sb = ns_iframe_effective_sandbox(iframe);
     if (!(sb & NS_SANDBOX_ACTIVE) || (sb & NS_SANDBOX_ALLOW_TOP_NAV))
         return TRUE;
@@ -64880,13 +64899,53 @@ ns_js_csp_form_action_allowed(const ns_js *js, const char *action_url)
                          js->current_url);
 }
 
+/* Loads url into a frame on behalf of the document at frame_url in it. */
+static void
+ns_js_frame_go(ns_js *js, ns_node *frame, const char *src_attr,
+               const char *url, const char *frame_url)
+{
+    if (!js->frame_initiators)
+        js->frame_initiators = g_hash_table_new_full(g_direct_hash,
+                                                     g_direct_equal, NULL,
+                                                     g_free);
+    gboolean opaque = ns_element_get_attr(frame, "data-nd-frame-opaque") != NULL;
+    g_hash_table_replace(js->frame_initiators, frame,
+                         g_strdup(opaque ? "about:blank" : frame_url));
+    ns_js_set_attr_recorded(js, frame, src_attr, url);
+    ns_js_schedule_iframe_load_full(js, frame, TRUE);
+}
+
+/* TRUE for a link or form target that names a context outside the frame. */
+static gboolean
+ns_target_leaves_frame(const char *target)
+{
+    return target && (g_ascii_strcasecmp(target, "_top") == 0 ||
+                      g_ascii_strcasecmp(target, "_parent") == 0 ||
+                      g_ascii_strcasecmp(target, "_blank") == 0);
+}
+
+/* Whether the sandbox of the frames around node refuses a target that
+ * leaves its frame. */
+static gboolean
+ns_node_sandbox_blocks_target(ns_js *js, const ns_node *node,
+                              const char *target)
+{
+    unsigned sb = ns_iframe_effective_sandbox(node);
+    if (!(sb & NS_SANDBOX_ACTIVE)) return FALSE;
+    if (g_ascii_strcasecmp(target, "_blank") == 0)
+        return !(sb & NS_SANDBOX_ALLOW_POPUPS);
+    return !(sb & NS_SANDBOX_ALLOW_TOP_NAV) &&
+           !((sb & NS_SANDBOX_ALLOW_TOP_NAV_UA) &&
+             ns_js_has_transient_activation(js));
+}
+
 /* Submits a form that lives in a frame's document into that frame, as a
  * browser navigates the form's own browsing context: the action resolves
  * against the frame's URL, the frame's CSP form-action applies, and a GET
  * reloads the frame with the query while a POST is sent by the frame
  * loader.  Returns FALSE when the form is not in a loadable frame or its
- * target leaves the frame (_top, _parent, _blank), so the caller navigates
- * the page as before; TRUE when the submission was handled or refused. */
+ * target leaves the frame (_top, _parent, _blank) and the frame's sandbox
+ * allows that, so the caller navigates the page as before; TRUE when the submission was handled or refused. */
 gboolean
 ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
                            const ns_node *submitter)
@@ -64902,11 +64961,9 @@ ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
     const char *formtarget = button
         ? ns_element_get_attr(button, "formtarget") : NULL;
     if (formtarget && *formtarget) target = formtarget;
-    if (target && (g_ascii_strcasecmp(target, "_top") == 0 ||
-                   g_ascii_strcasecmp(target, "_parent") == 0 ||
-                   g_ascii_strcasecmp(target, "_blank") == 0))
-        return FALSE;
     if (ns_node_sandbox_blocks_forms(form)) return TRUE;
+    if (ns_target_leaves_frame(target))
+        return ns_node_sandbox_blocks_target(js, form, target);
 
     const char *frame_url = ns_js_node_doc_base(js, form);
     if (!frame_url || !*frame_url) return TRUE;
@@ -64976,15 +65033,52 @@ ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
                                   data->str);
         g_string_free(data, TRUE);
     }
-    if (!js->frame_initiators)
-        js->frame_initiators = g_hash_table_new_full(g_direct_hash,
-                                                     g_direct_equal, NULL,
-                                                     g_free);
-    g_hash_table_replace(js->frame_initiators, frame, g_strdup(frame_url));
-    ns_js_set_attr_recorded(js, frame, src_attr, url);
-    ns_js_schedule_iframe_load_full(js, frame, TRUE);
+    ns_js_frame_go(js, frame, src_attr, url, frame_url);
     g_free(url);
     return TRUE;
+}
+
+/* Follows a link that lives in a frame's document in that frame.  Returns
+ * FALSE when the link is in no frame, or when its target leaves the frame
+ * and the frame's sandbox allows that, so the caller navigates the page;
+ * TRUE when it was handled here or refused.  A link in a frame never
+ * navigates the page only because the frame could not be. */
+gboolean
+ns_js_follow_link_in_frame(ns_js *js, const ns_node *link, const char *href,
+                           const char *target)
+{
+    ns_node *frame = js && link ? ns_js_node_frame(link) : NULL;
+    if (!frame) return FALSE;
+    if (ns_target_leaves_frame(target))
+        return ns_node_sandbox_blocks_target(js, link, target);
+    const char *src_attr = ns_frame_src_attr(frame);
+    const char *frame_url = ns_element_get_attr(frame, "data-nd-frame-url");
+    if (js->halted || !src_attr || !href || !*href) return TRUE;
+    const char *base = frame_url && *frame_url ? frame_url
+                                               : ns_js_node_doc_base(js, link);
+    g_autofree char *url = base ? ns_url_resolve(base, href) : NULL;
+    if (!url || (g_ascii_strncasecmp(url, "http:", 5) != 0 &&
+                 g_ascii_strncasecmp(url, "https:", 6) != 0 &&
+                 g_ascii_strncasecmp(url, "data:", 5) != 0))
+        return TRUE;
+    /* A fragment of the document that is shown needs no load. */
+    const char *frag = strchr(url, '#');
+    size_t len = frag ? (size_t)(frag - url) : 0;
+    if (frag && strncmp(url, base, len) == 0 &&
+        (base[len] == '\0' || base[len] == '#'))
+        return TRUE;
+    ns_js_frame_go(js, frame, src_attr, url, base);
+    return TRUE;
+}
+
+/* Whether a link's document may start downloads: neither the page nor a
+ * frame around the link is sandboxed without allow-downloads. */
+gboolean
+ns_js_link_allows_downloads(const ns_js *js, const ns_node *link)
+{
+    unsigned sb = ns_iframe_effective_sandbox(link);
+    return ns_js_document_allows_downloads(js) &&
+           (!(sb & NS_SANDBOX_ACTIVE) || (sb & NS_SANDBOX_ALLOW_DOWNLOADS));
 }
 
 void

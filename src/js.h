@@ -114,6 +114,9 @@ void   ns_js_apply_meta_csp(ns_js *js, const ns_node *doc);
 gboolean ns_js_csp_form_action_allowed(const ns_js *js, const char *action_url);
 gboolean ns_js_submit_form_in_frame(ns_js *js, const ns_node *form,
                                    const ns_node *submitter);
+gboolean ns_js_follow_link_in_frame(ns_js *js, const ns_node *link,
+                                    const char *href, const char *target);
+gboolean ns_js_link_allows_downloads(const ns_js *js, const ns_node *link);
 const char *ns_js_current_url(const ns_js *js);
 const char *ns_js_storage_partition(const ns_js *js);
 void   ns_js_free(ns_js *js);

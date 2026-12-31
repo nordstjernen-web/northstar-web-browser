@@ -517,20 +517,52 @@ set_loading_ui(ProcWindow *pw, gboolean loading)
         gtk_widget_set_sensitive(pw->stop, loading);
 }
 
+/* The text with control characters and the characters that change the
+ * direction of writing shown percent-encoded: left as they are they could
+ * make an address read as another one. */
+static char *
+address_visible_text(const char *text)
+{
+    GString *out = g_string_new(NULL);
+    for (const char *p = text; *p; ) {
+        gunichar c = g_utf8_get_char_validated(p, -1);
+        const char *next = c == (gunichar)-1 || c == (gunichar)-2
+            ? p + 1 : g_utf8_next_char(p);
+        gboolean hide = c == (gunichar)-1 || c == (gunichar)-2 ||
+            c < 0x20 || (c >= 0x7f && c < 0xa0) ||
+            c == 0x061c || c == 0x200e || c == 0x200f ||
+            (c >= 0x202a && c <= 0x202e) || (c >= 0x2066 && c <= 0x2069);
+        for (; p < next; p++) {
+            if (hide) g_string_append_printf(out, "%%%02X", (guchar)*p);
+            else g_string_append_c(out, *p);
+        }
+    }
+    return g_string_free(out, FALSE);
+}
+
 /* Returns the URL with any userinfo ("user:pass@") removed; caller frees. */
 static char *
 address_display_url(const char *url)
 {
     if (!url || !*url) return g_strdup("");
-    const char *scheme_end = strstr(url, "://");
-    if (!scheme_end) return g_strdup(url);
-    const char *authority = scheme_end + 3;
-    const char *authority_end = authority + strcspn(authority, "/?#");
+    /* Only a URL with an authority has a user name to hide: "://" further
+     * in, as in a data: URL's text, is not one. */
+    const char *scheme_end = url;
+    while (g_ascii_isalnum(*scheme_end) || *scheme_end == '+' ||
+           *scheme_end == '-' || *scheme_end == '.')
+        scheme_end++;
+    g_autofree char *shown = NULL;
     const char *at = NULL;
-    for (const char *p = authority; p < authority_end; p++)
-        if (*p == '@') at = p;
-    if (!at) return g_strdup(url);
-    return g_strdup_printf("%.*s%s", (int)(authority - url), url, at + 1);
+    if (scheme_end > url && strncmp(scheme_end, "://", 3) == 0) {
+        const char *authority = scheme_end + 3;
+        const char *authority_end = authority + strcspn(authority, "/?#");
+        for (const char *p = authority; p < authority_end; p++)
+            if (*p == '@') at = p;
+        if (at)
+            shown = g_strdup_printf("%.*s%s", (int)(authority - url), url,
+                                    at + 1);
+    }
+    return address_visible_text(shown ? shown : url);
 }
 
 /* Sets address-bar text without triggering the suggestion popover. */
@@ -2575,8 +2607,9 @@ show_cert_warning(ProcWindow *pw, const char *url)
         ns_i18n("Quit"), ns_i18n("Continue"), NULL,
     };
     gtk_alert_dialog_set_buttons(dlg, labels);
-    gtk_alert_dialog_set_cancel_button(dlg, 1);
-    gtk_alert_dialog_set_default_button(dlg, 1);
+    /* Enter and Esc take the safe answer. */
+    gtk_alert_dialog_set_cancel_button(dlg, 0);
+    gtk_alert_dialog_set_default_button(dlg, 0);
     gtk_alert_dialog_set_modal(dlg, TRUE);
     CertWarningCtx *c = g_new0(CertWarningCtx, 1);
     c->win = GTK_WINDOW(g_object_ref(pw->window));

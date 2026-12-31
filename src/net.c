@@ -960,7 +960,7 @@ ns_url_set_component_len(const char *href, const char *component,
 }
 
 /* Normalizes a URL through the parser (punycode hosts); data/about/file pass through. */
-static char *
+char *
 ns_url_to_ascii(const char *url)
 {
     if (!url || !*url) return NULL;
@@ -3684,7 +3684,11 @@ ns_build_error_page(const char *url, long status, const char *transport_error)
     gboolean sandboxed = FALSE;
     const ns_error_info *info = classify_error(url, status, transport_error,
                                                is_file_url, &sandboxed);
-    const char *safe_url = url && *url ? url : "(no URL)";
+    /* The address as the network sees it: an international name in its
+     * ASCII form, which cannot pass for another site's. */
+    g_autofree char *ascii_url = url && *url ? ns_url_to_ascii(url) : NULL;
+    const char *safe_url = ascii_url && *ascii_url ? ascii_url
+                         : url && *url ? url : "(no URL)";
     char *esc_url = ns_html_escape_text(safe_url);
     char *esc_title = ns_html_escape_text(info->title);
     char *esc_heading = ns_html_escape_text(info->heading);

@@ -7520,6 +7520,22 @@ ns_net_fetch_blocking(const char *url, GCancellable *cancellable, GError **error
                                    cancellable, error);
 }
 
+ns_response *
+ns_net_fetch_download_blocking(const char *url, const char *initiator,
+                               GError **error)
+{
+    if (ns_url_is_http_or_https(url) &&
+        ns_safebrowsing_check_url(url) != NS_SB_SAFE) {
+        ns_response *resp = g_new0(ns_response, 1);
+        resp->final_url = g_strdup(url);
+        resp->error = g_strdup("download from a blocked site stopped");
+        return resp;
+    }
+    ns_net_set_navigation_fetch(TRUE, FALSE);
+    return ns_net_request_blocking(url, initiator, "GET", NULL, 0, NULL, NULL,
+                                   NS_FETCH_DEST_DOCUMENT, NULL, NULL, error);
+}
+
 /* Finishes an async fetch, re-checking policy on the redirected final URL. */
 ns_response *
 ns_net_fetch_finish(GAsyncResult *result, GError **error)

@@ -45370,8 +45370,10 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
                 return JS_UNDEFINED;
             ns_js_consume_user_activation(js);
             g_autofree char *abs_url = ns_element_anchor_resolved_href(act, js);
-            const char *dl = ns_element_get_attr(act, "download");
-            js->download_cb(abs_url ? abs_url : href, dl, js->download_user_data);
+            const char *file_url = abs_url ? abs_url : href;
+            js->download_cb(file_url, ns_js_link_initiator(js, act),
+                            ns_js_link_download_name(js, act, file_url),
+                            js->download_user_data);
             return JS_UNDEFINED;
         }
         if (href && *href) {
@@ -65105,6 +65107,29 @@ ns_js_csp_form_action_allowed(const ns_js *js, const char *action_url)
     if (!js || !js->csp || !action_url) return TRUE;
     return ns_csp_allows(js->csp, NS_CSP_FORM_ACTION, action_url,
                          js->current_url);
+}
+
+const char *
+ns_js_link_initiator(ns_js *js, const ns_node *link)
+{
+    const ns_fetch_policy *policy = js ? ns_js_fetch_policy(js, link) : NULL;
+    const char *url = ns_fetch_policy_is_opaque(policy)
+        ? NULL : ns_fetch_policy_document_url(policy);
+    return url && *url ? url : "about:blank";
+}
+
+const char *
+ns_js_link_download_name(ns_js *js, const ns_node *link, const char *url)
+{
+    const char *name = ns_element_get_attr(link, "download");
+    if (!js || !name || !*name || !url) return NULL;
+    if (g_ascii_strncasecmp(url, "data:", 5) == 0 ||
+        g_ascii_strncasecmp(url, "blob:", 5) == 0)
+        return name;
+    const ns_fetch_policy *policy = ns_js_fetch_policy(js, link);
+    return !ns_fetch_policy_is_opaque(policy) &&
+           ns_url_same_origin(ns_fetch_policy_document_url(policy), url)
+        ? name : NULL;
 }
 
 /* Loads url into a frame on behalf of the document at frame_url in it. */

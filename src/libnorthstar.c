@@ -1401,8 +1401,9 @@ static void browser_js_navigate(const char *url, gboolean reload, gpointer ud)
     g_clear_pointer(&b->pending_nav_initiator, g_free);
 }
 
-/* Script download hook: queues "url\tfilename" for the shell if navigation is allowed. */
-static void browser_js_download(const char *url, const char *filename, gpointer ud)
+/* Script download hook: queues "url\tinitiator\tfilename" for the shell if navigation is allowed. */
+static void browser_js_download(const char *url, const char *initiator,
+                                const char *filename, gpointer ud)
 {
     ns_browser *b = ud;
     if (!b || !url || !*url) return;
@@ -1411,7 +1412,8 @@ static void browser_js_download(const char *url, const char *filename, gpointer 
     char *abs = browser_resolve_navigation(b, url);
     if (!abs) return;
     g_free(b->pending_download);
-    b->pending_download = g_strdup_printf("%s\t%s", abs,
+    b->pending_download = g_strdup_printf("%s\t%s\t%s", abs,
+                                          initiator ? initiator : "",
                                           filename ? filename : "");
     g_free(abs);
 }
@@ -1599,7 +1601,8 @@ browser_prepare_document_response(ns_response *resp)
              g_ascii_strncasecmp(final_url, "https://", 8) == 0)) {
             char *name = ns_html_attachment_filename(resp->content_disposition);
             if (name) g_strdelimit(name, "\t\r\n", '_');
-            download = g_strdup_printf("%s\t%s", final_url, name ? name : "");
+            download = g_strdup_printf("%s\t\t%s", final_url,
+                                       name ? name : "");
             g_free(name);
         }
         break;
@@ -4016,7 +4019,11 @@ browser_release(ns_browser *browser, gboolean have_pos, int rx, int ry,
              * sandboxed page needs allow-downloads. */
             if (ns_js_link_allows_downloads(browser->js, link)) {
                 g_autofree char *abs = browser_link_url(browser, link, href);
-                browser_js_download(abs ? abs : href, save_as, browser);
+                const char *file_url = abs ? abs : href;
+                browser_js_download(
+                    file_url, ns_js_link_initiator(browser->js, link),
+                    ns_js_link_download_name(browser->js, link, file_url),
+                    browser);
             }
         } else if (href && *href) {
             const char *target = link ? ns_element_get_attr(link, "target")

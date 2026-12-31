@@ -49,6 +49,7 @@
 #include "net.h"
 #include "procview.h"
 #include "procwindow.h"
+#include "safebrowsing_google.h"
 #include "ext.h"
 #include "security.h"
 #include "threaddump.h"
@@ -487,8 +488,10 @@ ns_run_headless(ns_headless_opts *hopts)
     ns_bytecode_cache_shutdown();
     ns_history_shutdown();
     ns_cache_shutdown();
-    ns_net_shutdown();
-    ns_config_shutdown();
+    if (ns_sbg_stop()) {
+        ns_net_shutdown();
+        ns_config_shutdown();
+    }
     return rc;
 }
 
@@ -517,7 +520,8 @@ ns_run_proc_gui(const char *url, const char *gsk_renderer_override,
     g_free(file_url);
     g_free(g_self_exe);
     g_self_exe = NULL;
-    ns_config_shutdown();
+    if (ns_sbg_stop())
+        ns_config_shutdown();
     return status;
 }
 
@@ -800,6 +804,10 @@ main(int argc, char **argv)
         int gui_rc = ns_run_proc_gui(hopts.url, gsk_renderer_override,
                                      private_window);
         ns_trace_close();
+        if (!ns_sbg_stop()) {
+            fflush(NULL);
+            _exit(gui_rc);
+        }
         return gui_rc;
     }
 
@@ -808,7 +816,7 @@ main(int argc, char **argv)
                                              : NULL));
     int headless_rc = ns_run_headless(&hopts);
     ns_trace_close();
-    if (!ns_net_idle()) {
+    if (!ns_net_idle() || !ns_sbg_stop()) {
         fflush(NULL);
         _exit(headless_rc);
     }

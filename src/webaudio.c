@@ -582,8 +582,10 @@ ns_wa_buffer_source(JSContext *ctx, JSValueConst node, uint32_t frames,
     gboolean done = FALSE;
     if (src && n) {
         double pos = st[0];
-        if (!(pos >= 0)) pos = 0.0;
+        /* The position is in a page-visible array: it can be any number. */
+        if (!isfinite(pos) || pos < 0) pos = 0.0;
         for (uint32_t i = first; i < last; i++) {
+            if (!isfinite(pos)) pos = 0.0;
             if (pos >= n) {
                 if (!loop) { done = TRUE; break; }
                 pos = fmod(pos, (double)n);

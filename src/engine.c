@@ -335,9 +335,14 @@ css_bytes_as_utf8(const guint8 *data, gsize len)
 
 static GBytes *
 fetch_css_bytes(const char *url, const char *top_url, GHashTable *cache,
-                gboolean strict_mime, gboolean *out_cross_origin)
+                gboolean strict_mime, gboolean *out_cross_origin,
+                gboolean *out_shared)
 {
     if (out_cross_origin) *out_cross_origin = FALSE;
+    /* Whether the document may read the sheet: its own origin's, or one
+     * the server shares with it (CORS).  A sheet from the cache passed
+     * that when it was fetched. */
+    if (out_shared) *out_shared = TRUE;
     if (!url || !*url) return NULL;
     guint8 attempts = 0;
     if (cache) {
@@ -380,6 +385,14 @@ fetch_css_bytes(const char *url, const char *top_url, GHashTable *cache,
         !ns_url_same_origin(top_url, url) ||
         !ns_url_same_origin(top_url, final_url);
     if (out_cross_origin) *out_cross_origin = cross_origin;
+    if (out_shared && cross_origin) {
+        g_autofree char *acao = resp && resp->cors_allow_origin
+            ? g_strstrip(g_strdup(resp->cors_allow_origin)) : NULL;
+        g_autofree char *doc_origin = top_url ? ns_url_origin_from(top_url)
+                                              : NULL;
+        *out_shared = acao && (strcmp(acao, "*") == 0 ||
+                               (doc_origin && ns_origin_equal(doc_origin, acao)));
+    }
     gboolean enforce_mime = strict_mime ||
         (resp && ns_net_header_is_nosniff(resp->x_content_type_options)) ||
         cross_origin;
@@ -671,7 +684,8 @@ append_stylesheet_expanded(GPtrArray *out, ns_css_stylesheet *sh,
                 continue;
             }
             if (seen) g_hash_table_add(seen, g_strdup(abs));
-            GBytes *bytes = fetch_css_bytes(abs, top_url, cache, TRUE, NULL);
+            GBytes *bytes = fetch_css_bytes(abs, top_url, cache, TRUE, NULL,
+                                            NULL);
             if (bytes) {
                 ns_css_stylesheet *child =
                     ns_css_stylesheet_parse_import_cached(abs, im->layer_name,
@@ -1006,18 +1020,23 @@ collect_stylesheets_walk(ns_node *n, const char *base_url,
             link_sheet_enabled(n) &&
             (!media || !*media || ns_css_media_query_matches(media))) {
             char *abs = ns_url_resolve(base_url, href);
-            gboolean cross_origin = FALSE;
+            gboolean cross_origin = FALSE, shared = TRUE;
             GBytes *bytes = fetch_css_bytes(abs, cc->top_url, cache,
-                                            cc->strict_css_mime, &cross_origin);
+                                            cc->strict_css_mime, &cross_origin,
+                                            &shared);
             /* Subresource Integrity: a sheet whose bytes do not match the
              * link's integrity is not applied and not kept for CSSOM. */
             const char *integrity = ns_element_get_attr(n, "integrity");
-            if (bytes && !ns_security_sri_check(integrity,
-                                                g_bytes_get_data(bytes, NULL),
-                                                g_bytes_get_size(bytes))) {
+            if (bytes && ((ns_security_sri_present(integrity) && !shared) ||
+                          !ns_security_sri_check(integrity,
+                                                 g_bytes_get_data(bytes, NULL),
+                                                 g_bytes_get_size(bytes)))) {
                 ns_debug_log_emit(NS_DLOG_WARN, "sri",
-                                  "SRI mismatch: stylesheet %s", abs);
+                                  "SRI: stylesheet %s does not match, or is "
+                                  "of another origin and not shared", abs);
                 g_clear_pointer(&bytes, g_bytes_unref);
+                /* Not kept: the next look must judge it again. */
+                if (cache) g_hash_table_remove(cache, abs);
             }
             if (bytes) {
                 gsize len = 0;

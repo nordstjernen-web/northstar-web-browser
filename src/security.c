@@ -308,6 +308,19 @@ ns_digest_b64_matches(GChecksumType type, const char *want_b64, gsize want_len,
     return TRUE;
 }
 
+gboolean
+ns_security_sri_present(const char *integrity_attr)
+{
+    if (!integrity_attr) return FALSE;
+    g_auto(GStrv) tokens = g_strsplit_set(integrity_attr, " \t\r\n", -1);
+    for (int i = 0; tokens[i]; i++)
+        if (g_ascii_strncasecmp(tokens[i], "sha256-", 7) == 0 ||
+            g_ascii_strncasecmp(tokens[i], "sha384-", 7) == 0 ||
+            g_ascii_strncasecmp(tokens[i], "sha512-", 7) == 0)
+            return TRUE;
+    return FALSE;
+}
+
 /* Subresource Integrity check: body must match a digest of the strongest listed algorithm. */
 gboolean
 ns_security_sri_check(const char *integrity_attr,
@@ -320,9 +333,10 @@ ns_security_sri_check(const char *integrity_attr,
     g_auto(GStrv) tokens = g_strsplit_set(integrity_attr, " \t\r\n", -1);
     for (int i = 0; tokens[i]; i++) {
         const char *t = tokens[i];
-        if (g_str_has_prefix(t, "sha256-") && strongest < 256) strongest = 256;
-        else if (g_str_has_prefix(t, "sha384-") && strongest < 384) strongest = 384;
-        else if (g_str_has_prefix(t, "sha512-") && strongest < 512) strongest = 512;
+        /* Algorithm names are case-insensitive. */
+        if (g_ascii_strncasecmp(t, "sha256-", 7) == 0 && strongest < 256) strongest = 256;
+        else if (g_ascii_strncasecmp(t, "sha384-", 7) == 0 && strongest < 384) strongest = 384;
+        else if (g_ascii_strncasecmp(t, "sha512-", 7) == 0 && strongest < 512) strongest = 512;
     }
     if (strongest == 0) return TRUE;
 
@@ -334,7 +348,7 @@ ns_security_sri_check(const char *integrity_attr,
 
     for (int i = 0; tokens[i]; i++) {
         const char *t = tokens[i];
-        if (!g_str_has_prefix(t, prefix)) continue;
+        if (g_ascii_strncasecmp(t, prefix, prefix_len) != 0) continue;
         const char *b64 = t + prefix_len;
         const char *qmark = strchr(b64, '?');
         gsize b64_len = qmark ? (gsize)(qmark - b64) : strlen(b64);

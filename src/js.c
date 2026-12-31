@@ -2949,7 +2949,7 @@ ns_origin_store_path(const char *subdir, const char *origin)
     g_autofree char *dir = g_build_filename(g_get_user_data_dir(),
                                             NS_APP_DIR_NAME, subdir, NULL);
     g_mkdir_with_parents(dir, 0700);
-    g_chmod(dir, 0700);
+    ns_security_chmod(dir, 0700);
     g_autofree char *file = g_strdup_printf("%s.ini", hash);
     return g_build_filename(dir, file, NULL);
 }
@@ -3012,7 +3012,7 @@ ns_storage_flush(ns_js *js)
                       js->local_storage_path, err->message);
             g_clear_error(&err);
         }
-        g_chmod(js->local_storage_path, 0600);
+        ns_security_chmod(js->local_storage_path, 0600);
         g_free(data);
     }
     g_key_file_free(kf);

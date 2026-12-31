@@ -5,6 +5,7 @@
  */
 
 #include "idb.h"
+#include "security.h"
 
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -171,7 +172,7 @@ ns_idb_partition_dir(JSContext *ctx)
     char *dir = g_build_filename(g_get_user_data_dir(), NS_APP_DIR_NAME,
                                  "indexeddb", hash, NULL);
     g_mkdir_with_parents(dir, 0700);
-    g_chmod(dir, 0700);
+    ns_security_chmod(dir, 0700);
 #ifndef G_OS_WIN32
     char *resolved = realpath(dir, NULL);
     if (resolved) {

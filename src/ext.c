@@ -5,6 +5,7 @@
  */
 
 #include "ext.h"
+#include "security.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -228,7 +229,7 @@ ns_ext_storage_path(const char *id, const char *area)
                                             NS_APP_DIR_NAME,
                                             "ext-storage", hash, NULL);
     g_mkdir_with_parents(dir, 0700);
-    g_chmod(dir, 0700);
+    ns_security_chmod(dir, 0700);
     g_autofree char *file = g_strdup_printf("%s.json", area);
     return g_build_filename(dir, file, NULL);
 }
@@ -325,7 +326,7 @@ ns_ext_js_swrite(JSContext *ctx, JSValueConst this_val,
     gboolean ok = FALSE;
     g_autofree char *path = ns_ext_storage_path(id, area);
     if (path && json && g_file_set_contents(path, json, -1, NULL)) {
-        g_chmod(path, 0600);
+        ns_security_chmod(path, 0600);
         ok = TRUE;
     } else if (json && ns_config_get()->private_mode && g_private_storage) {
         char *key = ns_ext_storage_key(id, area);

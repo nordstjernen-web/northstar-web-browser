@@ -167,8 +167,11 @@ ns_security_downloads_dir(void)
 #ifndef G_OS_WIN32
 #include <errno.h>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
+#else
+#include <glib/gstdio.h>
 #endif
 
 #ifdef __linux__
@@ -615,7 +618,11 @@ ns_security_sandbox_init(const char *self_exe)
     if (abi >= 2) fs_write |= LANDLOCK_ACCESS_FS_REFER;
     guint64 fs_exec = LANDLOCK_ACCESS_FS_EXECUTE;
     guint64 fs_rw   = fs_read | fs_write;
-    guint64 fs_all  = fs_read | fs_write | fs_exec | LANDLOCK_ACCESS_FS_MAKE_SYM;
+    /* Handled, and granted nowhere: symlinks, sockets, FIFOs and device
+     * nodes cannot be made in any directory. */
+    guint64 fs_all  = fs_read | fs_write | fs_exec | LANDLOCK_ACCESS_FS_MAKE_SYM |
+                      LANDLOCK_ACCESS_FS_MAKE_SOCK | LANDLOCK_ACCESS_FS_MAKE_FIFO |
+                      LANDLOCK_ACCESS_FS_MAKE_CHAR | LANDLOCK_ACCESS_FS_MAKE_BLOCK;
 
     struct landlock_ruleset_attr attr = { .handled_access_fs = fs_all };
     int rfd = landlock_create_ruleset_(&attr, sizeof(attr), 0);
@@ -807,7 +814,6 @@ static const char *const ns_seccomp_allowed_names[] = {
     "brk",
     "capget",
     "chdir",
-    "chmod",
     "clock_getres",
     "clock_getres_time64",
     "clock_gettime",
@@ -841,11 +847,11 @@ static const char *const ns_seccomp_allowed_names[] = {
     "fallocate",
     "fchdir",
     "fchmod",
-    "fchmodat",
     "fcntl",
     "fcntl64",
     "fdatasync",
     "flock",
+    "fsetxattr",
     "fstat",
     "fstat64",
     "fstatat64",
@@ -1232,6 +1238,31 @@ seccomp_deny_write_exec(scmp_filter_ctx ctx, const char *name)
 }
 #endif
 
+#ifndef LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET
+#define LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET (1ULL << 0)
+#endif
+
+/* Keeps the calling thread, and those it starts, from connecting to abstract
+ * UNIX sockets of other programs (Landlock ABI 6, Linux 6.12).  For content
+ * threads only: the toolkit's own thread may need such a socket for the
+ * display or an input method.  Signals need no scope: the system call
+ * filter holds them to this process. */
+static void
+landlock_scope_thread(void)
+{
+    /* The ruleset attributes as of ABI 6; older headers lack "scoped". */
+    struct {
+        guint64 handled_access_fs, handled_access_net, scoped;
+    } attr = { .scoped = LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET };
+    if (landlock_create_ruleset_(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION) < 6)
+        return;
+    int rfd = (int)syscall(SYS_landlock_create_ruleset, &attr, sizeof attr, 0);
+    if (rfd < 0) return;
+    if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) == 0)
+        (void)syscall(SYS_landlock_restrict_self, rfd, 0);
+    close(rfd);
+}
+
 /* Seccomp filter refusing executable mappings, memfds and new UNIX sockets;
  * TSYNC when whole_process. With gpu_driver set the thread will host a GPU
  * driver for WebGL, which compiles shaders to machine code and shares
@@ -1240,6 +1271,7 @@ void
 ns_security_deny_exec_memory(gboolean whole_process, gboolean gpu_driver)
 {
     if (ns_env_flag("NS_NO_SANDBOX")) return;
+    if (!whole_process) landlock_scope_thread();
     if (ns_env_flag("NS_NO_SECCOMP")) return;
 
 #ifdef NS_HAVE_SECCOMP
@@ -1290,6 +1322,14 @@ ns_security_deny_exec_memory(gboolean whole_process, gboolean gpu_driver)
         (void)seccomp_rule_add(ctx, SCMP_ACT_ERRNO(EACCES), socket_nr, 1,
                                SCMP_A0(SCMP_CMP_MASKED_EQ, 0xffffffffu,
                                        AF_UNIX));
+    /* Nor a pair of datagram sockets: either end can send to any UNIX
+     * socket by name, as a new socket could.  Stream pairs cannot. */
+    int pair_nr = seccomp_syscall_resolve_name("socketpair");
+    if (pair_nr != __NR_SCMP_ERROR)
+        (void)seccomp_rule_add(ctx, SCMP_ACT_ERRNO(EACCES), pair_nr, 2,
+                               SCMP_A0(SCMP_CMP_MASKED_EQ, 0xffffffffu,
+                                       AF_UNIX),
+                               SCMP_A1(SCMP_CMP_MASKED_EQ, 0xfu, SOCK_DGRAM));
     int rc = seccomp_load(ctx);
     if (rc != 0)
         g_info("seccomp: executable-memory filter not loaded: %s",
@@ -1539,8 +1579,13 @@ ns_security_mark_download_origin(const char *path, const char *url)
                (unsigned)(g_get_real_time() / G_USEC_PER_SEC));
     setxattr(path, "com.apple.quarantine", value, strlen(value), 0, 0);
 #elif defined(__linux__)
-    if (url && *url)
-        setxattr(path, "user.xdg.origin.url", url, strlen(url), 0);
+    /* By descriptor: the system call filter refuses setting attributes by
+     * path, which could name any file of the user's. */
+    int fd = url && *url ? open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW) : -1;
+    if (fd >= 0) {
+        (void)fsetxattr(fd, "user.xdg.origin.url", url, strlen(url), 0);
+        close(fd);
+    }
 #elif defined(G_OS_WIN32)
     char *stream = g_strconcat(path, ":Zone.Identifier", NULL);
     wchar_t *wstream = (wchar_t *)g_utf8_to_utf16(stream, -1, NULL, NULL, NULL);
@@ -1563,6 +1608,20 @@ ns_security_mark_download_origin(const char *path, const char *url)
     g_free(stream);
 #else
     (void)url;
+#endif
+}
+
+void
+ns_security_chmod(const char *path, int mode)
+{
+    if (!path || !*path) return;
+#ifdef G_OS_WIN32
+    g_chmod(path, mode);
+#else
+    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
+    if (fd < 0) return;
+    (void)fchmod(fd, (mode_t)mode);
+    close(fd);
 #endif
 }
 

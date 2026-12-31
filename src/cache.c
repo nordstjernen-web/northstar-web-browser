@@ -5,6 +5,7 @@
  */
 
 #include "cache.h"
+#include "security.h"
 #include "config.h"
 #include "sqlite_db.h"
 #include "net.h"
@@ -79,7 +80,7 @@ restrict_to_owner(const char *path, gboolean is_dir)
 #ifdef G_OS_WIN32
     set_owner_only_w32(path, is_dir);
 #else
-    g_chmod(path, is_dir ? 0700 : 0600);
+    ns_security_chmod(path, is_dir ? 0700 : 0600);
 #endif
 }
 

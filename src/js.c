@@ -50254,12 +50254,23 @@ ns_point_args(JSContext *ctx, int argc, JSValueConst *argv, double *x,
     return TRUE;
 }
 
+/* Document or shadow root a hit test is confined to: the receiver, else the
+ * calling realm's own document, so that a frame which detaches the method
+ * from its document never searches the page around it. */
+static const ns_node *
+ns_hit_scope(ns_js *js, JSContext *ctx, JSValueConst this_val)
+{
+    const ns_node *n = ns_unwrap_element(this_val);
+    if (n && (n->kind == NS_NODE_DOCUMENT || ns_node_is_shadow_root(n)))
+        return n;
+    return ns_js_doc_for_caller(js, ctx);
+}
+
 /* elementFromPoint(): hit-tests layout at client (x, y), retargeted into the scope. */
 static JSValue
 ns_document_element_from_point(JSContext *ctx, JSValueConst this_val,
                                int argc, JSValueConst *argv)
 {
-    (void)this_val;
     double x = 0, y = 0;
     if (!ns_point_args(ctx, argc, argv, &x, &y)) return JS_EXCEPTION;
     if (x < 0 || y < 0) return JS_NULL;
@@ -50267,8 +50278,7 @@ ns_document_element_from_point(JSContext *ctx, JSValueConst this_val,
     if (!js || !js->current_doc) return JS_NULL;
     ns_js_flush_layout(js);
     if (!js->layout_root) return JS_NULL;
-    const ns_node *scope = ns_unwrap_element(this_val);
-    if (!scope) scope = js->current_doc;
+    const ns_node *scope = ns_hit_scope(js, ctx, this_val);
     if (!scope) return JS_NULL;
     if (!ns_hit_point_to_layout(ctx, js, scope, &x, &y)) return JS_NULL;
     const ns_node *hit = ns_box_hit_dom(js->layout_root, x, y);
@@ -50281,7 +50291,6 @@ static JSValue
 ns_document_elements_from_point(JSContext *ctx, JSValueConst this_val,
                                 int argc, JSValueConst *argv)
 {
-    (void)this_val;
     double x = 0, y = 0;
     if (!ns_point_args(ctx, argc, argv, &x, &y)) return JS_EXCEPTION;
     JSValue arr = JS_NewArray(ctx);
@@ -50290,8 +50299,7 @@ ns_document_elements_from_point(JSContext *ctx, JSValueConst this_val,
     if (!js || !js->current_doc) return arr;
     ns_js_flush_layout(js);
     if (!js->layout_root) return arr;
-    const ns_node *scope = ns_unwrap_element(this_val);
-    if (!scope) scope = js->current_doc;
+    const ns_node *scope = ns_hit_scope(js, ctx, this_val);
     if (!scope) return arr;
     if (!ns_hit_point_to_layout(ctx, js, scope, &x, &y)) return arr;
     GPtrArray *hits = ns_box_hit_dom_stack(js->layout_root, x, y);

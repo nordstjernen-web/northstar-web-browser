@@ -214,6 +214,10 @@ guint64 ns_dom_mutation_serial(void);
 void ns_node_append_child(ns_node *parent, ns_node *child);
 void ns_node_remove(ns_node *child);
 
+/* Set on a <base> that the document's Content-Security-Policy refuses
+ * (base-uri), so that nothing resolves URLs against it. */
+#define NS_BASE_BLOCKED_ATTR "data-nd-base-blocked"
+
 void        ns_element_set_attr(ns_node *el, const char *name, const char *value);
 void        ns_element_set_attr_len(ns_node *el, const char *name,
                                     const char *value, gssize len);

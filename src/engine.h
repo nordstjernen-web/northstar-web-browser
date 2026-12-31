@@ -40,6 +40,10 @@ gboolean ns_engine_stylesheet_recently_loaded(const char *url,
 
 /* csp_header is the response's Content-Security-Policy (or NULL); the
  * document's <meta http-equiv> policies are added to it. */
+/* Marks the <base> elements the document's Content-Security-Policy refuses
+ * (base-uri); call it before the first URL of the document is resolved. */
+void ns_engine_mark_blocked_bases(ns_node *doc, const char *base_url,
+                                  const char *csp_header);
 void ns_engine_speculative_preload(ns_node *doc, const char *base_url,
                                    const char *csp_header,
                                    gboolean include_images);

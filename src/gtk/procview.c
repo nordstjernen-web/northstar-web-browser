@@ -5,6 +5,7 @@
  */
 
 #include "procview.h"
+#include "download_name.h"
 #include "uiscale.h"
 #include "i18n.h"
 
@@ -2096,6 +2097,10 @@ on_result(gpointer data)
         if (res->seq != v->load_seq)
             goto done;
         if (!res->ok) {
+            /* The page that stays is the one shown before: so must be the
+             * address beside its lock, not the one that failed. */
+            post_emit(v, NS_PROC_EVT_URL,
+                      v->current_url ? v->current_url : "");
             post_emit(v, NS_PROC_EVT_STATUS, ns_i18n("Failed to load page"));
             finish_loading(v);
             clear_busy_cursor(v);
@@ -2704,8 +2709,9 @@ view_save_image(NsProcView *v)
     gtk_file_dialog_set_title(dialog, ns_i18n("Save Page as Image…"));
     const char *t = (v->current_title && *v->current_title)
         ? v->current_title : "page";
-    char *name = g_strdup_printf("%s.png", t);
-    g_strdelimit(name, "/", '_');
+    g_autofree char *raw = g_strdup_printf("%s.png", t);
+    char *name = ns_download_file_name(raw);
+    if (!name) name = g_strdup("page.png");
     gtk_file_dialog_set_initial_name(dialog, name);
     gtk_file_dialog_save(dialog, GTK_WINDOW(root), NULL,
                          on_save_dialog_done, pv_ref(v));
@@ -2829,8 +2835,11 @@ save_page_initial_name(NsProcView *v, const char *url)
             ? v->current_title : "page";
         name = g_strdup_printf("%s.html", t);
     }
-    g_strdelimit(name, "/\\:*?\"<>|", '_');
-    return name;
+    /* The title and the URL are the page's: no path, control or
+     * direction-changing characters in the name offered. */
+    char *clean = ns_download_file_name(name);
+    g_free(name);
+    return clean ? clean : g_strdup("page.html");
 }
 
 /* Opens a save dialog and writes the current document's original bytes

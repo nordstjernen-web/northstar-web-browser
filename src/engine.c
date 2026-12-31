@@ -46,12 +46,20 @@ ns_engine_in_blocking_fetch(void)
 static guint64 g_engine_relayout_count;
 static gint64  g_engine_relayout_us;
 
+/* A <base> that the page's Content-Security-Policy (base-uri) refuses: the
+ * script engine, which knows the policy, marks it. */
+static gboolean
+engine_base_is_blocked(const ns_node *base)
+{
+    return ns_element_get_attr(base, NS_BASE_BLOCKED_ATTR) != NULL;
+}
+
 /* Depth-first search for the first <base href>, skipping templates and nested documents. */
 static const char *
 engine_base_href_walk(const ns_node *n, int depth)
 {
     if (!n || depth >= 512) return NULL;
-    if (ns_node_is_tag(n, NS_TAG_BASE)) {
+    if (ns_node_is_tag(n, NS_TAG_BASE) && !engine_base_is_blocked(n)) {
         const char *href = ns_element_get_attr(n, "href");
         if (href && *href) return href;
     }
@@ -72,9 +80,9 @@ engine_document_base_href(const ns_node *doc)
     if (!ns_node_tag_index(doc)) return engine_base_href_walk(doc, 0);
     GPtrArray *bases = ns_doc_tag_index_lookup(doc, "base");
     for (guint i = 0; bases && i < bases->len; i++) {
-        const char *href =
-            ns_element_get_attr(g_ptr_array_index(bases, i), "href");
-        if (href && *href) return href;
+        const ns_node *b = g_ptr_array_index(bases, i);
+        const char *href = ns_element_get_attr(b, "href");
+        if (href && *href && !engine_base_is_blocked(b)) return href;
     }
     return NULL;
 }
@@ -335,9 +343,14 @@ css_bytes_as_utf8(const guint8 *data, gsize len)
 
 static GBytes *
 fetch_css_bytes(const char *url, const char *top_url, GHashTable *cache,
-                gboolean strict_mime, gboolean *out_cross_origin)
+                gboolean strict_mime, gboolean *out_cross_origin,
+                gboolean *out_shared)
 {
     if (out_cross_origin) *out_cross_origin = FALSE;
+    /* Whether the document may read the sheet: its own origin's, or one
+     * the server shares with it (CORS).  A sheet from the cache passed
+     * that when it was fetched. */
+    if (out_shared) *out_shared = TRUE;
     if (!url || !*url) return NULL;
     guint8 attempts = 0;
     if (cache) {
@@ -380,6 +393,14 @@ fetch_css_bytes(const char *url, const char *top_url, GHashTable *cache,
         !ns_url_same_origin(top_url, url) ||
         !ns_url_same_origin(top_url, final_url);
     if (out_cross_origin) *out_cross_origin = cross_origin;
+    if (out_shared && cross_origin) {
+        g_autofree char *acao = resp && resp->cors_allow_origin
+            ? g_strstrip(g_strdup(resp->cors_allow_origin)) : NULL;
+        g_autofree char *doc_origin = top_url ? ns_url_origin_from(top_url)
+                                              : NULL;
+        *out_shared = acao && (strcmp(acao, "*") == 0 ||
+                               (doc_origin && ns_origin_equal(doc_origin, acao)));
+    }
     gboolean enforce_mime = strict_mime ||
         (resp && ns_net_header_is_nosniff(resp->x_content_type_options)) ||
         cross_origin;
@@ -429,6 +450,7 @@ rel_is_stylesheet(const char *rel)
 typedef struct {
     char                *url;
     ns_fetch_destination dest;
+    gboolean             image;     /* an <img>: fetched as one */
 } preload_target;
 
 static void
@@ -481,9 +503,13 @@ preload_collect(const ns_node *n, const char *base, gboolean include_images,
     if (!n || depth >= 512) return;
     if (include_images && ns_node_is_tag(n, NS_TAG_IMG)) {
         const char *loading = ns_element_get_attr(n, "loading");
-        if (!loading || g_ascii_strcasecmp(loading, "lazy") != 0)
+        if (!loading || g_ascii_strcasecmp(loading, "lazy") != 0) {
+            guint before = out->len;
             preload_add(out, seen, base, ns_element_get_attr(n, "src"),
                         NS_FETCH_DEST_DEFAULT);
+            if (out->len > before)
+                ((preload_target *)g_ptr_array_index(out, before))->image = TRUE;
+        }
     } else if (ns_node_is_tag(n, NS_TAG_SCRIPT)) {
         preload_add(out, seen, base, ns_element_get_attr(n, "src"),
                     NS_FETCH_DEST_SCRIPT);
@@ -575,6 +601,42 @@ preload_collect_meta_csp(const ns_node *n, ns_csp **csp, int depth)
         preload_collect_meta_csp(c, csp, depth + 1);
 }
 
+/* Marks every <base> below n that the policy's base-uri refuses. */
+static void
+mark_blocked_bases(ns_node *n, const ns_csp *csp, const char *base_url,
+                   int depth)
+{
+    if (!n || depth >= 512) return;
+    if (ns_node_is_tag(n, NS_TAG_BASE)) {
+        const char *href = ns_element_get_attr(n, "href");
+        g_autofree char *abs = href && *href && base_url
+            ? ns_url_resolve(base_url, href) : NULL;
+        if (href && *href &&
+            !ns_csp_allows(csp, NS_CSP_BASE_URI, abs ? abs : href, base_url))
+            ns_element_set_attr(n, NS_BASE_BLOCKED_ATTR, "");
+    }
+    if (ns_node_is_html_tag(n, NS_TAG_TEMPLATE)) return;
+    for (ns_node *c = n->first_child; c; c = c->next_sibling)
+        if (c->kind != NS_NODE_DOCUMENT)
+            mark_blocked_bases(c, csp, base_url, depth + 1);
+}
+
+/* Before anything resolves a URL of the document: marks the <base> elements
+ * that its Content-Security-Policy, from the header and from <meta>, does
+ * not allow (base-uri), so that none of them becomes the base URL. */
+void
+ns_engine_mark_blocked_bases(ns_node *doc, const char *base_url,
+                             const char *csp_header)
+{
+    if (!doc) return;
+    ns_csp *csp = NULL;
+    preload_add_csp(&csp, csp_header);
+    preload_collect_meta_csp(doc, &csp, 0);
+    if (!csp) return;
+    mark_blocked_bases(doc, csp, base_url, 0);
+    ns_csp_free(csp);
+}
+
 /* Starts speculative fetches for the document's subresources under the page's CSP. */
 void
 ns_engine_speculative_preload(ns_node *doc, const char *base_url,
@@ -603,6 +665,13 @@ ns_engine_speculative_preload(ns_node *doc, const char *base_url,
     GHashTable *connect_seen = g_hash_table_new_full(g_str_hash, g_str_equal,
                                                      g_free, NULL);
     g_autofree char *document_base = engine_document_base_url(doc, base_url);
+    /* No script has seen the document yet to mark a <base> that the policy
+     * refuses. */
+    if (csp && document_base && g_strcmp0(document_base, base_url) != 0 &&
+        !ns_csp_allows(csp, NS_CSP_BASE_URI, document_base, base_url)) {
+        g_free(document_base);
+        document_base = g_strdup(base_url);
+    }
     preload_collect(doc, document_base, include_images, urls, seen,
                     connects, connect_seen, 0);
     g_hash_table_destroy(seen);
@@ -614,9 +683,13 @@ ns_engine_speculative_preload(ns_node *doc, const char *base_url,
         ns_net_preconnect_async(g_ptr_array_index(connects, i));
     for (guint i = 0; i < urls->len; i++) {
         const preload_target *target = g_ptr_array_index(urls, i);
+        /* An image is held to img-src, here and at every redirect; what
+         * a link only names without saying what it is, to connect-src. */
+        ns_fetch_destination fetch_dest = target->image ? NS_FETCH_DEST_IMAGE
+                                                        : target->dest;
         if (ns_fetch_verdict_blocks(ns_fetch_policy_check(
-                policy, target->dest == NS_FETCH_DEST_DEFAULT
-                            ? NS_FETCH_DEST_CONNECT : target->dest,
+                policy, fetch_dest == NS_FETCH_DEST_DEFAULT
+                            ? NS_FETCH_DEST_CONNECT : fetch_dest,
                 base_url, target->url, NULL)))
             continue;
         /* Scripts are judged by their element's nonce, which the scanner
@@ -626,7 +699,7 @@ ns_engine_speculative_preload(ns_node *doc, const char *base_url,
         if (script && csp &&
             !ns_csp_allows(csp, NS_CSP_SCRIPT, target->url, base_url))
             continue;
-        const char *const *headers = ns_net_accept_headers_for(target->dest);
+        const char *const *headers = ns_net_accept_headers_for(fetch_dest);
         if (target->dest != NS_FETCH_DEST_DEFAULT) {
             char *key = ns_net_request_key(target->url, requester, "GET", headers);
             ns_net_preload_expect(key);
@@ -640,7 +713,7 @@ ns_engine_speculative_preload(ns_node *doc, const char *base_url,
             ? ns_fetch_policy_new_script_hops(policy)
             : ns_fetch_policy_ref(policy);
         ns_net_request_async(target->url, base_url, "GET", NULL, 0, NULL,
-                             headers, target->dest, req_policy, NULL,
+                             headers, fetch_dest, req_policy, NULL,
                              on_preload_fetched, req);
         ns_fetch_policy_unref(req_policy);
     }
@@ -671,7 +744,8 @@ append_stylesheet_expanded(GPtrArray *out, ns_css_stylesheet *sh,
                 continue;
             }
             if (seen) g_hash_table_add(seen, g_strdup(abs));
-            GBytes *bytes = fetch_css_bytes(abs, top_url, cache, TRUE, NULL);
+            GBytes *bytes = fetch_css_bytes(abs, top_url, cache, TRUE, NULL,
+                                            NULL);
             if (bytes) {
                 ns_css_stylesheet *child =
                     ns_css_stylesheet_parse_import_cached(abs, im->layer_name,
@@ -1006,18 +1080,23 @@ collect_stylesheets_walk(ns_node *n, const char *base_url,
             link_sheet_enabled(n) &&
             (!media || !*media || ns_css_media_query_matches(media))) {
             char *abs = ns_url_resolve(base_url, href);
-            gboolean cross_origin = FALSE;
+            gboolean cross_origin = FALSE, shared = TRUE;
             GBytes *bytes = fetch_css_bytes(abs, cc->top_url, cache,
-                                            cc->strict_css_mime, &cross_origin);
+                                            cc->strict_css_mime, &cross_origin,
+                                            &shared);
             /* Subresource Integrity: a sheet whose bytes do not match the
              * link's integrity is not applied and not kept for CSSOM. */
             const char *integrity = ns_element_get_attr(n, "integrity");
-            if (bytes && !ns_security_sri_check(integrity,
-                                                g_bytes_get_data(bytes, NULL),
-                                                g_bytes_get_size(bytes))) {
+            if (bytes && ((ns_security_sri_present(integrity) && !shared) ||
+                          !ns_security_sri_check(integrity,
+                                                 g_bytes_get_data(bytes, NULL),
+                                                 g_bytes_get_size(bytes)))) {
                 ns_debug_log_emit(NS_DLOG_WARN, "sri",
-                                  "SRI mismatch: stylesheet %s", abs);
+                                  "SRI: stylesheet %s does not match, or is "
+                                  "of another origin and not shared", abs);
                 g_clear_pointer(&bytes, g_bytes_unref);
+                /* Not kept: the next look must judge it again. */
+                if (cache) g_hash_table_remove(cache, abs);
             }
             if (bytes) {
                 gsize len = 0;

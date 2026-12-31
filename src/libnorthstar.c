@@ -1373,6 +1373,11 @@ browser_allows_navigation_url(ns_browser *b, const char *url)
     if (g_ascii_strncasecmp(url, "view-source:", 12) == 0)
         return b && (ns_about_url_is_chrome(b->base_url) ||
                      g_str_has_prefix(b->base_url, "view-source:"));
+    /* A web page cannot send the window to a data: address: nothing in
+     * the address bar would say whose page it is.  A data: page itself,
+     * a local file and the browser's own pages may. */
+    if (g_ascii_strncasecmp(url, "data:", 5) == 0)
+        return b && b->base_url && !ns_url_is_http_or_https(b->base_url);
     if (!g_str_has_prefix(url, "file:")) return TRUE;
     return b && b->base_url && g_str_has_prefix(b->base_url, "file:");
 }
@@ -1408,8 +1413,10 @@ static void browser_js_download(const char *url, const char *initiator,
     ns_browser *b = ud;
     if (!b || !url || !*url) return;
     /* A URL the page may not navigate to (file:, chrome about: pages) must
-     * not be fetched as a download either. */
-    char *abs = browser_resolve_navigation(b, url);
+     * not be fetched as a download either.  Saving a data: URL is not a
+     * navigation. */
+    char *abs = g_ascii_strncasecmp(url, "data:", 5) == 0
+        ? g_strdup(url) : browser_resolve_navigation(b, url);
     if (!abs) return;
     g_free(b->pending_download);
     b->pending_download = g_strdup_printf("%s\t%s\t%s", abs,
@@ -1652,6 +1659,7 @@ browser_build_from_doc(ns_node *doc, char *base, int viewport_width,
     ns_css_set_target_fragment(has_fragment && fragment && *fragment
                                    ? fragment : NULL);
 
+    ns_engine_mark_blocked_bases(doc, base, csp_header);
     if (ns_config_get()->speculative_preload)
         ns_engine_speculative_preload(doc, base, csp_header, FALSE);
 
@@ -1744,7 +1752,14 @@ static ns_browser *
 browser_open_blocked(const char *url, const char *host, ns_sb_verdict verdict,
                      int viewport_width, double viewport_height, int settle_ms)
 {
-    char *html = ns_safebrowsing_interstitial(url, host, verdict);
+    /* Named as the network sees it: an international name in its ASCII
+     * form cannot pass for another site's. */
+    g_autofree char *ascii_url = url ? ns_url_to_ascii(url) : NULL;
+    g_autofree char *ascii_host = ascii_url ? ns_url_host_from(ascii_url)
+                                            : NULL;
+    char *html = ns_safebrowsing_interstitial(
+        ascii_url ? ascii_url : url,
+        ascii_host && *ascii_host ? ascii_host : host, verdict);
     ns_node *doc = ns_html_parse(html, html ? (gssize)strlen(html) : 0);
     g_free(html);
     ns_browser *warning = browser_build_from_doc(doc, g_strdup(url),

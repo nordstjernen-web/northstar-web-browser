@@ -13,6 +13,8 @@ G_BEGIN_DECLS
 
 void          ns_bytecode_cache_init(void);
 void          ns_bytecode_cache_shutdown(void);
+/* Forgets every compiled script, in memory and on disk. */
+void          ns_bytecode_cache_clear(void);
 
 /* Entries are keyed by the top-level site that loaded the script, the
  * name the source was compiled under (its URL, which ends up in the

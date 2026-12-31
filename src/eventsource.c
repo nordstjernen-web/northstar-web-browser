@@ -487,6 +487,16 @@ ns_es_connect_following_redirects(ns_es *es, gboolean *opened_out)
             origin = "null";
         g_free(url);
         url = next;
+        /* A host with an HSTS entry is never contacted in cleartext, by a
+         * redirect either. */
+        if (!next_https) {
+            g_autofree char *host = ns_url_host_from(url);
+            if (host && ns_net_hsts_should_upgrade(host)) {
+                char *secure = g_strconcat("https://", url + 7, NULL);
+                g_free(url);
+                url = secure;
+            }
+        }
         hops++;
     }
     g_free(url);

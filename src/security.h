@@ -62,7 +62,17 @@ gboolean ns_security_sri_check(const char *integrity_attr,
                                const void *body,
                                gsize       body_len);
 
+/* TRUE if the attribute names a hash that ns_security_sri_check() checks.
+ * Such a resource of another origin must also be shared with the document
+ * (CORS): whether it loads tells the page whether the hash matched. */
+gboolean ns_security_sri_present(const char *integrity_attr);
+
 void ns_security_mark_download_origin(const char *path, const char *url);
+
+/* chmod() for one of the browser's own files or directories, done through a
+ * descriptor: the Linux sandbox refuses changing permissions by path, which
+ * could name any file of the user's. */
+void ns_security_chmod(const char *path, int mode);
 
 void ns_security_harden_allocator(void);
 

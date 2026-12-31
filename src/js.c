@@ -1056,6 +1056,14 @@ ns_js_live_realm(const ns_js *js, JSContext *realm)
     return js->ctx;
 }
 
+JSContext *
+ns_js_live_context(JSRuntime *rt, JSContext *ctx)
+{
+    ns_js *js = rt ? JS_GetRuntimeOpaque(rt) : NULL;
+    if (!js || js->freeing) return NULL;
+    return ns_js_live_realm(js, ctx);
+}
+
 /* The document a DOM function should take for "the current document" when
  * its receiver does not name one.  js->current_doc is whichever document's
  * turn the engine is in, and a frame's script also runs outside its
@@ -2949,7 +2957,7 @@ ns_origin_store_path(const char *subdir, const char *origin)
     g_autofree char *dir = g_build_filename(g_get_user_data_dir(),
                                             NS_APP_DIR_NAME, subdir, NULL);
     g_mkdir_with_parents(dir, 0700);
-    g_chmod(dir, 0700);
+    ns_security_chmod(dir, 0700);
     g_autofree char *file = g_strdup_printf("%s.ini", hash);
     return g_build_filename(dir, file, NULL);
 }
@@ -3012,7 +3020,7 @@ ns_storage_flush(ns_js *js)
                       js->local_storage_path, err->message);
             g_clear_error(&err);
         }
-        g_chmod(js->local_storage_path, 0600);
+        ns_security_chmod(js->local_storage_path, 0600);
         g_free(data);
     }
     g_key_file_free(kf);
@@ -9839,7 +9847,10 @@ cors_allows(const char *doc_url, const char *resp_url, const char *cors_header)
     /* Browser about: pages (about:northstar's version list, ...) are for
      * the browser's own pages to read, not for web content. */
     if (resp_url && g_ascii_strncasecmp(resp_url, "about:", 6) == 0)
-        return ns_about_url_is_public(resp_url) ||
+        /* The start page may be opened by anyone, but it shows the user's
+         * search engine and is not for pages to read. */
+        return (ns_about_url_is_public(resp_url) &&
+                !ns_about_url_is_start(resp_url)) ||
                ns_about_url_is_chrome(doc_url);
     if (ns_url_same_origin(doc_url, resp_url)) return TRUE;
     if (!cors_header || !*cors_header) return FALSE;
@@ -11255,6 +11266,24 @@ ns_allow_attr_delegates(const char *allow, const char *feature)
     return granted;
 }
 
+/* TRUE for https: and for http: on this computer (localhost). */
+static gboolean
+ns_cam_url_is_secure(const char *url)
+{
+    if (!url) return FALSE;
+    if (g_ascii_strncasecmp(url, "https://", 8) == 0) return TRUE;
+    if (g_ascii_strncasecmp(url, "http://", 7) != 0) return FALSE;
+    const char *host = url + 7;
+    static const char *const local[] = { "localhost", "127.0.0.1", "[::1]" };
+    for (gsize i = 0; i < G_N_ELEMENTS(local); i++) {
+        gsize n = strlen(local[i]);
+        if (g_ascii_strncasecmp(host, local[i], n) == 0 &&
+            (host[n] == '\0' || host[n] == ':' || host[n] == '/'))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 /* The page's camera decision covers its own documents.  A frame only
  * shares it when every frame between it and the page is same-origin with
  * the page or delegates the camera (allow="camera"); sandboxed frames, and
@@ -11274,9 +11303,14 @@ ns_cam_caller_may_use(ns_js *js, JSContext *ctx)
         while (g_hash_table_iter_next(&it, &iframe, &fctx))
             if (fctx == caller) { frame = iframe; break; }
     }
+    /* Only for documents that came over a connection nobody could change:
+     * what a camera sees is not for a page anyone on the network can
+     * replace, and a data: page has no origin to grant it to. */
+    if (!ns_cam_url_is_secure(js->current_url)) return FALSE;
     for (const ns_node *f = frame; f; f = ns_js_node_frame(f->parent)) {
         if (ns_element_get_attr(f, "data-nd-frame-opaque")) return FALSE;
         const char *fu = ns_element_get_attr(f, "data-nd-frame-url");
+        if (fu && *fu && !ns_cam_url_is_secure(fu)) return FALSE;
         g_autofree char *fo = fu ? ns_url_origin_from(fu) : NULL;
         gboolean same = ns_origin_equal(fo, js->document_origin);
         if (!same &&
@@ -13870,14 +13904,24 @@ ns_post_message_to_target(JSContext *ctx, JSValue target,
         JS_FreeValue(ctx, tov);
         transfer = JS_GetPropertyStr(ctx, argv[1], "transfer");
     }
+    /* Without a target origin the message is for the sender's own origin
+     * only ("/"), as the HTML standard has it: never for any window. */
+    if (!want_origin) want_origin = g_strdup("/");
 
-    if (want_origin && strcmp(want_origin, "*") != 0) {
+    if (strcmp(want_origin, "*") != 0) {
         g_autofree char *actual = ns_window_origin_of(ctx, target);
         g_autofree char *wanted = NULL;
+        gboolean other_opaque = FALSE;
         if (strcmp(want_origin, "/") == 0) {
             JSValue src_win = JS_IsObject(source_override)
                 ? JS_DupValue(ctx, source_override) : JS_GetGlobalObject(caller);
             wanted = ns_window_origin_of(ctx, src_win);
+            /* Every opaque origin is named "null", and each is its own: only
+             * the sending window itself is of the sender's. */
+            if (pm_js && (!wanted || strcmp(wanted, "null") == 0)) {
+                JSContext *sr = ns_js_window_realm(pm_js, src_win);
+                other_opaque = !sr || sr != ns_js_window_realm(pm_js, target);
+            }
             JS_FreeValue(ctx, src_win);
         } else {
             char *colon = strchr(want_origin, ':');
@@ -13885,7 +13929,7 @@ ns_post_message_to_target(JSContext *ctx, JSValue target,
                 *c = g_ascii_tolower(*c);
             wanted = ns_url_origin_from(want_origin);
         }
-        gboolean match = actual && wanted &&
+        gboolean match = actual && wanted && !other_opaque &&
                          g_ascii_strcasecmp(wanted, actual) == 0;
         if (!match) {
             if (g_getenv("NS_DEBUG_POSTMESSAGE"))
@@ -45324,6 +45368,23 @@ ns_js_anchor_fragment_navigate(ns_js *js, const char *abs_url)
     return TRUE;
 }
 
+/* The script of a javascript: URL, or NULL for any other.  As URL parsing
+ * has it: leading spaces and control characters do not count, nor do tabs
+ * and line breaks inside, nor the case of the scheme. */
+static const char *
+ns_href_javascript_code(const char *href)
+{
+    static const char scheme[] = "javascript:";
+    if (!href) return NULL;
+    while (*href && (unsigned char)*href <= 0x20) href++;
+    for (gsize i = 0; scheme[i]; href++) {
+        if (*href == '\t' || *href == '\n' || *href == '\r') continue;
+        if (g_ascii_tolower(*href) != scheme[i]) return NULL;
+        i++;
+    }
+    return href;
+}
+
 /* Runs activation behavior: summary, label, links (javascript:, download, nav), controls. */
 static JSValue
 ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
@@ -45342,7 +45403,8 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
     if (ns_node_is_tag(act, NS_TAG_A) ||
         ns_node_is_tag(act, NS_TAG_AREA)) {
         const char *href = ns_element_get_attr(act, "href");
-        if (href && g_str_has_prefix(href, "javascript:")) {
+        const char *js_code = ns_href_javascript_code(href);
+        if (js_code) {
             /* Like an inline script: it runs in the link's own document's
              * realm, and only where that document's policy allows
              * 'unsafe-inline'. */
@@ -45355,12 +45417,10 @@ ns_element_activation_behavior(JSContext *ctx, const ns_node *act,
                                js->log_user_data);
                 return JS_UNDEFINED;
             }
-            char *code = g_uri_unescape_string(href + strlen("javascript:"),
-                                               NULL);
+            char *code = g_uri_unescape_string(js_code, NULL);
             JSContext *saved_ctx = js->ctx;
             js->ctx = hctx;
-            char *r = ns_js_eval_source(js, code ? code
-                                        : href + strlen("javascript:"),
+            char *r = ns_js_eval_source(js, code ? code : js_code,
                                         "javascript-url");
             js->ctx = saved_ctx;
             g_free(r);
@@ -59827,9 +59887,13 @@ ns_js_reset_runtime_state(ns_js *js)
     ns_js_drop_pending_rejections(js);
     ns_js_drop_native_realms(js);
     if (js->frame_ctxs) {
+        /* What is finalized meanwhile must not take a listed context for a
+         * live one. */
+        js->freeing = TRUE;
         for (guint i = 0; i < js->frame_ctxs->len; i++)
             JS_FreeContext(g_ptr_array_index(js->frame_ctxs, i));
         g_ptr_array_set_size(js->frame_ctxs, 0);
+        js->freeing = FALSE;
     }
     if (js->nonced_scripts) g_hash_table_remove_all(js->nonced_scripts);
 
@@ -60750,6 +60814,7 @@ ns_js_free(ns_js *js)
         js->frame_contexts = NULL;
     }
     ns_js_drop_pending_rejections(js);
+    js->freeing = TRUE;
     if (js->frame_ctxs) {
         for (guint i = 0; i < js->frame_ctxs->len; i++)
             JS_FreeContext(g_ptr_array_index(js->frame_ctxs, i));
@@ -62124,11 +62189,16 @@ ns_js_run_script_element(ns_js *js, ns_node *n, const char *origin)
         }
         if (resp && resp->status == 200 && resp->body &&
             resp->body->len <= NS_MAX_SCRIPT_BYTES) {
-            if (!ns_security_sri_check(integrity,
+            if ((ns_security_sri_present(integrity) &&
+                 !cors_allows(origin, resp->final_url ? resp->final_url
+                                                      : abs_url,
+                              resp->cors_allow_origin)) ||
+                !ns_security_sri_check(integrity,
                                        resp->body->data, resp->body->len)) {
                 if (js->log_cb) {
                     char *line = g_strdup_printf(
-                        "SRI mismatch: script %s (integrity=\"%s\")",
+                        "SRI: script %s does not match, or is of another "
+                        "origin and not shared (integrity=\"%s\")",
                         abs_url, integrity);
                     js->log_cb(line, js->log_user_data);
                     g_free(line);
@@ -63720,9 +63790,13 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                 gboolean nosniff_blocked = r &&
                     ns_net_header_is_nosniff(r->x_content_type_options) &&
                     !content_type_is_javascript(r->content_type);
+                const char *integrity = ns_element_get_attr(n, "integrity");
                 if (!nosniff_blocked && r && r->body && r->body->len > 0 &&
                     !r->error && (r->status == 200 || r->status == 0) &&
-                    ns_security_sri_check(ns_element_get_attr(n, "integrity"),
+                    (!ns_security_sri_present(integrity) ||
+                     cors_allows(origin, r->final_url ? r->final_url : abs_url,
+                                 r->cors_allow_origin)) &&
+                    ns_security_sri_check(integrity,
                                           r->body->data, r->body->len)) {
                     if (r->body->len <= expose_scan_cap &&
                         !ns_js_iframe_source_is_webpack_chunk((const char *)r->body->data,

@@ -5,6 +5,7 @@
  */
 
 #include "cache.h"
+#include "security.h"
 #include "config.h"
 #include "sqlite_db.h"
 #include "net.h"
@@ -79,7 +80,7 @@ restrict_to_owner(const char *path, gboolean is_dir)
 #ifdef G_OS_WIN32
     set_owner_only_w32(path, is_dir);
 #else
-    g_chmod(path, is_dir ? 0700 : 0600);
+    ns_security_chmod(path, is_dir ? 0700 : 0600);
 #endif
 }
 
@@ -443,8 +444,12 @@ parse_http_date(const char *s)
 
 /* Expiry time from Cache-Control/Expires; -1 for no-store, 0 for no-cache or unknown. */
 static gint64
-freshness_from_headers(const char *cache_control, const char *expires_header)
+freshness_from_headers(const char *cache_control_header,
+                       const char *expires_header)
 {
+    /* Directive names are case-insensitive. */
+    g_autofree char *cache_control =
+        cache_control_header ? g_ascii_strdown(cache_control_header, -1) : NULL;
     if (cache_control) {
         if (strstr(cache_control, "no-store")) return -1;
         if (strstr(cache_control, "no-cache")) return 0;
@@ -645,8 +650,9 @@ ns_cache_put(const char *url,
 {
     G_GNUC_UNUSED g_autoptr(GMutexLocker) locker = g_mutex_locker_new(&g_cache_mutex);
     if (!ns_cache_enabled() || !url_should_cache(url)) return;
-    if (cache_control && (strstr(cache_control, "no-store") ||
-                          strstr(cache_control, "private"))) return;
+    g_autofree char *cc = cache_control ? g_ascii_strdown(cache_control, -1)
+                                        : NULL;
+    if (cc && (strstr(cc, "no-store") || strstr(cc, "private"))) return;
     if (!is_cacheable_status(status)) return;
     if (body_len > G_MAXINT || (guint64)body_len > cache_cap_bytes()) return;
     gint64 expires_at = freshness_from_headers(cache_control, expires_header);

@@ -29,6 +29,9 @@ Significant changes in each release:
 * Security: the `sandbox` attribute also governs links, downloads and form
   targets in the frame. A link clicked in a frame opens in that frame, as
   in other browsers; it used to replace the page.
+* Security: a sandboxed frame needs `allow-top-navigation` as well as
+  `allow-popups` to open a window, with `window.open()` or a `_blank`
+  target. There are no popup windows, so what opens one replaces the page.
 * Security: memory can be shared between threads, `WebAssembly.Memory`
   included, only by cross-origin isolated pages, since it makes a precise
   clock.

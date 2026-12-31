@@ -1139,6 +1139,18 @@ seccomp_deny_exec_shared(scmp_filter_ctx ctx, const char *name)
                            SCMP_A2(SCMP_CMP_MASKED_EQ, PROT_EXEC, PROT_EXEC),
                            SCMP_A3(SCMP_CMP_MASKED_EQ, MAP_SHARED, MAP_SHARED));
 }
+
+/* Nor is a mapping that is writable and executable at once: a private one
+ * of any readable file would be memory to put code in. */
+static void
+seccomp_deny_write_exec(scmp_filter_ctx ctx, const char *name)
+{
+    int nr = seccomp_syscall_resolve_name(name);
+    if (nr == __NR_SCMP_ERROR) return;
+    (void)seccomp_rule_add(ctx, SCMP_ACT_ERRNO(EACCES), nr, 1,
+                           SCMP_A2(SCMP_CMP_MASKED_EQ, PROT_WRITE | PROT_EXEC,
+                                   PROT_WRITE | PROT_EXEC));
+}
 #endif
 
 /* Seccomp filter refusing executable mappings, memfds and new UNIX sockets;
@@ -1161,9 +1173,17 @@ ns_security_deny_exec_memory(gboolean whole_process, gboolean gpu_driver)
 #ifndef __i386__
         seccomp_deny_exec(ctx, "mmap", TRUE);
         seccomp_deny_exec_shared(ctx, "mmap");
+        seccomp_deny_write_exec(ctx, "mmap");
+#else
+        /* The old call passes its arguments in memory, where a filter
+         * cannot see them. The C libraries use mmap2. */
+        int old_mmap = seccomp_syscall_resolve_name("mmap");
+        if (old_mmap != __NR_SCMP_ERROR)
+            (void)seccomp_rule_add(ctx, SCMP_ACT_ERRNO(EACCES), old_mmap, 0);
 #endif
         seccomp_deny_exec(ctx, "mmap2", TRUE);
         seccomp_deny_exec_shared(ctx, "mmap2");
+        seccomp_deny_write_exec(ctx, "mmap2");
         seccomp_deny_exec(ctx, "mprotect", FALSE);
         seccomp_deny_exec(ctx, "pkey_mprotect", FALSE);
         /* Writable-then-executable memory can also be had from an anonymous

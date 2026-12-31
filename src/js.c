@@ -9847,7 +9847,10 @@ cors_allows(const char *doc_url, const char *resp_url, const char *cors_header)
     /* Browser about: pages (about:northstar's version list, ...) are for
      * the browser's own pages to read, not for web content. */
     if (resp_url && g_ascii_strncasecmp(resp_url, "about:", 6) == 0)
-        return ns_about_url_is_public(resp_url) ||
+        /* The start page may be opened by anyone, but it shows the user's
+         * search engine and is not for pages to read. */
+        return (ns_about_url_is_public(resp_url) &&
+                !ns_about_url_is_start(resp_url)) ||
                ns_about_url_is_chrome(doc_url);
     if (ns_url_same_origin(doc_url, resp_url)) return TRUE;
     if (!cors_header || !*cors_header) return FALSE;
@@ -11263,6 +11266,24 @@ ns_allow_attr_delegates(const char *allow, const char *feature)
     return granted;
 }
 
+/* TRUE for https: and for http: on this computer (localhost). */
+static gboolean
+ns_cam_url_is_secure(const char *url)
+{
+    if (!url) return FALSE;
+    if (g_ascii_strncasecmp(url, "https://", 8) == 0) return TRUE;
+    if (g_ascii_strncasecmp(url, "http://", 7) != 0) return FALSE;
+    const char *host = url + 7;
+    static const char *const local[] = { "localhost", "127.0.0.1", "[::1]" };
+    for (gsize i = 0; i < G_N_ELEMENTS(local); i++) {
+        gsize n = strlen(local[i]);
+        if (g_ascii_strncasecmp(host, local[i], n) == 0 &&
+            (host[n] == '\0' || host[n] == ':' || host[n] == '/'))
+            return TRUE;
+    }
+    return FALSE;
+}
+
 /* The page's camera decision covers its own documents.  A frame only
  * shares it when every frame between it and the page is same-origin with
  * the page or delegates the camera (allow="camera"); sandboxed frames, and
@@ -11282,9 +11303,14 @@ ns_cam_caller_may_use(ns_js *js, JSContext *ctx)
         while (g_hash_table_iter_next(&it, &iframe, &fctx))
             if (fctx == caller) { frame = iframe; break; }
     }
+    /* Only for documents that came over a connection nobody could change:
+     * what a camera sees is not for a page anyone on the network can
+     * replace, and a data: page has no origin to grant it to. */
+    if (!ns_cam_url_is_secure(js->current_url)) return FALSE;
     for (const ns_node *f = frame; f; f = ns_js_node_frame(f->parent)) {
         if (ns_element_get_attr(f, "data-nd-frame-opaque")) return FALSE;
         const char *fu = ns_element_get_attr(f, "data-nd-frame-url");
+        if (fu && *fu && !ns_cam_url_is_secure(fu)) return FALSE;
         g_autofree char *fo = fu ? ns_url_origin_from(fu) : NULL;
         gboolean same = ns_origin_equal(fo, js->document_origin);
         if (!same &&

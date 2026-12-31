@@ -28166,8 +28166,15 @@ ns_intersection_observers_tick(ns_js *js)
     if (js->observer_ticking) return;
     js->observer_ticking = TRUE;
     JSContext *ctx = js->ctx;
-    for (guint oi = 0; oi < js->intersection_observers->len; oi++) {
+    /* Hold the observers: a callback can release any of them. */
+    guint n_observers = js->intersection_observers->len;
+    JSValue *held = g_new(JSValue, n_observers + 1);
+    for (guint oi = 0; oi < n_observers; oi++) {
         ns_io_observer *o = g_ptr_array_index(js->intersection_observers, oi);
+        held[oi] = o ? JS_DupValue(ctx, o->wrapper) : JS_UNDEFINED;
+    }
+    for (guint oi = 0; oi < n_observers && !js->halted; oi++) {
+        ns_io_observer *o = ns_unwrap_io_observer(held[oi]);
         if (!o || o->disconnected || !o->targets) continue;
         JSValue entries = JS_UNDEFINED;
         guint n_entries = 0;
@@ -28188,6 +28195,9 @@ ns_intersection_observers_tick(ns_js *js)
             JS_FreeValue(ctx, entries);
         }
     }
+    for (guint oi = 0; oi < n_observers; oi++)
+        JS_FreeValue(ctx, held[oi]);
+    g_free(held);
     js->observer_ticking = FALSE;
 }
 
@@ -28512,9 +28522,16 @@ ns_resize_observers_tick(ns_js *js)
     if (js->observer_ticking) return;
     js->observer_ticking = TRUE;
     JSContext *ctx = js->ctx;
-    for (guint oi = 0; oi < js->resize_observers->len; oi++) {
-        JSValue observer = JS_MKPTR(JS_TAG_OBJECT,
-                                    g_ptr_array_index(js->resize_observers, oi));
+    /* A callback can disconnect any observer, its own included, which drops
+     * the list's reference: hold every observer until the tick is over. */
+    guint n_observers = js->resize_observers->len;
+    JSValue *held = g_new(JSValue, n_observers + 1);
+    for (guint oi = 0; oi < n_observers; oi++)
+        held[oi] = JS_DupValue(ctx, JS_MKPTR(JS_TAG_OBJECT,
+                                    g_ptr_array_index(js->resize_observers, oi)));
+    for (guint oi = 0; oi < n_observers && !js->halted; oi++) {
+        JSValue observer = held[oi];
+        /* Disconnected by an earlier callback: it has no targets then. */
         JSValue cb = JS_GetPropertyStr(ctx, observer, "__cb");
         JSValue targets = JS_GetPropertyStr(ctx, observer, "__targets");
         JSValue widths = JS_GetPropertyStr(ctx, observer, "__lastWidths");
@@ -28574,6 +28591,9 @@ ns_resize_observers_tick(ns_js *js)
         JS_FreeValue(ctx, heights);
         JS_FreeValue(ctx, boxes);
     }
+    for (guint oi = 0; oi < n_observers; oi++)
+        JS_FreeValue(ctx, held[oi]);
+    g_free(held);
     js->observer_ticking = FALSE;
 }
 

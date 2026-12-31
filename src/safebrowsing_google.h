@@ -15,6 +15,7 @@ G_BEGIN_DECLS
 
 gboolean      ns_sbg_available(void);
 void          ns_sbg_start(void);
+gboolean      ns_sbg_stop(void);
 ns_sb_verdict ns_sbg_check_url(const char *url);
 gboolean      ns_sbg_have_key(void);
 void          ns_sbg_get_stats(ns_sb_stats *out);

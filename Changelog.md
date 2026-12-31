@@ -99,6 +99,8 @@ Significant changes in each release:
   probes its daemon with and only Latin letters were typed. Text being
   composed is shown underlined in page fields, the candidate window opens
   at the text cursor, and pages get the composition events.
+* The browser no longer crashes now and then when it is closed, or when a
+  headless run ends, while the Safe Browsing lists are being downloaded.
 * The first key typed over a selected address is no longer lost with an
   input method, and Enter and the arrow keys in the address bar act on the
   text being composed first. Escape cancels that text, on pages too.

@@ -59,6 +59,17 @@
   </branding>
 
   <releases>
+    <release version="1.0.35" date="2026-12-31">
+      <description>
+        <p>Security release.</p>
+        <ul>
+          <li>The serious and medium findings of a source audit are fixed, in WebGL, audio, WebAssembly, frames, sandboxing, downloads and the network code.</li>
+          <li>Chinese, Japanese and other input methods work, and keyboard shortcuts work with non-Latin keyboard layouts.</li>
+          <li>Settings offers Yandex, Baidu and Yahoo! JAPAN as search engines.</li>
+          <li>The QuickJS JavaScript engine and the lexbor HTML parser are updated.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.34" date="2026-12-23">
       <description>
         <p>Translation and portability release.</p>

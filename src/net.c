@@ -7253,14 +7253,15 @@ ns_net_set_blob_resolver(ns_net_blob_resolver resolver, gpointer user_data)
     g_blob_resolver_ud = user_data;
 }
 
-/* Resolves a blob: URL through the registered resolver; NULL if unknown. */
+/* Resolves a blob: URL through the registered resolver for the document
+ * whose origin is requester (NULL: the browser itself); NULL if unknown. */
 static GBytes *
-ns_net_resolve_blob(const char *url, char **out_type)
+ns_net_resolve_blob(const char *url, const char *requester, char **out_type)
 {
     if (out_type) *out_type = NULL;
     if (!g_blob_resolver || !url || !g_str_has_prefix(url, "blob:"))
         return NULL;
-    return g_blob_resolver(url, out_type, g_blob_resolver_ud);
+    return g_blob_resolver(url, requester, out_type, g_blob_resolver_ud);
 }
 
 /* blob: URLs embed the origin that created them ("blob:<origin>/<uuid>");
@@ -7271,30 +7272,42 @@ ns_net_blob_origin_allowed(const char *url, const char *top_url)
     if (!top_url || !*top_url) return TRUE;
     g_autofree char *blob_origin = ns_url_origin_from(url);
     g_autofree char *top_origin = ns_url_origin_from(top_url);
-    /* Neither is a web origin (e.g. a file: page and its own blobs). */
+    /* Neither is a web origin (e.g. a file: page and its own blobs): the
+     * resolver compares the document that made the blob. */
     if (!blob_origin && !top_origin) return TRUE;
     return ns_origin_equal(blob_origin, top_origin);
 }
 
 /* Resolves a blob: URL only if the requesting document shares its origin. */
 GBytes *
-ns_net_resolve_blob_for(const char *url, const char *top_url, char **out_type)
+ns_net_resolve_blob_for(const char *url, const ns_fetch_policy *policy,
+                        char **out_type)
 {
     if (out_type) *out_type = NULL;
-    if (!url || !ns_net_blob_origin_allowed(url, top_url)) return NULL;
-    return ns_net_resolve_blob(url, out_type);
+    const char *doc = ns_fetch_policy_is_opaque(policy)
+        ? NULL : ns_fetch_policy_document_url(policy);
+    if (!url || !policy ||
+        !ns_net_blob_origin_allowed(url, doc ? doc : "about:blank"))
+        return NULL;
+    const char *requester = ns_fetch_policy_origin(policy);
+    return ns_net_resolve_blob(url, requester ? requester : "", out_type);
 }
 
 /* Completes a blob: fetch immediately from the resolver (404 if missing); FALSE otherwise. */
 static gboolean
 ns_net_complete_blob(const char *url, const char *top_url,
+                     const ns_fetch_policy *policy,
                      GCancellable *cancellable,
                      GAsyncReadyCallback callback, gpointer user_data)
 {
     if (!g_blob_resolver || !g_str_has_prefix(url, "blob:")) return FALSE;
     char *type = NULL;
+    /* Without a document the browser itself is asking, for a navigation or
+     * a download. */
+    const char *requester = ns_fetch_policy_origin(policy);
+    if (!requester && top_url && *top_url) requester = "";
     GBytes *bytes = ns_net_blob_origin_allowed(url, top_url)
-        ? ns_net_resolve_blob(url, &type) : NULL;
+        ? ns_net_resolve_blob(url, requester, &type) : NULL;
     GTask *task = g_task_new(NULL, cancellable, callback, user_data);
     g_task_set_source_tag(task, ns_net_fetch_async);
     ns_response *resp = g_new0(ns_response, 1);
@@ -7394,7 +7407,8 @@ ns_net_request_async(const char         *url,
     if (!(navigation & NS_NAV_TOP_LEVEL) && ns_fetch_policy_is_opaque(policy))
         top_url = "about:blank";
 
-    if (ns_net_complete_blob(url, top_url, cancellable, callback, user_data))
+    if (ns_net_complete_blob(url, top_url, policy, cancellable, callback,
+                             user_data))
         return;
 
     char *key = (!cancellable && !body)

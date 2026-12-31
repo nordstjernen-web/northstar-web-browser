@@ -21675,6 +21675,12 @@ ns_js_net_blob_resolver(const char *url, const char *requester,
         if (!js || !js->blob_urls) continue;
         ns_blob_entry *e = g_hash_table_lookup(js->blob_urls, url);
         if (e) {
+            /* Opaque origins all label their blobs "null": only the document
+             * that made one may have it. */
+            if (requester && e->creator &&
+                g_str_has_prefix(e->creator, "null:") &&
+                strcmp(requester, e->creator) != 0)
+                break;
             if (out_type) *out_type = e->type ? g_strdup(e->type) : NULL;
             found = e->bytes ? g_bytes_ref(e->bytes) : NULL;
             break;

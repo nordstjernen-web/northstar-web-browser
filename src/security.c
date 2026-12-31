@@ -28,6 +28,85 @@ ns_env_flag(const char *name)
            g_ascii_strcasecmp(v, "off") != 0;
 }
 
+void
+ns_security_confine_content_thread(void)
+{
+    static GPrivate done;
+    if (g_private_get(&done)) return;
+    g_private_set(&done, GINT_TO_POINTER(1));
+    ns_security_deny_exec_memory(FALSE, FALSE);
+}
+
+/* Enough for every fetch net.c lets run at once, and for decoding beside. */
+#define NS_CONTENT_THREADS_MAX 40
+#define NS_CONTENT_THREAD_IDLE_US (15 * G_TIME_SPAN_SECOND)
+
+typedef struct {
+    GTask           *task;
+    GTaskThreadFunc  func;
+} ns_content_job;
+
+static GMutex g_content_lock;
+static GCond  g_content_cond;
+static GQueue g_content_jobs = G_QUEUE_INIT;
+static guint  g_content_threads, g_content_idle;
+
+/* Pool thread: runs content tasks, and ends after a while without any. */
+static gpointer
+content_thread(gpointer data)
+{
+    (void)data;
+    ns_security_confine_content_thread();
+    g_mutex_lock(&g_content_lock);
+    for (;;) {
+        ns_content_job *job = g_queue_pop_head(&g_content_jobs);
+        if (job) {
+            g_mutex_unlock(&g_content_lock);
+            job->func(job->task, g_task_get_source_object(job->task),
+                      g_task_get_task_data(job->task),
+                      g_task_get_cancellable(job->task));
+            g_object_unref(job->task);
+            g_free(job);
+            g_mutex_lock(&g_content_lock);
+            continue;
+        }
+        gint64 until = g_get_monotonic_time() + NS_CONTENT_THREAD_IDLE_US;
+        gboolean woken = TRUE;
+        g_content_idle++;
+        while (woken && g_queue_is_empty(&g_content_jobs))
+            woken = g_cond_wait_until(&g_content_cond, &g_content_lock, until);
+        g_content_idle--;
+        if (g_queue_is_empty(&g_content_jobs)) break;
+    }
+    g_content_threads--;
+    g_mutex_unlock(&g_content_lock);
+    return NULL;
+}
+
+void
+ns_security_run_content_task(GTask *task, GTaskThreadFunc func)
+{
+    ns_content_job *job = g_new(ns_content_job, 1);
+    job->task = g_object_ref(task);
+    job->func = func;
+    g_mutex_lock(&g_content_lock);
+    g_queue_push_tail(&g_content_jobs, job);
+    if (g_queue_get_length(&g_content_jobs) > g_content_idle &&
+        g_content_threads < NS_CONTENT_THREADS_MAX) {
+        /* With no thread at all the job would never run: then failing to
+         * start one is fatal, as it is in GLib. */
+        GThread *t = g_content_threads
+            ? g_thread_try_new("ns-content", content_thread, NULL, NULL)
+            : g_thread_new("ns-content", content_thread, NULL);
+        if (t) {
+            g_content_threads++;
+            g_thread_unref(t);
+        }
+    }
+    g_cond_signal(&g_content_cond);
+    g_mutex_unlock(&g_content_lock);
+}
+
 static gboolean ns_tool_mode;
 
 void

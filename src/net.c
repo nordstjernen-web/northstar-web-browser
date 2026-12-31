@@ -7133,7 +7133,7 @@ ns_fetch_throttle_dispatch(void)
         ns_fetch_host_adjust_locked(chosen_host, 1);
         g_free(chosen_host);
         g_mutex_unlock(&g_fetch_throttle_mutex);
-        g_task_run_in_thread(chosen, ns_fetch_thread);
+        ns_security_run_content_task(chosen, ns_fetch_thread);
         g_object_unref(chosen);
     }
 }
@@ -7237,7 +7237,7 @@ ns_net_preconnect_async(const char *url)
     if (!url || !ns_url_is_http_or_https(url)) return;
     GTask *task = g_task_new(NULL, NULL, NULL, NULL);
     g_task_set_task_data(task, g_strdup(url), g_free);
-    g_task_run_in_thread(task, ns_preconnect_thread);
+    ns_security_run_content_task(task, ns_preconnect_thread);
     g_object_unref(task);
 }
 

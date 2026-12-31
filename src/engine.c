@@ -1478,7 +1478,7 @@ on_image_fetch_async_done(GObject *src, GAsyncResult *result,
         ns_response_free(resp);
         GTask *task = g_task_new(NULL, NULL, on_image_decoded_async, it);
         g_task_set_task_data(task, body, (GDestroyNotify)g_bytes_unref);
-        g_task_run_in_thread(task, image_decode_in_worker);
+        ns_security_run_content_task(task, image_decode_in_worker);
         g_object_unref(task);
         return;
     }

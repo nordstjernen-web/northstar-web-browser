@@ -64,17 +64,19 @@ runs alike. Both layers **fail open** on kernels that lack them.
   second filter refuses `TIOCSTI`/`TIOCLINUX`, namespace `clone` flags,
   `unshare`/`setns`, `SHM_EXEC`, and signals to other processes.
 - **Content-thread filter.** The engine thread, every thread it starts,
-  download threads, and the whole process in headless runs also refuse
-  executable anonymous or shared mappings, `PROT_EXEC` via `mprotect`,
-  `memfd_create` and new `AF_UNIX` sockets (so no D-Bus, `ssh-agent` or
+  the threads that fetch, decode images, precompile scripts, save pages
+  and download, and the whole process in headless runs also refuse
+  executable anonymous or shared mappings, mappings both writable and
+  executable, `PROT_EXEC` via `mprotect`, `memfd_create` and new `AF_UNIX` sockets (so no D-Bus, `ssh-agent` or
   X server). The GUI main thread is exempt, because GPU drivers JIT shaders and
   Wayland/D-Bus need sockets, and so is the audio output thread, which is
   started before the engine thread. The filter is per thread, so this is
   hardening, not a boundary. **With WebGL enabled (the default) only the
   socket rule applies:** a GPU driver compiles shaders to machine code and
   shares buffers through memfds, so executable mappings and
-  `memfd_create` stay allowed on those threads. Download threads keep the
-  full filter. See *WebGL* below.
+  `memfd_create` stay allowed on the engine thread and those it starts.
+  The fetch, decode, precompile, save and download threads keep the full
+  filter. See *WebGL* below.
 
 `NS_NO_SANDBOX=1` disables Landlock, seccomp and the macOS profile;
 `NS_NO_SECCOMP=1` disables seccomp alone. Other security-relevant

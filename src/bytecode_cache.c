@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#include "security.h"
 #include "bytecode_cache.h"
 
 #include "config.h"
@@ -405,6 +406,9 @@ precompile_run(gpointer data, gpointer user_data)
 {
     (void)user_data;
     precompile_job *job = data;
+    /* The pool's threads are its own (exclusive), so this confines no other
+     * work. */
+    ns_security_confine_content_thread();
     gsize len = 0;
     const char *src = g_bytes_get_data(job->source, &len);
     JSRuntime *rt = JS_NewRuntime();
@@ -458,7 +462,7 @@ ns_bytecode_cache_precompile(const char *top_url, const char *url,
                                           NULL);
     g_hash_table_add(g_pending, g_strdup(job->key));
     if (!g_precompile_pool)
-        g_precompile_pool = g_thread_pool_new(precompile_run, NULL, 2, FALSE,
+        g_precompile_pool = g_thread_pool_new(precompile_run, NULL, 2, TRUE,
                                               NULL);
     g_mutex_unlock(&g_lock);
     job->url = g_strdup(url ? url : "");

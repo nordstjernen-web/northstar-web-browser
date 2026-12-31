@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+#include "security.h"
 #include "image.h"
 
 /* True if a lowercased bare MIME type is decodable by the built-in decoders. */
@@ -668,7 +669,7 @@ on_image_fetched(GObject *src, GAsyncResult *result, gpointer user_data)
         ns_response_free(resp);
         GTask *task = g_task_new(NULL, NULL, on_image_decoded, job);
         g_task_set_task_data(task, job, NULL);
-        g_task_run_in_thread(task, image_decode_worker);
+        ns_security_run_content_task(task, image_decode_worker);
         g_object_unref(task);
         return;
     } else {

@@ -123,16 +123,21 @@ disables the suite.
 - **Partitioning.** Cookies and the HTTP cache are partitioned per
   top-level site (via the Public Suffix List). Requests inside a frame are
   keyed by the page's site; third-party cookies are blocked by default
-  (`cookie_policy`), for network requests and `document.cookie` alike.
+  (`cookie_policy`), for network requests and `document.cookie` alike. A
+  document with an opaque origin is a third party everywhere: its requests
+  carry no cookies and `Origin: null`.
   Cache file names are `SHA-256(URL || partition)`.
 - **CSP** (`src/csp.c`), from headers and `<meta>`: `default-src`,
   `script-src` (nonces, hashes, `'strict-dynamic'`), `connect-src`,
   `frame-src`/`child-src`, `worker-src`, `img-src`, `media-src`,
   `font-src`, `object-src`, `frame-ancestors`, `base-uri`, `form-action`,
-  and `style-src` for script-inserted sheets. Inline handlers and
+  and `style-src` for script-inserted sheets. `frame-ancestors`, like
+  `X-Frame-Options`, is held against every ancestor document. Modules
+  inherit trust from an importer that a nonce let in; other imports must
+  match by URL. A `sandbox` directive in the header is honoured. Inline handlers and
   `javascript:` need `'unsafe-inline'`; `eval` needs `'unsafe-eval'`. Not
   supported: `script-src-attr`, `style-src-attr`,
-  `upgrade-insecure-requests`, `sandbox`, report-only and reporting.
+  `upgrade-insecure-requests`, report-only and reporting.
 - **SRI** is checked for scripts and `<link>` stylesheets.
 - **Address bar** shows the WHATWG-serialised URL: IDN hosts as punycode,
   no `user:password@`.
@@ -141,8 +146,12 @@ disables the suite.
   content.
 - **`file:`** documents are opaque origins; `http(s)` pages cannot
   navigate to or play `file:` URLs.
-- **Service workers** need a secure context and stay within the script's
-  origin and directory (`Service-Worker-Allowed` is not supported).
+- **Service workers** need a secure context and a document of the page's
+  origin, and stay within the script's origin and directory
+  (`Service-Worker-Allowed` is not supported). The script must have a
+  JavaScript type and come without a redirect.
+- **`blob:` URLs** resolve for documents of the creator's origin; one of an
+  opaque origin only for the document that made it.
 - **Camera** permission is per page origin; frames share it only through
   same-origin chains or `allow="camera"`.
 - **Extensions** are local code the user installed. Their resources
@@ -153,7 +162,9 @@ disables the suite.
 - **Safe browsing** (`src/safebrowsing*.c`): a local host blocklist plus
   Google Safe Browsing v5 hash-prefix lists. It fails open.
 - **Downloads** get an origin mark (quarantine xattr, `user.xdg.origin.url`,
-  `Zone.Identifier`), and `<a download>` needs a recent user gesture.
+  `Zone.Identifier`), and `<a download>` needs a recent user gesture. Their
+  addresses, redirects included, are checked with Safe Browsing, and the
+  attribute's file name counts for same-origin files only.
 - **On disk**, profile directories are `0700` on Unix and files the
   browser writes are `0600`. Private mode keeps service workers and
   extension storage in memory.
@@ -174,7 +185,11 @@ disables the suite.
   frame whose document was replaced has its old realm treated as opaque.
 - `sandbox` is enforced and intersected down nested frames:
   `allow-scripts`, `allow-same-origin` (storage throws, cookies empty),
-  `allow-forms`, `allow-modals` and `allow-popups`.
+  `allow-forms`, `allow-modals`, `allow-popups`, `allow-downloads` and
+  `allow-top-navigation`, for links and forms as for script.
+- Shared memory (`SharedArrayBuffer`, shared `WebAssembly.Memory`) passes
+  between threads only in cross-origin isolated documents and their
+  workers.
 - `postMessage` checks `targetOrigin` against the recipient's origin, and
   delivery is asynchronous.
 - `document.cookie` reads and writes the site's libcurl jar under one
@@ -197,9 +212,11 @@ when libepoxy and glslang are present, and on by default at run time.
   WebGL relaxes the content-thread filter as described above.
 - **Before the driver:** every shader is validated by the Khronos glslang
   front end against the WebGL rules (`src/glsl_validate.c`) and a rejected
-  shader never reaches the driver; the context is created with robust
+  shader never reaches the driver, nor do `#extension` lines WebGL does not
+  define; the context is created with robust
   buffer access (EGL/WGL robustness extensions) or not at all, except on
-  macOS, whose CGL has no such extension; pixel transfers, buffer copies
+  macOS, whose CGL has no such extension; pixel transfers (also those
+  through pixel buffer objects), buffer copies
   and index ranges are bounds-checked with overflow-checked arithmetic;
   new buffer and texture storage is zero-filled; uploads and the number of
   contexts are capped.

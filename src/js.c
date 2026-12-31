@@ -24391,6 +24391,8 @@ ns_worker_script_url_allowed(ns_worker_host *host, const char *url,
     return ns_url_is_http_or_https(url) || g_str_has_prefix(url, "file:");
 }
 
+static gboolean content_type_is_javascript(const char *ct);
+
 /* Blocking fetch of a worker or importScripts script with CSP; returns new body or NULL. */
 static char *
 ns_worker_fetch_script(ns_worker_host *host, const char *url,
@@ -24434,9 +24436,24 @@ ns_worker_fetch_script(ns_worker_host *host, const char *url,
         resp->body->len <= NS_WORKER_SCRIPT_BYTES_MAX) {
         const char *final_url = resp->final_url ? resp->final_url : url;
         g_autofree char *redirect_error = NULL;
+        /* A service worker answers for every page under its scope, so its
+         * script must be one the server meant as such: no upload of another
+         * type, and nothing a redirect leads to. */
+        gboolean service_worker = host && host->is_service_worker &&
+                                  !allow_cross_origin;
+        gboolean is_script = !ns_url_is_http_or_https(final_url) ||
+                             content_type_is_javascript(resp->content_type);
         if (!ns_worker_script_url_allowed(host, final_url, allow_cross_origin,
                                           &redirect_error)) {
             if (out_error) *out_error = g_steal_pointer(&redirect_error);
+        } else if (service_worker && resp->redirect_count > 0) {
+            if (out_error) *out_error =
+                g_strdup("the service worker script is behind a redirect");
+        } else if (!is_script &&
+                   (service_worker ||
+                    ns_net_header_is_nosniff(resp->x_content_type_options))) {
+            if (out_error) *out_error =
+                g_strdup("the script does not have a JavaScript MIME type");
         } else {
             body = g_strndup((const char *)resp->body->data, resp->body->len);
             if (out_final_url) *out_final_url = g_strdup(final_url);
@@ -26046,7 +26063,7 @@ ns_sw_unregister(JSContext *ctx, JSValueConst this_val,
 /* Creates ServiceWorker and registration objects and spawns the SW thread. */
 static JSValue
 ns_sw_start_registration(JSContext *ctx, JSValueConst container, ns_js *js,
-                         const char *abs_url, const char *scope,
+                         const char *client_url, const char *abs_url, const char *scope,
                          gboolean fire_update)
 {
     ns_new_class_id(&ns_worker_class_id);
@@ -26094,7 +26111,7 @@ ns_sw_start_registration(JSContext *ctx, JSValueConst container, ns_js *js,
     host->context = g_main_context_new();
     host->owner_context = g_main_context_ref(js->main_context);
     host->url = g_strdup(abs_url);
-    host->base_url = g_strdup(js->current_url ? js->current_url : abs_url);
+    host->base_url = g_strdup(client_url ? client_url : abs_url);
     host->name = g_strdup("");
     /* The worker's own response policy is not read; it runs under that of
      * the document that registered it rather than under none at all. */
@@ -26155,6 +26172,7 @@ ns_sw_prepare_document(ns_js *js)
         for (guint i = 0; i < saved->len; i++) {
             ns_sw_saved *item = g_ptr_array_index(saved, i);
             JSValue reg = ns_sw_start_registration(ctx, container, js,
+                                                   js->current_url,
                                                    item->script, item->scope,
                                                    FALSE);
             JS_FreeValue(ctx, reg);
@@ -26265,6 +26283,21 @@ ns_sw_url_is_secure(const char *url)
     return host && ns_url_host_is_loopback(host);
 }
 
+/* URL of the calling document if it may use the page's service workers, or
+ * NULL: a sandboxed document and a frame of another origin have none. */
+static char *
+ns_sw_client_url(ns_js *js, JSContext *ctx)
+{
+    if (!js) return NULL;
+    g_autofree char *url = ns_js_caller_document_url(js, ctx);
+    if (!url || !ns_url_is_http_or_https(url)) return NULL;
+    if (js->document_origin) {
+        g_autofree char *origin = ns_url_origin_from(url);
+        if (!ns_origin_equal(origin, js->document_origin)) return NULL;
+    }
+    return g_steal_pointer(&url);
+}
+
 /* serviceWorker.register(): checks secure context, scope and policy; reuses same script. */
 static JSValue
 ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
@@ -26276,8 +26309,13 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         return ns_sw_reject(ctx, "TypeError", "register requires a script URL");
     const char *raw = JS_ToCString(ctx, argv[0]);
     if (!raw) return JS_EXCEPTION;
-    char *abs_url = js->current_url ? ns_url_resolve(js->current_url, raw)
-                                : ns_url_resolve(NULL, raw);
+    g_autofree char *client_url = ns_sw_client_url(js, ctx);
+    if (!client_url) {
+        JS_FreeCString(ctx, raw);
+        return ns_sw_reject(ctx, "SecurityError",
+                            "service workers need a document of the page's origin");
+    }
+    char *abs_url = ns_url_resolve(client_url, raw);
     JS_FreeCString(ctx, raw);
     if (!abs_url)
         return ns_sw_reject(ctx, "TypeError", "invalid script URL");
@@ -26288,13 +26326,13 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         if (JS_IsString(sv)) {
             const char *s = JS_ToCString(ctx, sv);
             if (s) {
-                scope = ns_url_resolve(js->current_url ? js->current_url : abs_url, s);
+                scope = ns_url_resolve(client_url, s);
                 JS_FreeCString(ctx, s);
             }
         }
         JS_FreeValue(ctx, sv);
     }
-    if (!ns_sw_url_is_secure(js->current_url) || !ns_sw_url_is_secure(abs_url)) {
+    if (!ns_sw_url_is_secure(client_url) || !ns_sw_url_is_secure(abs_url)) {
         g_free(abs_url);
         g_free(scope);
         return ns_sw_reject(ctx, "SecurityError",
@@ -26318,7 +26356,7 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
     }
 
     ns_worker_host policy = {0};
-    policy.base_url = js->current_url;
+    policy.base_url = client_url;
     char *policy_error = NULL;
     if (!ns_worker_script_url_allowed(&policy, abs_url, FALSE, &policy_error)) {
         JSValue ret = ns_sw_reject(ctx, "SecurityError",
@@ -26353,8 +26391,8 @@ ns_sw_register(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         JS_FreeValue(ctx, removed);
         JS_FreeValue(ctx, existing);
     }
-    JSValue reg = ns_sw_start_registration(ctx, this_val, js, abs_url, scope,
-                                           TRUE);
+    JSValue reg = ns_sw_start_registration(ctx, this_val, js, client_url,
+                                           abs_url, scope, TRUE);
     g_free(abs_url);
     g_free(scope);
     JSValue ret = ns_promise_resolve_take(ctx, JS_DupValue(ctx, reg));
@@ -26368,9 +26406,10 @@ ns_sw_get_registrations(JSContext *ctx, JSValueConst this_val,
                         int argc, JSValueConst *argv)
 {
     (void)argc; (void)argv;
+    g_autofree char *client = ns_sw_client_url(js_from_ctx(ctx), ctx);
     JSValue regs = JS_GetPropertyStr(ctx, this_val, "_registrations");
     JSValue out = JS_NewArray(ctx);
-    if (JS_IsArray(regs)) {
+    if (client && JS_IsArray(regs)) {
         uint32_t n = ns_js_array_length(ctx, regs);
         for (uint32_t i = 0; i < n; i++)
             JS_SetPropertyUint32(ctx, out, i,
@@ -26388,9 +26427,9 @@ ns_sw_get_registration(JSContext *ctx, JSValueConst this_val,
     ns_js *js = js_from_ctx(ctx);
     const char *raw = NULL;
     if (argc > 0 && !JS_IsUndefined(argv[0])) raw = JS_ToCString(ctx, argv[0]);
-    char *client_url = raw
-        ? ns_url_resolve(js && js->current_url ? js->current_url : NULL, raw)
-        : g_strdup(js && js->current_url ? js->current_url : "");
+    g_autofree char *document_url = ns_sw_client_url(js, ctx);
+    char *client_url = !document_url ? NULL
+        : raw ? ns_url_resolve(document_url, raw) : g_strdup(document_url);
     if (raw) JS_FreeCString(ctx, raw);
     JSValue regs = JS_GetPropertyStr(ctx, this_val, "_registrations");
     JSValue found = JS_UNDEFINED;

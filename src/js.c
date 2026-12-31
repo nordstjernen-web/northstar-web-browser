@@ -182,6 +182,7 @@ struct ns_worker_host {
     gsize         inline_script_len;
     gboolean      is_module;
     gboolean      is_service_worker;
+    gboolean      may_share_memory;     /* started by an isolated document */
     gint          sw_active;
     gint          sw_controls_client;
     gint          sw_claim_clients;
@@ -14431,6 +14432,21 @@ ns_sc_fail(JSContext *ctx)
 
 static gboolean ns_worker_transfer_is_port(JSContext *ctx, JSValueConst v);
 
+/* Whether script of this realm may pass shared memory on: only a
+ * cross-origin isolated document, not a frame of another origin in it, and
+ * the workers it starts.  Without the check, shared WebAssembly memory
+ * would bring back the shared-counter clock that removing
+ * SharedArrayBuffer from other pages takes away. */
+static gboolean
+ns_sc_may_share_memory(JSContext *ctx)
+{
+    ns_js *js = js_from_ctx(ctx);
+    if (!js) return FALSE;
+    if (js->worker_host) return js->worker_host->may_share_memory;
+    return js->navigation_timing.cross_origin_isolated &&
+           !ns_js_native_realm(js, ctx);
+}
+
 /* Turns a pending exception into a DataCloneError; passes other values through. */
 static JSValue
 ns_sc_fail_on_exception(JSContext *ctx, JSValue v)
@@ -14607,12 +14623,15 @@ ns_sc_clone_value(ns_sc *s, JSValueConst v)
 
     /* a SharedArrayBuffer is shared, not copied */
     if (ns_shared_buffer_is(ctx, v)) {
+        if (!ns_sc_may_share_memory(ctx)) return ns_sc_fail(ctx);
         ns_sc_memo_put(s, ptr, v);
         return JS_DupValue(ctx, v);
     }
 
     if (ns_wasm_is_cross_thread_object(v)) {
-        if (!ns_sc_cross_thread_ids) return ns_sc_fail(ctx);
+        if (!ns_sc_cross_thread_ids ||
+            (ns_wasm_is_shared_memory(v) && !ns_sc_may_share_memory(ctx)))
+            return ns_sc_fail(ctx);
         guint64 id = ns_wasm_cross_thread_export(ctx, v);
         if (!id) return JS_EXCEPTION;
         g_array_append_val(ns_sc_cross_thread_ids, id);
@@ -14639,7 +14658,7 @@ ns_sc_clone_value(ns_sc *s, JSValueConst v)
         if (JS_IsArrayBuffer(buf)) {
             newbuf = ns_sc_clone(s, buf);
         } else if (ns_shared_buffer_is(ctx, buf)) {
-            newbuf = JS_DupValue(ctx, buf);
+            newbuf = ns_sc_clone(s, buf);
         } else {
             size_t total = 0;
             uint8_t *bp = JS_GetArrayBuffer(ctx, &total, buf);
@@ -25803,6 +25822,7 @@ ns_worker_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
         if (host->base_url != creator) g_free(creator);
     }
     host->name = g_strdup(name ? name : "");
+    host->may_share_memory = ns_sc_may_share_memory(ctx);
     host->inline_script = inline_script;
     host->inline_script_len = inline_script_len;
     host->is_module = is_module;

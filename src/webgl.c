@@ -750,14 +750,16 @@ wgl_view_range_narrow(gboolean present, int64_t off, int64_t cnt, size_t bpe,
 {
     if (!present)
         return TRUE;
-    uint64_t boff = (uint64_t)off * bpe;
-    if (boff > *len)
+    /* off and cnt are page numbers up to 2^63: compare element counts, whose
+     * products with bpe then cannot wrap. */
+    if (bpe == 0 || off < 0 || cnt < 0 || (uint64_t)off > *len / bpe)
         return FALSE;
-    uint64_t blen = cnt ? (uint64_t)cnt * bpe : *len - boff;
-    if (boff + blen > *len)
+    size_t boff = (size_t)off * bpe;
+    size_t avail = *len - boff;
+    if ((uint64_t)cnt > avail / bpe)
         return FALSE;
     *p += boff;
-    *len = (size_t)blen;
+    *len = cnt ? (size_t)cnt * bpe : avail;
     return TRUE;
 }
 

@@ -2,6 +2,11 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.36:
+=======
+* Security: an `Authorization` header that a page sets is no longer sent
+  on when the request is redirected to another origin.
+
 1.0.35:
 =======
 * Security: this release fixes the serious findings of an audit of the

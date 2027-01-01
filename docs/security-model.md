@@ -110,6 +110,7 @@ disables the suite.
   HTTPS→HTTP redirect downgrade, at most 10 redirects, and a response-size
   cap. HSTS is persisted, and top-level navigations try HTTPS first.
   EventSource and WebSocket get the same protocol limits and HSTS upgrade.
+  A page's `Authorization` header is dropped at a redirect to another origin.
 - Certificate errors: with `tls_allow_insecure_override` (off by default)
   or `--ignore-certificate-errors` only a top-level navigation may proceed,
   never for an HSTS host; it is marked not secure and the unverified

@@ -32,6 +32,12 @@ int JS_RepointArrayBuffer(JSContext *ctx, JSValueConst obj, uint8_t *data,
  * quickjs-reset-global-lexicals.patch. */
 void JS_ResetGlobalLexicals(JSContext *ctx);
 
+/* Whether input matches pattern: 1 or 0, or -1 with an exception pending.
+ * With a NULL input it only compiles the pattern.  No page script runs.
+ * From quickjs-test-pattern.patch. */
+int JS_TestPattern(JSContext *ctx, const char *pattern, const char *flags,
+                   const char *input);
+
 JSClassID ns_new_class_id(JSClassID *pclass_id);
 bool ns_js_buffer_source_bytes(JSContext *ctx, JSValueConst v,
                                const uint8_t **data, size_t *len,

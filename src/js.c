@@ -19312,6 +19312,7 @@ typedef struct ns_xhr_state {
     double     start_ms;
     GPtrArray *request_headers;
     gboolean   sync;
+    gboolean   with_credentials;   /* as it was at send() */
 } ns_xhr_state;
 
 /* Reason phrase for an HTTP status code, or "". */
@@ -20149,11 +20150,8 @@ ns_xhr_deliver(ns_xhr_state *st, ns_response *resp, GError *err)
         if (!allow) {
             hdrs = g_strdup("");
         } else {
-            JSValue wc = JS_GetPropertyStr(ctx, st->obj, "withCredentials");
-            gboolean credentialed = JS_ToBool(ctx, wc) > 0;
-            JS_FreeValue(ctx, wc);
             hdrs = ns_js_exposed_response_headers(resp, same_origin,
-                                                  credentialed);
+                                                  st->with_credentials);
         }
         JS_SetPropertyStr(ctx, st->obj, "_responseHeaders",
                           JS_NewString(ctx, hdrs));
@@ -20676,9 +20674,9 @@ ns_xhr_send(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
         g_ptr_array_add(hdrs, g_strdup("X-Requested-With: XMLHttpRequest"));
     {
         JSValue wc = JS_GetPropertyStr(ctx, this_val, "withCredentials");
-        gboolean with_credentials = JS_ToBool(ctx, wc) > 0;
+        st->with_credentials = JS_ToBool(ctx, wc) > 0;
         JS_FreeValue(ctx, wc);
-        g_ptr_array_add(hdrs, g_strdup(with_credentials
+        g_ptr_array_add(hdrs, g_strdup(st->with_credentials
             ? "X-ND-Credentials: include" : "X-ND-Credentials: same-origin"));
     }
     st->request_headers = hdrs;
@@ -33455,8 +33453,21 @@ ns_element_insertAdjacentElement(JSContext *ctx, JSValueConst this_val,
     int chk = ns_insert_adjacent_check(ctx, self, pos, FALSE, child);
     if (chk <= 0) { JS_FreeCString(ctx, pos); return chk < 0 ? JS_EXCEPTION : JS_NULL; }
     ns_js *_j = js_from_ctx(ctx);
-    if (_j && child->parent) ns_node_iters_pre_remove(_j, child);
-    if (_j) g_hash_table_remove(_j->orphan_nodes, child);
+    if (child != self && !ns_node_ancestor_or_self(self, child)) {
+        if (_j && child->parent) {
+            ns_node_iters_pre_remove(_j, child);
+            ns_ce_disconnect_subtree(_j, child);
+            /* A disconnectedCallback may have reshaped the tree. */
+            chk = ns_insert_adjacent_check(ctx, self, pos, FALSE, child);
+            if (chk <= 0) {
+                JS_FreeCString(ctx, pos);
+                return chk < 0 ? JS_EXCEPTION : JS_NULL;
+            }
+            ns_js_record_move_removal(_j, child);
+        }
+        if (child->parent) ns_node_remove(child);
+        if (_j) g_hash_table_remove(_j->orphan_nodes, child);
+    }
     ns_node *parent = NULL;
     gboolean ok = ns_insert_adjacent_node(self, pos, child, &parent);
     JS_FreeCString(ctx, pos);
@@ -33576,6 +33587,22 @@ ns_args_to_node_sequence(ns_js *js, int argc, JSValueConst *argv,
     return seq;
 }
 
+/* Throws HierarchyRequestError and returns TRUE if an argument is a real
+ * document: only a fragment's children may be moved out of it. */
+static gboolean
+ns_args_reject_document(JSContext *ctx, int argc, JSValueConst *argv)
+{
+    for (int i = 0; i < argc; i++) {
+        const ns_node *n = ns_unwrap_element(argv[i]);
+        if (n && n->kind == NS_NODE_DOCUMENT && !(n->flags & NS_NODE_FRAGMENT)) {
+            ns_throw_dom_exception(ctx, "HierarchyRequestError", 3,
+                "a Document cannot be inserted");
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 /* ChildNode.before(): inserts the converted nodes before this node. */
 static JSValue
 ns_element_before(JSContext *ctx, JSValueConst this_val,
@@ -33588,6 +33615,10 @@ ns_element_before(JSContext *ctx, JSValueConst this_val,
     if (!self->parent) {
         ns_args_strings_free(strs, argc);
         return JS_UNDEFINED;
+    }
+    if (ns_args_reject_document(ctx, argc, argv)) {
+        ns_args_strings_free(strs, argc);
+        return JS_EXCEPTION;
     }
     ns_js *_j = js_from_ctx(ctx);
     GPtrArray *seq = ns_args_to_node_sequence(_j, argc, argv, strs,
@@ -33622,6 +33653,10 @@ ns_element_after(JSContext *ctx, JSValueConst this_val,
     if (!self->parent) {
         ns_args_strings_free(strs, argc);
         return JS_UNDEFINED;
+    }
+    if (ns_args_reject_document(ctx, argc, argv)) {
+        ns_args_strings_free(strs, argc);
+        return JS_EXCEPTION;
     }
     ns_node *parent = self->parent;
     ns_js *_j = js_from_ctx(ctx);
@@ -33670,6 +33705,10 @@ ns_element_replaceWith(JSContext *ctx, JSValueConst this_val,
     if (!self->parent) {
         ns_args_strings_free(strs, argc);
         return JS_UNDEFINED;
+    }
+    if (ns_args_reject_document(ctx, argc, argv)) {
+        ns_args_strings_free(strs, argc);
+        return JS_EXCEPTION;
     }
     ns_node *parent = self->parent;
     ns_js *_j = js_from_ctx(ctx);
@@ -37580,48 +37619,15 @@ ns_js_value_matches_pattern(const char *v, const char *pat)
     JSContext *ctx = js ? (js->main_realm_ctx ? js->main_realm_ctx : js->ctx)
                         : NULL;
     if (ctx) {
-        JSValue global = JS_GetGlobalObject(ctx);
-        JSValue ctor = JS_GetPropertyStr(ctx, global, "RegExp");
-        JS_FreeValue(ctx, global);
-        if (JS_IsFunction(ctx, ctor)) {
-            JSValue src = JS_NewString(ctx, pat);
-            JSValue flags = JS_NewString(ctx, "v");
-            JSValue bare = JS_CallConstructor(ctx, ctor, 2,
-                                              (JSValueConst[]){ src, flags });
-            JS_FreeValue(ctx, src);
-            if (JS_IsException(bare)) {
-                JS_FreeValue(ctx, JS_GetException(ctx));
-                JS_FreeValue(ctx, flags);
-                JS_FreeValue(ctx, ctor);
-                return TRUE;
-            }
-            JS_FreeValue(ctx, bare);
-            g_autofree char *anchored = g_strdup_printf("^(?:%s)$", pat);
-            JSValue asrc = JS_NewString(ctx, anchored);
-            JSValue re = JS_CallConstructor(ctx, ctor, 2,
-                                            (JSValueConst[]){ asrc, flags });
-            JS_FreeValue(ctx, asrc);
-            JS_FreeValue(ctx, flags);
-            JS_FreeValue(ctx, ctor);
-            if (JS_IsException(re)) {
-                JS_FreeValue(ctx, JS_GetException(ctx));
-                return TRUE;
-            }
-            JSValue test = JS_GetPropertyStr(ctx, re, "test");
-            JSValue sv = JS_NewString(ctx, v ? v : "");
-            JSValue r = JS_Call(ctx, test, re, 1, (JSValueConst[]){ sv });
-            JS_FreeValue(ctx, sv);
-            JS_FreeValue(ctx, test);
-            JS_FreeValue(ctx, re);
-            if (JS_IsException(r)) {
-                JS_FreeValue(ctx, JS_GetException(ctx));
-                return TRUE;
-            }
-            int ok = JS_ToBool(ctx, r);
-            JS_FreeValue(ctx, r);
-            return ok > 0;
+        /* Inside the engine: the page's RegExp may be replaced. */
+        g_autofree char *anchored = g_strdup_printf("^(?:%s)$", pat);
+        int ok = JS_TestPattern(ctx, pat, "v", NULL);
+        if (ok >= 0) ok = JS_TestPattern(ctx, anchored, "v", v ? v : "");
+        if (ok < 0) {
+            JS_FreeValue(ctx, JS_GetException(ctx));
+            return TRUE;
         }
-        JS_FreeValue(ctx, ctor);
+        return ok > 0;
     }
     char *a = g_strdup_printf("^(?:%s)$", pat);
     GError *err = NULL;

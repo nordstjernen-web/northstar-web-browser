@@ -70,6 +70,9 @@ Ten source patches ride on top, named by `diff_files`:
   white space character as a space, as V8 does. `toLocaleString` puts
   U+202F and U+00A0 in dates; upstream turned them into `x`, so such a
   string did not parse.
+- `quickjs-test-pattern.patch`: adds `JS_TestPattern()`, which matches a
+  string against a regular expression without reading any property, so the
+  `pattern` attribute of a form field runs no page script.
 
 The browser does not link without them, which is why a system QuickJS is
 never taken.

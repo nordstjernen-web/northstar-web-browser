@@ -4,6 +4,8 @@ Significant changes in each release:
 
 1.0.36:
 =======
+* The build file, threat model and guidelines for OSS Scanner (`.oss-scanner/`)
+  are removed: the project is not part of that program.
 * Security: changing `withCredentials` on an `XMLHttpRequest` after
   `send()` no longer changes which response headers the page may read.
 * Security: `insertAdjacentElement()` takes an element out of its old place

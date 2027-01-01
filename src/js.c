@@ -19312,6 +19312,7 @@ typedef struct ns_xhr_state {
     double     start_ms;
     GPtrArray *request_headers;
     gboolean   sync;
+    gboolean   with_credentials;   /* as it was at send() */
 } ns_xhr_state;
 
 /* Reason phrase for an HTTP status code, or "". */
@@ -20149,11 +20150,8 @@ ns_xhr_deliver(ns_xhr_state *st, ns_response *resp, GError *err)
         if (!allow) {
             hdrs = g_strdup("");
         } else {
-            JSValue wc = JS_GetPropertyStr(ctx, st->obj, "withCredentials");
-            gboolean credentialed = JS_ToBool(ctx, wc) > 0;
-            JS_FreeValue(ctx, wc);
             hdrs = ns_js_exposed_response_headers(resp, same_origin,
-                                                  credentialed);
+                                                  st->with_credentials);
         }
         JS_SetPropertyStr(ctx, st->obj, "_responseHeaders",
                           JS_NewString(ctx, hdrs));
@@ -20676,9 +20674,9 @@ ns_xhr_send(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
         g_ptr_array_add(hdrs, g_strdup("X-Requested-With: XMLHttpRequest"));
     {
         JSValue wc = JS_GetPropertyStr(ctx, this_val, "withCredentials");
-        gboolean with_credentials = JS_ToBool(ctx, wc) > 0;
+        st->with_credentials = JS_ToBool(ctx, wc) > 0;
         JS_FreeValue(ctx, wc);
-        g_ptr_array_add(hdrs, g_strdup(with_credentials
+        g_ptr_array_add(hdrs, g_strdup(st->with_credentials
             ? "X-ND-Credentials: include" : "X-ND-Credentials: same-origin"));
     }
     st->request_headers = hdrs;

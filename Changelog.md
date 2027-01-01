@@ -4,6 +4,8 @@ Significant changes in each release:
 
 1.0.36:
 =======
+* Security: changing `withCredentials` on an `XMLHttpRequest` after
+  `send()` no longer changes which response headers the page may read.
 * Security: an `Authorization` header that a page sets is no longer sent
   on when the request is redirected to another origin.
 * Security: IP addresses are no longer taken for domain names. Addresses

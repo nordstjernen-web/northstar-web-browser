@@ -35,8 +35,8 @@
 <meta property="og:title" content="Peramban Web Nordstjernen">
 <meta property="og:description" content="Peramban web independen dalam C, dimulai pada 2026.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_id.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen memutar lagu dari mix YouTube, dengan daftar putar di sampingnya">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen menampilkan artikel Wikipedia tentang Polaris, Bintang Utara">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen memutar lagu dari mix YouTube, dengan daftar putar di sampingnya"></a>
-          <figcaption class="cap">Nordstjernen memutar lagu di YouTube. <a href="screenshots.html">tangkapan layar lainnya &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen menampilkan artikel Wikipedia tentang Polaris, Bintang Utara"></a>
+          <figcaption class="cap">Nordstjernen menampilkan artikel Wikipedia tentang Polaris, Bintang Utara. <a href="screenshots.html">tangkapan layar lainnya &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> dirilis &mdash; tinjauan keamanan, halaman yang memakai lebih sedikit memori dan tampil lebih cepat, serta pengujian pertama dengan seluruh rangkaian web-platform-tests. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">Catatan rilis &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> dirilis &mdash; perbaikan keamanan, video yang lebih mulus dan halaman yang lebih cepat, serta satu desain untuk seluruh peramban. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">Catatan rilis &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> dirilis &mdash; frame lintas asal dalam realm JavaScript tersendiri, sebelas perbaikan keamanan lainnya, kepala tabel sticky, serta pembaruan QuickJS, lexbor, dan Wuffs. <a href="northstar-browser/">Tentang Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Catatan rilis &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> dirilis &mdash; perbaikan keamanan untuk frame, service worker, dan sandbox Linux, halaman yang tampil lebih cepat, ICU4X 2.4, dan FFmpeg 9.1. <a href="#southstar">Tentang Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">Catatan rilis &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> dirilis &mdash; watchdog kerusakan dihapus, halaman tampil lebih cepat, paket Debian, dan perbaikan keamanan untuk frame lintas asal. <a href="#weststar">Tentang Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">Catatan rilis &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>Standar HTML.</b> Perilaku diukur terhadap teks spesifikasi, bagian demi bagian, bukan terhadap peramban lain: 141 baris spesifikasi WHATWG HTML diimplementasikan sepenuhnya, 31 sebagian, dan tidak ada yang absen. Peramban ini lulus <b>91,5%</b> dari <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> untuk subtes <code>html/</code>, <code>dom/</code>, dan <code>url/</code> serta 73,2% subtes <code>css/</code> (Oktober 2026) &mdash; lihat <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p class="feature"><b>Aman.</b> Setiap situs berjalan dalam proses renderer tersendiri yang berada di dalam sandbox &mdash; seccomp + Landlock di Linux, profil Seatbelt di macOS, kebijakan mitigasi proses di Windows. Baik mesin JavaScript maupun mesin WebAssembly tidak menggunakan JIT.</p>
         <p class="feature"><b>Minimalis.</b> Perambannya berukuran sekitar 315.000 baris kode C proyek beserta header, ditambah sekitar 9.000 baris Rust untuk parser HTML dan URL, tidak termasuk pustaka pihak ketiga yang disertakan dan aset yang dihasilkan &mdash; cukup kecil untuk dibaca dan diaudit dari awal hingga akhir oleh satu orang.</p>
-        <p class="feature"><b>Mumpuni.</b> Parser HTML5 sendiri dalam Rust yang aman, QuickJS dengan heap yang diperkuat, WebAssembly dengan thread, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (juga di worker) dan WebGPU, Service Workers dan Streams, serta WebExtensions seperti uBlock Origin Lite. <code>&lt;video&gt;</code> langsung di halaman &mdash; MPEG-1, WebM, dan MP4 melalui dekoder sistem operasi &mdash; dengan HLS, DASH, dan teks terjemahan, ditambah SVG dengan animasi SMIL, MathML, dan penampil PDF.js.</p>
-        <p class="feature"><b>Otomatisasi.</b> <code>nordstjernen --mcp</code> memungkinkan agen lokal membaca dan mengendalikan jendela &mdash; nonaktif hingga diizinkan, hanya melalui loopback, dan diautentikasi dengan token &mdash; sementara <code>--webdriver</code> menyediakan W3C WebDriver untuk Selenium dan kerangka kerja pengujian lainnya. Peramban ini sendiri tidak memiliki asisten AI.</p>
+        <p class="feature"><b>Mumpuni.</b> Parser HTML5 sendiri dalam Rust yang aman, QuickJS dengan heap yang diperkuat, WebAssembly dengan thread, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (juga di worker) dan WebGPU, Service Workers dan Streams, serta WebExtensions seperti uBlock Origin Lite. <code>&lt;video&gt;</code> langsung di halaman &mdash; WebM, dan MP4 melalui dekoder sistem operasi &mdash; dengan HLS, DASH, dan teks terjemahan, ditambah SVG dengan animasi SMIL, MathML, dan penampil PDF.js.</p>
+        <p class="feature"><b>Otomatisasi.</b> <code>nordstjernen --mcp</code> memungkinkan agen lokal membaca dan mengendalikan jendela &mdash; nonaktif hingga diizinkan, hanya melalui loopback, dan diautentikasi dengan token &mdash; sementara <code>--webdriver</code> menyediakan W3C WebDriver untuk Selenium dan kerangka kerja pengujian lainnya. Peramban ini sendiri tidak memiliki model AI.</p>
         <p class="feature"><b>Pencetakan.</b> <code>Ctrl+P</code> membagi halaman menjadi lembar-lembar sesuai <code>@media print</code>, <code>@page</code>, dan pemisah halaman, lalu menyerahkannya ke dialog cetak bawaan sistem operasi. <code>--export=pdf:FILE</code> menulis halaman yang sama ke PDF, lengkap dengan tautannya, tanpa printer.</p>
         <p class="feature"><b>Cepat.</b> web-text-lib, fork Pango di dalam pohon sumber, menyimpan cache teks yang telah dibentuk di antara tata letak dan memangkas waktu tata letak sebesar 24% pada halaman yang banyak tabelnya. Peningkatan ke HTTP/3 melewati cache alt-svc alih-alih tertahan hingga batas waktu koneksi: Acid3 dimuat dalam 2,2 detik, bukan 15,5 detik.</p>
         <p class="feature"><b>Privat.</b> Tanpa telemetri, tanpa ping pembaruan, dan client hints yang menyebut Nordstjernen, bukan Chrome. Cookie pihak ketiga diblokir, parameter pelacakan dihapus dari tautan, dan Safe Browsing hanya mengirim awalan hash 4 bita ke Google, tidak pernah alamatnya.</p>

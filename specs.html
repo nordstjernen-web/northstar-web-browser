@@ -13,8 +13,8 @@
 <meta property="og:title" content="Nordstjernen Specifications">
 <meta property="og:description" content="An independent web browser in C, started in 2026. No telemetry, no JIT.">
 <meta property="og:url" content="https://www.nordstjernen.org/specs.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen playing a song from a YouTube mix, with the playlist beside it">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen 1.0.61 showing the Wikipedia article on Polaris, the North Star">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <link rel="stylesheet" href="assets/style.css">
@@ -61,10 +61,10 @@
         <p class="scroll-hint">Swipe the table sideways to see all four browsers.</p>
         <div class="table-scroll">
         <table class="spec compare">
-          <caption class="sr-only">Technical specifications: Nordstjernen 1.0.56 compared with Northstar 1.0.30, Southstar 1.0.13 and Weststar 1.0.2</caption>
-          <tr><th></th><th scope="col">Nordstjernen 1.0.56</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.30</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.13</a></th><th scope="col"><a href="index.html#weststar">Weststar 1.0.2</a></th></tr>
+          <caption class="sr-only">Technical specifications: Nordstjernen 1.0.61 compared with Northstar 1.0.30, Southstar 1.0.13 and Weststar 1.0.2</caption>
+          <tr><th></th><th scope="col">Nordstjernen 1.0.61</th><th scope="col"><a href="northstar-browser/">Northstar 1.0.30</a></th><th scope="col"><a href="https://github.com/nordstjernen-web/southstar-browser">Southstar 1.0.13</a></th><th scope="col"><a href="index.html#weststar">Weststar 1.0.2</a></th></tr>
           <tr><th scope="row">version</th>
-              <td><b>1.0.56</b> &mdash; released 10 December 2026 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">release notes</a></td>
+              <td><b>1.0.61</b> &mdash; released 1 January 2027 &middot; <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">release notes</a></td>
               <td><b>1.0.30</b> &mdash; released 13 December 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">release notes</a></td>
               <td><b>1.0.13</b> &mdash; released 13 December 2026 &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">release notes</a></td>
               <td><b>1.0.2</b> &mdash; released 10 December 2026 &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">release notes</a></td></tr>
@@ -114,7 +114,7 @@
               <td>pure-Rust decoders (PNG / APNG / GIF / BMP / JPEG / WebP) &middot; AVIF (optional) &middot; ICO and SVG rendered in-engine, with SMIL animation since 1.0.9 &middot; PDFs in a viewer built on pdf.js since 1.0.10</td>
               <td><a href="https://github.com/google/wuffs">Wuffs</a> (PNG / APNG / GIF / BMP / JPEG / WebP) &middot; AVIF (optional) &middot; SVG rendered in-engine &middot; PDFs in a PDF.js viewer (optional)</td></tr>
           <tr><th scope="row">media</th>
-              <td>MPEG-1 via <a href="https://github.com/phoboslab/pl_mpeg">pl_mpeg</a> &middot; WebM (VP9/VP8 + Opus/Vorbis) via FFmpeg &middot; MP4 with H.264/AAC decoded by the operating system &middot; VP9 and AV1 on the GPU on Windows and macOS since 1.0.50 &middot; HLS and DASH through Media Source Extensions &middot; WebVTT captions &middot; audio through SDL3 &middot; Web Audio with parameter automation and spatial panning</td>
+              <td>WebM (VP9/VP8 + Opus/Vorbis) via FFmpeg &middot; MP4 with H.264/AAC decoded by the operating system &middot; VP9 and AV1 on the GPU on Windows and macOS since 1.0.50 &middot; HLS and DASH through Media Source Extensions &middot; WebVTT captions &middot; audio through SDL3 &middot; Web Audio with parameter automation and spatial panning</td>
               <td>MPEG-1 via <a href="https://github.com/phoboslab/pl_mpeg">pl_mpeg</a> &middot; Media Source Extensions and plain MP4/WebM files &mdash; AV1, VP9 and H.264 through GStreamer on Linux and Media Foundation on Windows by default &middot; MP3, MP2, AAC, Ogg Opus/Vorbis audio through SDL3 &middot; Web Audio graph</td>
               <td>MPEG-1 via a Rust port of pl_mpeg &middot; WebM (VP9/VP8 + Opus/Vorbis) via FFmpeg &middot; MP4 with H.264/AAC through Media Foundation on Windows &middot; HLS and DASH through Media Source Extensions &middot; WebVTT captions &middot; real-time Web Audio through SDL3</td>
               <td>MPEG-1 via <a href="https://github.com/phoboslab/pl_mpeg">pl_mpeg</a> &middot; Media Source Extensions and MP4/WebM files since 1.0.1 &mdash; AV1 (dav1d), VP9/VP8 (libvpx) and H.264 (OpenH264), or Media Foundation on Windows &middot; AAC and Opus sound &middot; audio through SDL</td></tr>
@@ -129,12 +129,12 @@
               <td>initial support for simple, page-facing WebExtensions</td>
               <td>&mdash;</td></tr>
           <tr><th scope="row">ai</th>
-              <td>no AI assistant and no AI-style web APIs, by design &middot; an opt-in, loopback-only MCP server lets a local agent drive the window</td>
+              <td>no AI model and no AI-style web APIs, by design &middot; an opt-in, loopback-only MCP server lets a local agent drive the window &middot; an agent panel for your own Claude Code or Codex since 1.0.61, off unless started with <code>--enable-agent</code></td>
               <td>none &mdash; no AI-style web APIs, by design</td>
               <td>no AI-style web APIs, by design &middot; an opt-in, loopback-only MCP server (<code>southstar --mcp</code>) since 1.0.8</td>
               <td>none &mdash; no AI-style web APIs, by design</td></tr>
           <tr><th scope="row">ui</th>
-              <td><a href="https://www.gtk.org">GTK 4</a> (&ge;&nbsp;4.22.1 on Windows, &ge;&nbsp;4.14 elsewhere) &middot; tabs, page zoom that reflows, light/dark/system themes &middot; HiDPI rendering &middot; tiled, GPU-composited scrolling &middot; 40 UI catalogues</td>
+              <td><a href="https://www.gtk.org">GTK 4</a> (&ge;&nbsp;4.22.1 on Windows, &ge;&nbsp;4.14 elsewhere) &middot; tabs, page zoom that reflows, light/dark/system themes &middot; HiDPI rendering &middot; tiled, GPU-composited scrolling &middot; 43 UI catalogues</td>
               <td><a href="https://www.gtk.org">GTK 4</a> (&ge;&nbsp;4.14; &ge;&nbsp;4.22.1 on Windows) &middot; page zoom, dark theme following the desktop &middot; 40 UI languages</td>
               <td><a href="https://www.gtk.org">GTK 4</a> (&ge;&nbsp;4.14; &ge;&nbsp;4.22.1 on Windows) &middot; tabs &middot; 39 UI languages so far</td>
               <td><a href="https://libsdl.org">SDL3</a> (&ge;&nbsp;3.2) or SDL2 (&ge;&nbsp;2.0.18) &middot; Nuklear chrome drawn by its own rasterizer &middot; one window per page &middot; find bar, bookmarks, page zoom, full screen &middot; <code>--kiosk</code></td></tr>

@@ -35,8 +35,8 @@
 <meta property="og:title" content="Nordstjernen ウェブブラウザ">
 <meta property="og:description" content="2026年に開発が始まった、C 言語による独立したウェブブラウザ。">
 <meta property="og:url" content="https://www.nordstjernen.org/index_jp.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="YouTube のミックスリストの曲を再生している Nordstjernen。横に再生リストが表示されている">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="北極星（Polaris）についてのウィキペディアの記事を表示している Nordstjernen">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="YouTube のミックスリストの曲を再生している Nordstjernen。横に再生リストが表示されている"></a>
-          <figcaption class="cap">YouTube で曲を再生している Nordstjernen。<a href="screenshots.html">その他のスクリーンショット &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="北極星（Polaris）についてのウィキペディアの記事を表示している Nordstjernen"></a>
+          <figcaption class="cap">北極星（Polaris）についてのウィキペディアの記事を表示している Nordstjernen。<a href="screenshots.html">その他のスクリーンショット &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> をリリース &mdash; セキュリティレビュー、メモリ使用量が減り表示も速くなったページ、そして web-platform-tests 全体の初めての実行。<a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">リリースノート &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> をリリース &mdash; セキュリティ修正、より滑らかな動画とより速いページ、そしてブラウザ全体で統一されたデザイン。<a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">リリースノート &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> をリリース &mdash; 独自の JavaScript realm で動くクロスオリジンのフレーム、さらに 11 件のセキュリティ修正、固定表示のテーブル見出し、そして QuickJS・lexbor・Wuffs の更新。<a href="northstar-browser/">Northstar について</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">リリースノート &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> をリリース &mdash; フレーム、Service Worker、Linux サンドボックスのセキュリティ修正、より速く表示されるページ、ICU4X 2.4、そして FFmpeg 9.1。<a href="#southstar">Southstar について</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">リリースノート &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> をリリース &mdash; クラッシュ監視ウォッチドッグの廃止、より速く表示されるページ、Debian パッケージ、そしてクロスオリジンのフレームに関するセキュリティ修正。<a href="#weststar">Weststar について</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">リリースノート &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>HTML 標準。</b>動作は他のブラウザではなく、仕様の本文を基準に章ごとに検証しています。WHATWG HTML 仕様の項目のうち 141 件を完全に実装、31 件を部分的に実装しており、未実装はありません。合格率は <b>91.5%</b> で、対象は <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> の <code>html/</code>、<code>dom/</code>、<code>url/</code> のサブテスト、<code>css/</code> は 73.2% です（2026年10月時点）&mdash; 詳しくは <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a> をご覧ください。</p>
         <p class="feature"><b>安全。</b>各サイトはそれぞれサンドボックス化されたレンダラープロセスで動作します &mdash; Linux では seccomp + Landlock、macOS では Seatbelt プロファイル、Windows ではプロセス緩和ポリシーを使用します。JavaScript エンジンにも WebAssembly エンジンにも JIT はありません。</p>
         <p class="feature"><b>ミニマリズム。</b>ブラウザ全体は、同梱のライブラリと生成されたアセットを除くと、プロジェクト独自の C コードとヘッダーで約 315,000 行、それに HTML と URL のパーサー用の Rust が約 9,000 行 &mdash; 1 人で最初から最後まで読み通し、監査できる規模です。</p>
-        <p class="feature"><b>高機能。</b>安全な Rust で書かれた独自の HTML5 パーサー、ヒープを堅牢化した QuickJS、スレッド対応の WebAssembly、CSS Typed OM、WebGL&nbsp;1&nbsp;&amp;&nbsp;2（ワーカー内でも）と WebGPU、Service Workers、Streams、そして uBlock Origin Lite などの WebExtensions を搭載。インラインの <code>&lt;video&gt;</code> &mdash; MPEG-1、WebM、そして OS のデコーダーを利用した MP4 &mdash; は HLS、DASH、字幕に対応し、さらに SMIL アニメーション付きの SVG、MathML、PDF.js ビューアーも備えています。</p>
-        <p class="feature"><b>自動化。</b><code>nordstjernen --mcp</code> を使うと、ローカルのエージェントがウィンドウを読み取って操作できます &mdash; 許可するまで無効、ループバックのみ、トークン認証付き &mdash; また <code>--webdriver</code> は Selenium などのテストフレームワーク向けに W3C WebDriver を提供します。ブラウザ自体には AI アシスタントはありません。</p>
+        <p class="feature"><b>高機能。</b>安全な Rust で書かれた独自の HTML5 パーサー、ヒープを堅牢化した QuickJS、スレッド対応の WebAssembly、CSS Typed OM、WebGL&nbsp;1&nbsp;&amp;&nbsp;2（ワーカー内でも）と WebGPU、Service Workers、Streams、そして uBlock Origin Lite などの WebExtensions を搭載。インラインの <code>&lt;video&gt;</code> &mdash; WebM、そして OS のデコーダーを利用した MP4 &mdash; は HLS、DASH、字幕に対応し、さらに SMIL アニメーション付きの SVG、MathML、PDF.js ビューアーも備えています。</p>
+        <p class="feature"><b>自動化。</b><code>nordstjernen --mcp</code> を使うと、ローカルのエージェントがウィンドウを読み取って操作できます &mdash; 許可するまで無効、ループバックのみ、トークン認証付き &mdash; また <code>--webdriver</code> は Selenium などのテストフレームワーク向けに W3C WebDriver を提供します。ブラウザ自体には AI モデルはありません。</p>
         <p class="feature"><b>印刷。</b><code>Ctrl+P</code> を押すと、<code>@media print</code>、<code>@page</code>、改ページに従ってページを分割し、OS 標準の印刷ダイアログに渡します。<code>--export=pdf:FILE</code> を使えば、プリンターがなくても同じページをリンク付きで PDF に書き出せます。</p>
         <p class="feature"><b>高速。</b>ツリー内で管理している Pango のフォーク web-text-lib は、シェーピング済みのテキストをレイアウトをまたいでキャッシュし、表の多いページでレイアウト時間を 24% 短縮します。HTTP/3 へのアップグレードは接続タイムアウトで止まることなく alt-svc キャッシュを経由するため、Acid3 は 15.5 秒ではなく 2.2 秒で読み込まれます。</p>
         <p class="feature"><b>プライバシー。</b>テレメトリなし、アップデート確認の通信なし、クライアントヒントで名乗るのも Chrome ではなく Nordstjernen です。サードパーティ Cookie はブロックされ、リンクからはトラッキングパラメーターが除去され、セーフ ブラウジングが Google に送るのは 4 バイトのハッシュプレフィックスだけで、アドレスは決して送りません。</p>

@@ -35,8 +35,8 @@
 <meta property="og:title" content="Веб-браузер Nordstjernen">
 <meta property="og:description" content="Независимый веб-браузер на C, начатый в 2026 году.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_ru.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen воспроизводит песню из микса YouTube, рядом — плейлист">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen показывает статью Википедии о Полярной звезде (Polaris)">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen воспроизводит песню из микса YouTube, рядом — плейлист"></a>
-          <figcaption class="cap">Nordstjernen воспроизводит песню на YouTube. <a href="screenshots.html">больше скриншотов &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen показывает статью Википедии о Полярной звезде (Polaris)"></a>
+          <figcaption class="cap">Nordstjernen показывает статью Википедии о Полярной звезде (Polaris). <a href="screenshots.html">больше скриншотов &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Вышел Nordstjernen <b>1.0.56</b> &mdash; аудит безопасности, страницы занимают меньше памяти и появляются быстрее, и первый запуск всего набора web-platform-tests. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">Примечания к выпуску &raquo;</a></p>
+        <p class="release-line">Вышел Nordstjernen <b>1.0.61</b> &mdash; исправления безопасности, более плавное видео и более быстрые страницы, а также единый дизайн всего браузера. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">Примечания к выпуску &raquo;</a></p>
         <p class="release-line">Вышел Northstar <b>1.0.30</b> &mdash; фреймы из другого источника в собственном realm JavaScript, ещё одиннадцать исправлений безопасности, закреплённые заголовки таблиц и обновлённые QuickJS, lexbor и Wuffs. <a href="northstar-browser/">О Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Примечания к выпуску &raquo;</a></p>
         <p class="release-line">Вышел Southstar <b>1.0.13</b> &mdash; исправления безопасности для фреймов, service worker и песочницы Linux, страницы появляются быстрее, ICU4X 2.4 и FFmpeg 9.1. <a href="#southstar">О Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">Примечания к выпуску &raquo;</a></p>
         <p class="release-line">Вышел Weststar <b>1.0.2</b> &mdash; сторожевой процесс удалён, страницы появляются быстрее, пакет для Debian и исправления безопасности для фреймов из другого источника. <a href="#weststar">О Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">Примечания к выпуску &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>Стандарт HTML.</b> Поведение сверяется с текстом спецификации, раздел за разделом, а не с другим браузером: 141 пункт спецификации WHATWG HTML реализован полностью, 31 — частично, и ни одного не упущено. Браузер проходит <b>91,5%</b> подтестов <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> в разделах <code>html/</code>, <code>dom/</code> и <code>url/</code> и 73,2% в разделе <code>css/</code> (октябрь 2026 г.) &mdash; подробнее в <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p class="feature"><b>Безопасность.</b> Каждый сайт работает в собственном изолированном процессе отрисовки &mdash; seccomp + Landlock в Linux, профиль Seatbelt в macOS, политики защиты процессов в Windows. Ни в движке JavaScript, ни в движке WebAssembly нет JIT.</p>
         <p class="feature"><b>Минимализм.</b> Браузер — это около 315 000 строк собственного кода на C вместе с заголовочными файлами, плюс около 9 000 строк на Rust для парсеров HTML и URL, без учёта встроенных сторонних библиотек и сгенерированных ресурсов &mdash; достаточно компактно, чтобы один человек мог прочитать и проверить его целиком.</p>
-        <p class="feature"><b>Возможности.</b> Собственный парсер HTML5 на безопасном Rust, QuickJS с защищённой кучей, WebAssembly с потоками, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (в том числе в воркерах) и WebGPU, Service Workers и Streams, а также расширения WebExtensions, например uBlock Origin Lite. Встроенное <code>&lt;video&gt;</code> &mdash; MPEG-1, WebM, а также MP4 через декодеры операционной системы &mdash; с HLS, DASH и субтитрами, а ещё SVG с анимацией SMIL, MathML и просмотрщик PDF.js.</p>
-        <p class="feature"><b>Автоматизация.</b> <code>nordstjernen --mcp</code> позволяет локальному агенту читать содержимое окна и управлять им &mdash; функция выключена, пока её не разрешат, работает только через loopback и требует токен &mdash; а <code>--webdriver</code> предоставляет W3C WebDriver для Selenium и других фреймворков тестирования. В самом браузере нет ИИ-ассистента.</p>
+        <p class="feature"><b>Возможности.</b> Собственный парсер HTML5 на безопасном Rust, QuickJS с защищённой кучей, WebAssembly с потоками, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (в том числе в воркерах) и WebGPU, Service Workers и Streams, а также расширения WebExtensions, например uBlock Origin Lite. Встроенное <code>&lt;video&gt;</code> &mdash; WebM, а также MP4 через декодеры операционной системы &mdash; с HLS, DASH и субтитрами, а ещё SVG с анимацией SMIL, MathML и просмотрщик PDF.js.</p>
+        <p class="feature"><b>Автоматизация.</b> <code>nordstjernen --mcp</code> позволяет локальному агенту читать содержимое окна и управлять им &mdash; функция выключена, пока её не разрешат, работает только через loopback и требует токен &mdash; а <code>--webdriver</code> предоставляет W3C WebDriver для Selenium и других фреймворков тестирования. В самом браузере нет ИИ-модели.</p>
         <p class="feature"><b>Печать.</b> <code>Ctrl+P</code> разбивает страницу на листы с учётом <code>@media print</code>, <code>@page</code> и разрывов страниц и передаёт их в стандартный диалог печати операционной системы. <code>--export=pdf:FILE</code> записывает те же страницы в PDF вместе со ссылками, без принтера.</p>
         <p class="feature"><b>Скорость.</b> web-text-lib, встроенный форк Pango, кэширует сформированный текст между раскладками и сокращает время раскладки на 24% на страницах с большим количеством таблиц. Переход на HTTP/3 идёт через кэш alt-svc, а не застревает до тайм-аута соединения: Acid3 загружается за 2,2 секунды вместо 15,5.</p>
         <p class="feature"><b>Приватность.</b> Никакой телеметрии, никаких запросов проверки обновлений, а клиентские подсказки (client hints) называют Nordstjernen, а не Chrome. Сторонние cookie блокируются, параметры отслеживания удаляются из ссылок, а Safe Browsing отправляет Google только 4-байтовый префикс хеша и никогда — сам адрес.</p>

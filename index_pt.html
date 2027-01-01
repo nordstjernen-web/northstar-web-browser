@@ -35,8 +35,8 @@
 <meta property="og:title" content="Navegador web Nordstjernen">
 <meta property="og:description" content="Um navegador web independente em C, iniciado em 2026.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_pt.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen reproduzindo uma música de um mix do YouTube, com a playlist ao lado">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen mostrando o artigo da Wikipédia sobre Polaris, a Estrela Polar">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen reproduzindo uma música de um mix do YouTube, com a playlist ao lado"></a>
-          <figcaption class="cap">Nordstjernen reproduzindo uma música no YouTube. <a href="screenshots.html">mais capturas de tela &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen mostrando o artigo da Wikipédia sobre Polaris, a Estrela Polar"></a>
+          <figcaption class="cap">Nordstjernen mostrando o artigo da Wikipédia sobre Polaris, a Estrela Polar. <a href="screenshots.html">mais capturas de tela &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> lançado &mdash; uma revisão de segurança, páginas que usam menos memória e aparecem mais rápido, e a primeira execução de toda a suíte web-platform-tests. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">Notas da versão &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> lançado &mdash; correções de segurança, vídeo mais fluido e páginas mais rápidas, e um só design para todo o navegador. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">Notas da versão &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> lançado &mdash; frames de outra origem em um realm de JavaScript próprio, mais onze correções de segurança, cabeçalhos de tabela fixos e QuickJS, lexbor e Wuffs atualizados. <a href="northstar-browser/">Sobre o Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Notas da versão &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> lançado &mdash; correções de segurança para frames, service workers e o sandbox do Linux, páginas que aparecem mais rápido, ICU4X 2.4 e FFmpeg 9.1. <a href="#southstar">Sobre o Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">Notas da versão &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> lançado &mdash; o watchdog de falhas removido, páginas que aparecem mais rápido, um pacote Debian e correções de segurança para frames de outra origem. <a href="#weststar">Sobre o Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">Notas da versão &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>Padrão HTML.</b> O comportamento é avaliado em relação ao texto da especificação, seção por seção, e não em relação a outro navegador: 141 linhas da especificação HTML do WHATWG estão totalmente implementadas, 31 parcialmente e nenhuma está ausente. Ele passa em <b>91,5%</b> dos subtestes dos <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> para <code>html/</code>, <code>dom/</code> e <code>url/</code>, e em 73,2% para <code>css/</code> (outubro de 2026) &mdash; veja <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p class="feature"><b>Seguro.</b> Cada site roda em seu próprio processo de renderização isolado &mdash; seccomp + Landlock no Linux, um perfil Seatbelt no macOS e políticas de mitigação de processos no Windows. Nem o motor de JavaScript nem o de WebAssembly usam JIT.</p>
         <p class="feature"><b>Minimalismo.</b> O navegador tem cerca de 315.000 linhas de C e cabeçalhos do próprio projeto, mais cerca de 9.000 linhas de Rust para os analisadores de HTML e de URL, sem contar as bibliotecas incluídas e os arquivos gerados &mdash; pequeno o bastante para uma só pessoa ler e auditar de ponta a ponta.</p>
-        <p class="feature"><b>Completo.</b> Seu próprio analisador HTML5 em Rust seguro, um QuickJS com heap reforçado, WebAssembly com threads, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (também em workers) e WebGPU, Service Workers e Streams, e WebExtensions como o uBlock Origin Lite. <code>&lt;video&gt;</code> embutido na página &mdash; MPEG-1, WebM e MP4 pelos decodificadores do sistema operacional &mdash; com HLS, DASH e legendas, além de SVG com animação SMIL, MathML e um visualizador PDF.js.</p>
-        <p class="feature"><b>Automação.</b> <code>nordstjernen --mcp</code> permite que um agente local leia e controle a janela &mdash; desativado até ser permitido, apenas via loopback e autenticado por token &mdash; e <code>--webdriver</code> oferece W3C WebDriver para Selenium e outros frameworks de teste. O navegador em si não tem assistente de IA.</p>
+        <p class="feature"><b>Completo.</b> Seu próprio analisador HTML5 em Rust seguro, um QuickJS com heap reforçado, WebAssembly com threads, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (também em workers) e WebGPU, Service Workers e Streams, e WebExtensions como o uBlock Origin Lite. <code>&lt;video&gt;</code> embutido na página &mdash; WebM e MP4 pelos decodificadores do sistema operacional &mdash; com HLS, DASH e legendas, além de SVG com animação SMIL, MathML e um visualizador PDF.js.</p>
+        <p class="feature"><b>Automação.</b> <code>nordstjernen --mcp</code> permite que um agente local leia e controle a janela &mdash; desativado até ser permitido, apenas via loopback e autenticado por token &mdash; e <code>--webdriver</code> oferece W3C WebDriver para Selenium e outros frameworks de teste. O navegador em si não tem modelo de IA.</p>
         <p class="feature"><b>Imprime.</b> <code>Ctrl+P</code> pagina o documento com <code>@media print</code>, <code>@page</code> e quebras de página e entrega as folhas à caixa de diálogo de impressão do próprio sistema operacional. <code>--export=pdf:FILE</code> grava as mesmas páginas em um PDF, com os links, sem impressora.</p>
         <p class="feature"><b>Rápido.</b> web-text-lib, o fork do Pango incluído no projeto, mantém em cache o texto já formatado entre um layout e outro e reduz o tempo de layout em 24% em páginas cheias de tabelas. As atualizações para HTTP/3 passam pelo cache alt-svc em vez de travar esperando um tempo limite de conexão: o Acid3 carrega em 2,2 segundos em vez de 15,5.</p>
         <p class="feature"><b>Privado.</b> Sem telemetria, sem consultas de atualização e com client hints que informam Nordstjernen em vez de Chrome. Cookies de terceiros são bloqueados, parâmetros de rastreamento são removidos dos links e o Safe Browsing envia ao Google apenas um prefixo de hash de 4 bytes, nunca o endereço.</p>

@@ -35,8 +35,8 @@
 <meta property="og:title" content="Nordstjernen 网页浏览器">
 <meta property="og:description" content="一款用 C 语言编写、始于 2026 年的独立网页浏览器。">
 <meta property="og:url" content="https://www.nordstjernen.org/index_cn.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen 正在播放 YouTube 合辑中的一首歌曲，旁边是播放列表">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen 正在显示维基百科的北极星（Polaris）条目">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen 正在播放 YouTube 合辑中的一首歌曲，旁边是播放列表"></a>
-          <figcaption class="cap">Nordstjernen 正在 YouTube 上播放一首歌曲。<a href="screenshots.html">更多截图 &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen 正在显示维基百科的北极星（Polaris）条目"></a>
+          <figcaption class="cap">Nordstjernen 正在显示维基百科的北极星（Polaris）条目。<a href="screenshots.html">更多截图 &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> 已发布 &mdash; 一次安全审查、占用内存更少且显示更快的页面，以及首次运行完整的 web-platform-tests 测试套件。<a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">发行说明 &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> 已发布 &mdash; 安全修复、更流畅的视频和更快的页面，以及整个浏览器的统一设计。<a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">发行说明 &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> 已发布 &mdash; 跨源框架在各自独立的 JavaScript realm 中运行、另外十一项安全修复、粘性表头，以及 QuickJS、lexbor 和 Wuffs 的更新。<a href="northstar-browser/">关于 Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">发行说明 &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> 已发布 &mdash; 针对框架、service worker 和 Linux 沙箱的安全修复、显示更快的页面、ICU4X 2.4 以及 FFmpeg 9.1。<a href="#southstar">关于 Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">发行说明 &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> 已发布 &mdash; 移除了崩溃看门狗、页面显示更快、新增 Debian 软件包，以及针对跨源框架的安全修复。<a href="#weststar">关于 Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">发行说明 &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>HTML 标准。</b>浏览器的行为逐节对照规范文本来衡量，而不是以其他浏览器为参照：WHATWG HTML 规范中有 141 项已完全实现，31 项部分实现，没有缺失项。它的通过率达到 <b>91.5%</b>，涵盖 <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> 中的 <code>html/</code>、<code>dom/</code> 和 <code>url/</code> 子测试；<code>css/</code> 的通过率为 73.2%（2026 年 10 月）&mdash; 详见 <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>。</p>
         <p class="feature"><b>安全。</b>每个站点都在各自的沙箱化渲染进程中运行 &mdash; Linux 上使用 seccomp + Landlock，macOS 上使用 Seatbelt 配置文件，Windows 上使用进程缓解策略。JavaScript 引擎和 WebAssembly 引擎均不含 JIT。</p>
         <p class="feature"><b>极简。</b>浏览器约有 315,000 行项目自有的 C 代码和头文件，另有约 9,000 行用于 HTML 和 URL 解析器的 Rust 代码，不含内置的第三方库和生成的资源 &mdash; 小到一个人就能从头到尾通读并审计。</p>
-        <p class="feature"><b>功能完备。</b>用安全 Rust 编写的自有 HTML5 解析器、经过堆加固的 QuickJS、支持线程的 WebAssembly、CSS Typed OM、WebGL&nbsp;1&nbsp;&amp;&nbsp;2（也可在 worker 中使用）与 WebGPU、Service Workers 和 Streams，以及 uBlock Origin Lite 等 WebExtensions 扩展。内联 <code>&lt;video&gt;</code> &mdash; MPEG-1、WebM，以及借助操作系统解码器播放的 MP4 &mdash; 支持 HLS、DASH 和字幕，此外还有支持 SMIL 动画的 SVG、MathML 和 PDF.js 查看器。</p>
-        <p class="feature"><b>自动化。</b><code>nordstjernen --mcp</code> 让本地智能体读取并操控窗口 &mdash; 默认关闭、需经允许，仅限回环地址，并采用令牌认证 &mdash; 而 <code>--webdriver</code> 为 Selenium 及其他测试框架提供 W3C WebDriver 服务。浏览器本身不含 AI 助手。</p>
+        <p class="feature"><b>功能完备。</b>用安全 Rust 编写的自有 HTML5 解析器、经过堆加固的 QuickJS、支持线程的 WebAssembly、CSS Typed OM、WebGL&nbsp;1&nbsp;&amp;&nbsp;2（也可在 worker 中使用）与 WebGPU、Service Workers 和 Streams，以及 uBlock Origin Lite 等 WebExtensions 扩展。内联 <code>&lt;video&gt;</code> &mdash; WebM，以及借助操作系统解码器播放的 MP4 &mdash; 支持 HLS、DASH 和字幕，此外还有支持 SMIL 动画的 SVG、MathML 和 PDF.js 查看器。</p>
+        <p class="feature"><b>自动化。</b><code>nordstjernen --mcp</code> 让本地智能体读取并操控窗口 &mdash; 默认关闭、需经允许，仅限回环地址，并采用令牌认证 &mdash; 而 <code>--webdriver</code> 为 Selenium 及其他测试框架提供 W3C WebDriver 服务。浏览器本身不含 AI 模型。</p>
         <p class="feature"><b>打印。</b><code>Ctrl+P</code> 按照 <code>@media print</code>、<code>@page</code> 和分页符对页面分页，并将各页交给操作系统自带的打印对话框。<code>--export=pdf:FILE</code> 无需打印机即可将同样的页面写入 PDF，并保留其中的链接。</p>
         <p class="feature"><b>快速。</b>web-text-lib 是树内维护的 Pango 分支，可在多次布局之间缓存已完成塑形的文本，使表格密集页面的布局时间缩短 24%。HTTP/3 升级通过 alt-svc 缓存进行，不会卡在连接超时上：Acid3 只需 2.2 秒即可加载完成，而不是 15.5 秒。</p>
         <p class="feature"><b>注重隐私。</b>没有遥测，没有更新检查请求，客户端提示中标明的是 Nordstjernen 而不是 Chrome。第三方 Cookie 会被阻止，链接中的跟踪参数会被移除，安全浏览只向 Google 发送 4 字节的哈希前缀，绝不发送网址。</p>

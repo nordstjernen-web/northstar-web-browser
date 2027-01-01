@@ -7,6 +7,7 @@
  */
 #include "quickjs_compat.h"
 #include "js_internal.h"
+#include "engine.h"
 
 #include <math.h>
 #include <string.h>
@@ -45,6 +46,38 @@ typedef struct ns_wa_walk {
 static void ns_wa_render(JSContext *ctx, JSValueConst node, uint32_t frames,
                          double rate, float *out, ns_wa_walk *walk);
 
+static JSValue
+ns_wa_or_undefined(JSContext *ctx, JSValue v)
+{
+    if (!JS_IsException(v)) return v;
+    JS_FreeValue(ctx, JS_GetException(ctx));
+    return JS_UNDEFINED;
+}
+
+/* obj[name], or undefined when a getter of the page throws: an exception
+ * left pending would surface in the next script that runs. */
+static JSValue
+ns_wa_get(JSContext *ctx, JSValueConst obj, const char *name)
+{
+    return ns_wa_or_undefined(ctx, JS_GetPropertyStr(ctx, obj, name));
+}
+
+static JSValue
+ns_wa_get_index(JSContext *ctx, JSValueConst arr, uint32_t i)
+{
+    return ns_wa_or_undefined(ctx, JS_GetPropertyUint32(ctx, arr, i));
+}
+
+/* arr.length, 0 for anything but an object or when it cannot be read. */
+static uint32_t
+ns_wa_length(JSContext *ctx, JSValueConst arr)
+{
+    if (!JS_IsObject(arr)) return 0;
+    uint32_t n = ns_js_array_length(ctx, arr);
+    if (JS_HasException(ctx)) JS_FreeValue(ctx, JS_GetException(ctx));
+    return n;
+}
+
 /* Returns a fresh id for a render block; nodes use it to tell blocks apart. */
 static double
 ns_wa_next_block(void)
@@ -57,7 +90,7 @@ ns_wa_next_block(void)
 static double
 ns_wa_num(JSContext *ctx, JSValueConst obj, const char *name, double dflt)
 {
-    JSValue v = JS_GetPropertyStr(ctx, obj, name);
+    JSValue v = ns_wa_get(ctx, obj, name);
     double d = dflt;
     if (!JS_IsUndefined(v) && !JS_IsNull(v) && JS_ToFloat64(ctx, &d, v) < 0) {
         JS_FreeValue(ctx, JS_GetException(ctx));
@@ -71,7 +104,7 @@ ns_wa_num(JSContext *ctx, JSValueConst obj, const char *name, double dflt)
 static char *
 ns_wa_str(JSContext *ctx, JSValueConst obj, const char *name)
 {
-    JSValue v = JS_GetPropertyStr(ctx, obj, name);
+    JSValue v = ns_wa_get(ctx, obj, name);
     const char *s = JS_IsString(v) ? JS_ToCString(ctx, v) : NULL;
     char *r = g_strdup(s ? s : "");
     if (s) JS_FreeCString(ctx, s);
@@ -114,7 +147,7 @@ static JSValue
 ns_wa_new_typed(JSContext *ctx, const char *ctor_name, uint32_t n)
 {
     JSValue global = JS_GetGlobalObject(ctx);
-    JSValue ctor = JS_GetPropertyStr(ctx, global, ctor_name);
+    JSValue ctor = ns_wa_get(ctx, global, ctor_name);
     JS_FreeValue(ctx, global);
     JSValue arg = JS_NewInt64(ctx, n);
     JSValue arr = JS_IsFunction(ctx, ctor)
@@ -169,7 +202,8 @@ ns_wa_param_eval(double *ev, uint32_t *pn, double base, double t,
     uint32_t i = 0;
     for (; i < n; i++) {
         const double *e = ev + 4 * i;
-        int type = (int)e[0];
+        int type = e[0] >= NS_WA_EV_SET && e[0] <= NS_WA_EV_TARGET
+                 ? (int)e[0] : NS_WA_EV_SET;
         double ev_v = e[1], et = e[2];
         gboolean ramp = type == NS_WA_EV_LINEAR || type == NS_WA_EV_EXPO;
         if (target && !ramp) {
@@ -230,13 +264,13 @@ static double
 ns_wa_param_at(JSContext *ctx, JSValueConst node, const char *name,
                double dflt, double t)
 {
-    JSValue p = JS_GetPropertyStr(ctx, node, name);
+    JSValue p = ns_wa_get(ctx, node, name);
     if (!JS_IsObject(p)) { JS_FreeValue(ctx, p); return dflt; }
     double v = ns_wa_num(ctx, p, "value", dflt);
     uint32_t n = ns_wa_param_sync(ctx, p);
     if (n) {
         double base = ns_wa_num(ctx, p, "_base", v);
-        JSValue arr = JS_GetPropertyStr(ctx, p, "_ev");
+        JSValue arr = ns_wa_get(ctx, p, "_ev");
         uint32_t cap = 0;
         double *ev = ns_wa_float64(ctx, arr, &cap);
         if (ev && n <= cap / 4) {
@@ -283,7 +317,7 @@ ns_wa_param_insert(JSContext *ctx, JSValueConst p, int type, double value,
         /* A ramp or target with nothing before it starts now, from the
          * current value, not from time zero. */
         if (type != NS_WA_EV_SET) {
-            JSValue ac = JS_GetPropertyStr(ctx, p, "_ac");
+            JSValue ac = ns_wa_get(ctx, p, "_ac");
             double now = JS_IsObject(ac) ? ns_wa_num(ctx, ac, "currentTime", 0.0)
                                          : 0.0;
             JS_FreeValue(ctx, ac);
@@ -294,7 +328,7 @@ ns_wa_param_insert(JSContext *ctx, JSValueConst p, int type, double value,
         }
     }
     if (n >= NS_WA_MAX_EVENTS) return;
-    JSValue arr = JS_GetPropertyStr(ctx, p, "_ev");
+    JSValue arr = ns_wa_get(ctx, p, "_ev");
     uint32_t cap = 0;
     if (!ns_wa_float64(ctx, arr, &cap) || cap < (n + 1) * 4) {
         uint32_t want = MAX(16u, (n + 1) * 8);
@@ -341,7 +375,7 @@ ns_wa_param_cancel(JSContext *ctx, JSValueConst p, double time, gboolean hold)
     /* Read every property first: a getter may resize the event buffer, so
      * no script may run between the bounds check and the last read. */
     double base = hold ? ns_wa_num(ctx, p, "_base", 0.0) : 0.0;
-    JSValue arr = JS_GetPropertyStr(ctx, p, "_ev");
+    JSValue arr = ns_wa_get(ctx, p, "_ev");
     uint32_t cap = 0;
     double *ev = ns_wa_float64(ctx, arr, &cap);
     double held = NAN;
@@ -413,7 +447,7 @@ ns_wa_param_method(JSContext *ctx, JSValueConst this_val, int argc,
         uint32_t steps = MIN(len - 1, 64u);
         for (uint32_t s = 0; s <= steps; s++) {
             uint32_t k = (uint32_t)((uint64_t)s * (len - 1) / steps);
-            JSValue item = JS_GetPropertyUint32(ctx, argv[0], k);
+            JSValue item = ns_wa_get_index(ctx, argv[0], k);
             double cv = 0.0;
             int rc = JS_ToFloat64(ctx, &cv, item);
             JS_FreeValue(ctx, item);
@@ -470,7 +504,7 @@ ns_wa_state(JSContext *ctx, JSValueConst node, uint32_t n,
             const ns_wa_walk *walk, JSValue *hold)
 {
     *hold = JS_UNDEFINED;
-    JSValue arr = JS_GetPropertyStr(ctx, node, "_st");
+    JSValue arr = ns_wa_get(ctx, node, "_st");
     uint32_t count = 0;
     if (!ns_wa_float64(ctx, arr, &count) || count != 2 * n) {
         JS_FreeValue(ctx, arr);
@@ -498,7 +532,7 @@ ns_wa_window(JSContext *ctx, JSValueConst node, uint32_t frames, double rate,
     double start = ns_wa_num(ctx, node, "_startTime", -1.0);
     double stop = ns_wa_num(ctx, node, "_stopTime", -1.0);
     *first = *last = 0;
-    if (start < 0) return FALSE;
+    if (!(start >= 0)) return FALSE;
     double t0 = walk->t0;
     double t1 = t0 + frames / rate;
     if (stop >= 0 && stop <= t0) return TRUE;
@@ -563,18 +597,18 @@ ns_wa_buffer_source(JSContext *ctx, JSValueConst node, uint32_t frames,
     uint32_t first, last;
     if (ns_wa_window(ctx, node, frames, rate, walk, &first, &last)) return TRUE;
     if (first >= last) return FALSE;
-    JSValue buf = JS_GetPropertyStr(ctx, node, "buffer");
+    JSValue buf = ns_wa_get(ctx, node, "buffer");
     if (!JS_IsObject(buf)) { JS_FreeValue(ctx, buf); return FALSE; }
     double ratio = ns_wa_param_at(ctx, node, "playbackRate", 1.0, walk->t0);
     double brate = ns_wa_num(ctx, buf, "sampleRate", rate);
     if (!(ratio > 0)) ratio = 1.0;
     double step = ratio * (brate > 0 ? brate / rate : 1.0);
     if (!isfinite(step)) step = 1.0;
-    JSValue loop_v = JS_GetPropertyStr(ctx, node, "loop");
+    JSValue loop_v = ns_wa_get(ctx, node, "loop");
     gboolean loop = JS_ToBool(ctx, loop_v);
     JS_FreeValue(ctx, loop_v);
-    JSValue chans = JS_GetPropertyStr(ctx, buf, "_chans");
-    JSValue ch0 = JS_GetPropertyUint32(ctx, chans, 0);
+    JSValue chans = ns_wa_get(ctx, buf, "_chans");
+    JSValue ch0 = ns_wa_get_index(ctx, chans, 0);
     JSValue hold;
     double *st = ns_wa_state(ctx, node, 1, walk, &hold);
     uint32_t n = 0;
@@ -610,53 +644,57 @@ static void
 ns_wa_sum_inputs(JSContext *ctx, JSValueConst node, uint32_t frames,
                  double rate, float *out, ns_wa_walk *walk)
 {
-    JSValue ins = JS_GetPropertyStr(ctx, node, "_inputs");
+    if (walk->depth >= NS_WA_MAX_DEPTH) return;
+    JSValue ins = ns_wa_get(ctx, node, "_inputs");
     if (!JS_IsObject(ins)) { JS_FreeValue(ctx, ins); return; }
-    uint32_t n = ns_js_array_length(ctx, ins);
+    uint32_t n = ns_wa_length(ctx, ins);
     if (!n) { JS_FreeValue(ctx, ins); return; }
     float tmp[NS_WA_BLOCK];
     if (frames > NS_WA_BLOCK) frames = NS_WA_BLOCK;
     GPtrArray *finished = NULL;
     walk->depth++;
     for (uint32_t i = 0; i < n && walk->renders_left > 0; i++) {
-        JSValue src = JS_GetPropertyUint32(ctx, ins, i);
+        JSValue src = ns_wa_get_index(ctx, ins, i);
         if (JS_IsObject(src)) {
             memset(tmp, 0, frames * sizeof(float));
             walk->renders_left--;
             char *kind = ns_wa_str(ctx, src, "_kind");
             gboolean done = FALSE;
-            if (walk->depth <= NS_WA_MAX_DEPTH) {
-                if (strcmp(kind, "oscillator") == 0)
-                    done = ns_wa_oscillator(ctx, src, frames, rate, tmp, walk);
-                else if (strcmp(kind, "buffersource") == 0)
-                    done = ns_wa_buffer_source(ctx, src, frames, rate, tmp, walk);
-                else
-                    ns_wa_render(ctx, src, frames, rate, tmp, walk);
-            }
+            if (strcmp(kind, "oscillator") == 0)
+                done = ns_wa_oscillator(ctx, src, frames, rate, tmp, walk);
+            else if (strcmp(kind, "buffersource") == 0)
+                done = ns_wa_buffer_source(ctx, src, frames, rate, tmp, walk);
+            else
+                ns_wa_render(ctx, src, frames, rate, tmp, walk);
             g_free(kind);
             for (uint32_t j = 0; j < frames; j++) out[j] += tmp[j];
             if (done) {
                 if (!finished) finished = g_ptr_array_new();
                 g_ptr_array_add(finished, JS_VALUE_GET_PTR(src));
             }
+        } else {
+            /* The page can give the list any length. */
+            walk->renders_left--;
         }
         JS_FreeValue(ctx, src);
     }
     walk->depth--;
     if (finished) {
         JSValue kept = JS_NewArray(ctx);
-        uint32_t k = 0;
-        n = ns_js_array_length(ctx, ins);
-        for (uint32_t i = 0; i < n; i++) {
-            JSValue src = JS_GetPropertyUint32(ctx, ins, i);
-            gboolean drop = FALSE;
-            for (guint f = 0; JS_IsObject(src) && f < finished->len; f++)
+        uint32_t k = 0, i = 0;
+        ns_js *js = js_from_ctx(ctx);
+        n = ns_wa_length(ctx, ins);
+        for (; i < n && !ns_js_interrupt_due(js); i++) {
+            JSValue src = ns_wa_get_index(ctx, ins, i);
+            gboolean drop = !JS_IsObject(src);
+            for (guint f = 0; !drop && f < finished->len; f++)
                 if (g_ptr_array_index(finished, f) == JS_VALUE_GET_PTR(src))
                     drop = TRUE;
             if (drop) JS_FreeValue(ctx, src);
             else JS_SetPropertyUint32(ctx, kept, k++, src);
         }
-        JS_SetPropertyStr(ctx, node, "_inputs", kept);
+        if (i == n) JS_SetPropertyStr(ctx, node, "_inputs", kept);
+        else        JS_FreeValue(ctx, kept);
         g_ptr_array_free(finished, TRUE);
     }
     JS_FreeValue(ctx, ins);
@@ -767,7 +805,7 @@ ns_wa_delay(JSContext *ctx, JSValueConst node, uint32_t frames,
     if (!(t > 0)) t = 0.0;
     if (t > max_t) t = max_t;
     uint32_t size = (uint32_t)ceil(max_t * rate) + NS_WA_BLOCK + 1;
-    JSValue ring = JS_GetPropertyStr(ctx, node, "_ring");
+    JSValue ring = ns_wa_get(ctx, node, "_ring");
     uint32_t count = 0;
     if (!ns_wa_float32(ctx, ring, &count) || count != size) {
         JS_FreeValue(ctx, ring);
@@ -783,7 +821,8 @@ ns_wa_delay(JSContext *ctx, JSValueConst node, uint32_t frames,
         return;
     }
     uint32_t d = (uint32_t)(t * rate);
-    uint32_t w = (uint32_t)st[0] % size;
+    /* The position is in a page-visible array: it can be any number. */
+    uint32_t w = st[0] >= 0 && st[0] < size ? (uint32_t)st[0] : 0;
     for (uint32_t i = 0; i < frames; i++) {
         buf[w] = out[i];
         uint32_t r = (w + size - d) % size;
@@ -800,7 +839,7 @@ static void
 ns_wa_waveshaper(JSContext *ctx, JSValueConst node, uint32_t frames,
                  float *out)
 {
-    JSValue curve = JS_GetPropertyStr(ctx, node, "curve");
+    JSValue curve = ns_wa_get(ctx, node, "curve");
     uint32_t n = 0;
     const float *c = ns_wa_float32(ctx, curve, &n);
     if (c && n >= 2) {
@@ -860,13 +899,16 @@ ns_wa_render(JSContext *ctx, JSValueConst node, uint32_t frames,
     g_free(kind);
 }
 
-/* Renders frames of the graph feeding destination, starting at context time t0. */
-static void
+/* Renders frames of the graph feeding destination, starting at context time
+ * t0.  FALSE when the page's script time ran out first. */
+static gboolean
 ns_wa_render_span(JSContext *ctx, JSValueConst destination, uint32_t frames,
                   double rate, double t0, float *out)
 {
+    ns_js *js = js_from_ctx(ctx);
     memset(out, 0, (size_t)frames * sizeof(float));
     for (uint32_t off = 0; off < frames; off += NS_WA_BLOCK) {
+        if (ns_js_interrupt_due(js)) return FALSE;
         uint32_t n = MIN((uint32_t)NS_WA_BLOCK, frames - off);
         ns_wa_walk walk = { 0, NS_WA_MAX_NODE_RENDERS, ns_wa_next_block(),
                             t0 + off / rate };
@@ -877,6 +919,7 @@ ns_wa_render_span(JSContext *ctx, JSValueConst destination, uint32_t frames,
         else if (out[i] < -1.0f) out[i] = -1.0f;
         else if (out[i] != out[i]) out[i] = 0.0f;
     }
+    return TRUE;
 }
 
 /* Renders the audio graph feeding destination into out, clamped to [-1, 1]. */
@@ -887,8 +930,7 @@ ns_webaudio_render_offline(JSContext *ctx, JSValueConst destination,
     if (!ctx || !out || !frames || !(rate > 0)) return FALSE;
     memset(out, 0, frames * sizeof(float));
     if (!JS_IsObject(destination)) return FALSE;
-    ns_wa_render_span(ctx, destination, frames, rate, 0.0, out);
-    return TRUE;
+    return ns_wa_render_span(ctx, destination, frames, rate, 0.0, out);
 }
 
 /* ---- Realtime AudioContext ------------------------------------------------ */
@@ -896,6 +938,8 @@ ns_webaudio_render_offline(JSContext *ctx, JSValueConst destination,
 typedef struct ns_wa_rt {
     ns_js     *js;
     JSContext *ctx;
+    JSContext *owner;           /* the realm whose script created it: frames
+                                 * share the page's constructor and its ctx */
     JSValue    obj;
     guint      id;
     char       token[24];
@@ -989,9 +1033,9 @@ ns_wa_rt_pump(ns_wa_rt *rt)
     float *buf = g_try_new(float, frames);
     if (!buf) return TRUE;
     rt->busy++;
-    JSValue dest = JS_GetPropertyStr(rt->ctx, rt->obj, "destination");
-    ns_wa_render_span(rt->ctx, dest, frames, rt->rate,
-                      (double)rt->rendered / rt->rate, buf);
+    JSValue dest = ns_wa_get(rt->ctx, rt->obj, "destination");
+    gboolean whole = ns_wa_render_span(rt->ctx, dest, frames, rt->rate,
+                                       (double)rt->rendered / rt->rate, buf);
     JS_FreeValue(rt->ctx, dest);
     rt->busy--;
     if (rt->dead) {
@@ -999,7 +1043,8 @@ ns_wa_rt_pump(ns_wa_rt *rt)
         ns_wa_rt_free(rt);
         return FALSE;
     }
-    if (ns_audio_context_stream_push(rt->js->audio_context, rt->token, buf,
+    if (whole &&
+        ns_audio_context_stream_push(rt->js->audio_context, rt->token, buf,
                                      (int)frames, 1))
         rt->rendered += frames;
     g_free(buf);
@@ -1048,36 +1093,69 @@ ns_wa_rt_free(ns_wa_rt *rt)
     if (rt->stream_ok && rt->js->audio_context)
         ns_audio_context_close(rt->js->audio_context, rt->token);
     JS_FreeValue(rt->ctx, rt->obj);
+    JS_FreeContext(rt->owner);
     JS_FreeContext(rt->ctx);
     g_free(rt);
 }
 
-/* Engine timer: keeps running contexts fed and delivers statechange events. */
-static gboolean
-ns_wa_poll(gpointer data)
+/* Takes a context off the page's list and frees it, or leaves that to the
+ * render that is using it. */
+static void
+ns_wa_rt_drop(ns_js *js, ns_wa_rt *rt)
 {
-    ns_js *js = data;
-    gboolean keep = FALSE;
-    gboolean fired = FALSE;
+    g_ptr_array_remove(js->webaudio_contexts, rt);
+    if (rt->busy) {
+        if (rt->stream_ok) ns_audio_context_close(js->audio_context, rt->token);
+        rt->stream_ok = FALSE;
+        rt->running = FALSE;
+        rt->dead = TRUE;
+    } else {
+        ns_wa_rt_free(rt);
+    }
+}
+
+/* Closes the contexts of frames that navigated or left the page, also those
+ * that a late callback of such a frame created. */
+static void
+ns_wa_drop_orphans(ns_js *js)
+{
+    for (guint i = 0; js->webaudio_contexts &&
+                      i < js->webaudio_contexts->len; ) {
+        ns_wa_rt *rt = g_ptr_array_index(js->webaudio_contexts, i);
+        if (ns_js_realm_in_page(js, rt->owner)) i++;
+        else                                  ns_wa_rt_drop(js, rt);
+    }
+}
+
+typedef struct {
+    ns_js   *js;
+    gboolean fired;
+} ns_wa_pass;
+
+/* Feeds every running context, then fires the statechange events due. */
+static void
+ns_wa_poll_pass(gpointer data)
+{
+    ns_wa_pass *pass = data;
+    ns_js *js = pass->js;
     GPtrArray *list = js->webaudio_contexts;
     /* Rendering reads page objects, so script can close contexts meanwhile;
      * walk a snapshot and skip any that are no longer listed. */
     GPtrArray *snap = list ? g_ptr_array_copy(list, NULL, NULL) : NULL;
-    for (guint i = 0; snap && i < snap->len; i++) {
+    for (guint i = 0; snap && i < snap->len && !js->halted; i++) {
         ns_wa_rt *rt = g_ptr_array_index(snap, i);
         if (!js->webaudio_contexts ||
             !g_ptr_array_find(js->webaudio_contexts, rt, NULL))
             continue;
         if (rt->want_resume && ns_wa_allowed(js) && !ns_wa_rt_start(rt))
             continue;
-        if (!ns_wa_rt_pump(rt)) continue;
-        if (rt->running || rt->want_resume) keep = TRUE;
+        ns_wa_rt_pump(rt);
     }
     if (snap) g_ptr_array_free(snap, TRUE);
     list = js->webaudio_contexts;
     /* Events can run script that closes contexts, so fire them last, one pass,
      * holding a reference to each target. */
-    for (guint i = 0; list && i < list->len; i++) {
+    for (guint i = 0; list && i < list->len && !js->halted; i++) {
         ns_wa_rt *rt = g_ptr_array_index(list, i);
         if (!rt->statechange) continue;
         rt->statechange = FALSE;
@@ -1085,15 +1163,29 @@ ns_wa_poll(gpointer data)
         JSValue obj = JS_DupValue(ctx, rt->obj);
         ns_js_target_fire_event(ctx, obj, "statechange");
         JS_FreeValue(ctx, obj);
-        fired = TRUE;
+        pass->fired = TRUE;
         list = js->webaudio_contexts;
     }
-    if (fired) ns_drain_microtasks(js);
+}
+
+/* Engine timer: keeps running contexts fed and delivers statechange events.
+ * It reaches page script (onaudioprocess, getters), so it runs under the
+ * script time budget, as a timer's callback does. */
+static gboolean
+ns_wa_poll(gpointer data)
+{
+    ns_js *js = data;
+    gboolean keep = FALSE;
+    if (js->in_pump || ns_engine_in_blocking_fetch()) return G_SOURCE_CONTINUE;
+    ns_wa_drop_orphans(js);
+    ns_wa_pass pass = { js, FALSE };
+    ns_js_run_callback(js, ns_wa_poll_pass, &pass);
+    if (pass.fired) ns_drain_microtasks(js);
     for (guint i = 0; js->webaudio_contexts && i < js->webaudio_contexts->len; i++) {
         ns_wa_rt *rt = g_ptr_array_index(js->webaudio_contexts, i);
         if (rt->running || rt->want_resume || rt->statechange) keep = TRUE;
     }
-    if (!keep) {
+    if (!keep || js->halted) {
         js->webaudio_poll_source = 0;
         return G_SOURCE_REMOVE;
     }
@@ -1172,16 +1264,9 @@ ns_wa_close(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
     JS_SetPropertyStr(ctx, this_val, "_ct",
                       JS_NewFloat64(ctx, ns_wa_rt_time(rt)));
     ns_wa_rt_stop(rt, "closed");
-    g_ptr_array_remove(js->webaudio_contexts, rt);
     JSValue obj = JS_DupValue(ctx, rt->obj);
     gboolean changed = rt->statechange;
-    if (rt->busy) {
-        if (rt->stream_ok) ns_audio_context_close(js->audio_context, rt->token);
-        rt->stream_ok = FALSE;
-        rt->dead = TRUE;
-    } else {
-        ns_wa_rt_free(rt);
-    }
+    ns_wa_rt_drop(js, rt);
     JSValue promise = ns_wa_resolved(ctx);
     if (changed) ns_js_target_fire_event(ctx, obj, "statechange");
     JS_FreeValue(ctx, obj);
@@ -1196,6 +1281,7 @@ ns_webaudio_realtime_init(JSContext *ctx, JSValue a)
     ns_js *js = js_from_ctx(ctx);
     if (!js) return a;
     if (!js->webaudio_contexts) js->webaudio_contexts = g_ptr_array_new();
+    ns_wa_drop_orphans(js);
     if (js->webaudio_contexts->len >= NS_WA_RT_MAX_CONTEXTS) {
         JS_FreeValue(ctx, a);
         return ns_throw_dom_exception(ctx, "NotSupportedError", 9,
@@ -1204,6 +1290,8 @@ ns_webaudio_realtime_init(JSContext *ctx, JSValue a)
     ns_wa_rt *rt = g_new0(ns_wa_rt, 1);
     rt->js = js;
     rt->ctx = JS_DupContext(ctx);
+    JSContext *owner = ns_js_calling_realm(js, ctx);
+    rt->owner = JS_DupContext(owner ? owner : ctx);
     rt->obj = JS_DupValue(ctx, a);
     rt->id = ++js->next_webaudio_id;
     rt->rate = NS_WA_RT_RATE;

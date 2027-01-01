@@ -15,6 +15,20 @@ Significant changes in each release:
   engine itself. It went through the `RegExp` of the top page, which that
   page could replace to read what was typed into a frame of another site.
   An existing checkout needs `meson subprojects update --reset quickjs`.
+* Security: a page can no longer hang the browser through Web Audio.
+  `statechange` handlers, and accessors that the page puts on audio nodes,
+  run under the script time limit; lists of absurd length and very deep
+  graphs are cut short; and `OfflineAudioContext.startRendering()` fails
+  with a `NotSupportedError` when the script time runs out.
+* Scripts in an older text encoding run: a script without a charset of its
+  own is read in the encoding of its page. A page that the server declares
+  as UTF-16 is readable also without a byte order mark.
+* A frame's sound stops when the frame is removed or shows another page.
+* Security: a link opened with the middle button, Ctrl+click or "Open Link"
+  is sent as coming from the page it is on, or from the frame it is in, and
+  not as an address the user typed. `SameSite=Strict` cookies are withheld
+  and the `Referer` and `Sec-Fetch-Site` headers are right. A relative link
+  in a frame also opens relative to that frame.
 * Security: an `Authorization` header that a page sets is no longer sent
   on when the request is redirected to another origin.
 * Security: IP addresses are no longer taken for domain names. Addresses

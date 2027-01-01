@@ -727,6 +727,14 @@ ns_js_interrupt(void *opaque)
     return now > js->eval_deadline_us ? 1 : 0;
 }
 
+/* Whether script would be stopped now: the page is halted or its time is up.
+ * For native loops whose length the page decides. */
+gboolean
+ns_js_interrupt_due(ns_js *js)
+{
+    return ns_js_interrupt(js) != 0;
+}
+
 static int
 ns_js_interrupt_ctx_cb(JSContext *ctx, void *opaque)
 {
@@ -886,6 +894,19 @@ ns_js_budget_pop(ns_js *js, ns_budget_guard *g)
         js->js_monitor_deadline_us = 0;
 }
 
+/* Runs engine work that can call page script, as a callback under the script
+ * time budget. */
+void
+ns_js_run_callback(ns_js *js, void (*fn)(gpointer), gpointer data)
+{
+    ns_budget_guard g = {0};
+    ns_js_budget_push(js, &g);
+    js->callback_depth++;
+    fn(data);
+    js->callback_depth--;
+    ns_js_budget_pop(js, &g);
+}
+
 typedef struct ns_listener {
     const ns_node *target;
     char          *type;
@@ -1022,6 +1043,24 @@ ns_js_realm_detached(const ns_js *js, const JSContext *realm)
     return TRUE;
 }
 
+/* FALSE for the realm of a frame that navigated, or that is no longer in the
+ * page, directly or with a frame around it. */
+gboolean
+ns_js_realm_in_page(ns_js *js, const JSContext *realm)
+{
+    if (!js || !realm) return FALSE;
+    if (ns_js_realm_detached(js, realm)) return FALSE;
+    const ns_node *page = js->main_document ? js->main_document
+                                            : js->current_doc;
+    if (!js->frame_contexts || !page) return TRUE;
+    GHashTableIter it;
+    gpointer iframe, fctx;
+    g_hash_table_iter_init(&it, js->frame_contexts);
+    while (g_hash_table_iter_next(&it, &iframe, &fctx))
+        if (fctx == realm) return ns_node_root(iframe) == ns_node_root(page);
+    return TRUE;
+}
+
 /* The realm whose script is calling the running native function, for
  * identity decisions (origin, cookies, permissions).  Parts of the platform
  * are script in the page realm (data/js/polyfills.js) shared by every
@@ -1030,7 +1069,7 @@ ns_js_realm_detached(const ns_js *js, const JSContext *realm)
  * Taking that for the caller would give a cross-origin frame the page's
  * identity.  When the innermost function is the page's, look past the
  * page's functions; a frame realm found underneath is the caller. */
-static JSContext *
+JSContext *
 ns_js_calling_realm(ns_js *js, JSContext *ctx)
 {
     JSContext *caller = ctx ? JS_GetCallerRealmOrNull(ctx) : NULL;
@@ -12288,16 +12327,19 @@ ns_audio_node_disconnect(JSContext *ctx, JSValueConst this_val,
     if (argc >= 1 && JS_IsObject(argv[0])) {
         JSValue ins = JS_GetPropertyStr(ctx, argv[0], "_inputs");
         if (JS_IsObject(ins)) {
+            ns_js *js = js_from_ctx(ctx);
             uint32_t n = ns_js_array_length(ctx, ins);
             JSValue kept = JS_NewArray(ctx);
-            uint32_t k = 0;
-            for (uint32_t i = 0; i < n; i++) {
+            uint32_t k = 0, i = 0;
+            /* The page can give the list any length. */
+            for (; i < n && !ns_js_interrupt_due(js); i++) {
                 JSValue src = JS_GetPropertyUint32(ctx, ins, i);
-                if (!JS_IsStrictEqual(ctx, src, this_val))
+                if (JS_IsObject(src) && !JS_IsStrictEqual(ctx, src, this_val))
                     JS_SetPropertyUint32(ctx, kept, k++, JS_DupValue(ctx, src));
                 JS_FreeValue(ctx, src);
             }
-            JS_SetPropertyStr(ctx, argv[0], "_inputs", kept);
+            if (i == n) JS_SetPropertyStr(ctx, argv[0], "_inputs", kept);
+            else        JS_FreeValue(ctx, kept);
         }
         JS_FreeValue(ctx, ins);
     }
@@ -12601,8 +12643,8 @@ ns_audio_buffer_getChannelData(JSContext *ctx, JSValueConst this_val,
     return arr;
 }
 
-#define NS_WEBAUDIO_MAX_CHANNELS 32
 #define NS_WEBAUDIO_MAX_SAMPLES  (UINT64_C(1) << 26)
+#define NS_WEBAUDIO_MAX_MIX_FRAMES (UINT64_C(1) << 28)
 
 /* Validates AudioBuffer channel count, total samples and sample rate limits. */
 static gboolean
@@ -12742,17 +12784,24 @@ ns_offline_audio_startRendering(JSContext *ctx, JSValueConst this_val,
     if (!ns_audio_buffer_shape_ok(channels, length, sample_rate))
         return ns_promise_reject_dom(ctx, "NotSupportedError",
             "OfflineAudioContext channel count, length or sample rate out of range");
-    float *mix = g_try_new0(float, (gsize)length);
+    /* A getter on the graph can start another render from within this one. */
+    ns_js *js = js_from_ctx(ctx);
+    float *mix = js && js->webaudio_mix_frames + (guint64)length <=
+                       NS_WEBAUDIO_MAX_MIX_FRAMES
+        ? g_try_new0(float, (gsize)length) : NULL;
     if (!mix)
         return ns_promise_reject_dom(ctx, "NotSupportedError",
             "OfflineAudioContext rendering buffer could not be allocated");
+    js->webaudio_mix_frames += (guint64)length;
+    gboolean rendered;
     JSValue buf = ns_audio_make_buffer(ctx, (uint32_t)channels,
                                        (uint32_t)length, sample_rate);
     ns_bind_fn(ctx, buf, "getChannelData", ns_audio_buffer_getChannelData, 1);
     {
         JSValue dest = JS_GetPropertyStr(ctx, this_val, "destination");
-        if (ns_webaudio_render_offline(ctx, dest, (uint32_t)length,
-                                       sample_rate, mix)) {
+        rendered = ns_webaudio_render_offline(ctx, dest, (uint32_t)length,
+                                              sample_rate, mix);
+        if (rendered) {
             JSValue chans = JS_GetPropertyStr(ctx, buf, "_chans");
             for (int32_t c = 0; c < channels; c++) {
                 JSValue arr = JS_GetPropertyUint32(ctx, chans, (uint32_t)c);
@@ -12772,7 +12821,13 @@ ns_offline_audio_startRendering(JSContext *ctx, JSValueConst this_val,
             JS_FreeValue(ctx, chans);
         }
         g_free(mix);
+        js->webaudio_mix_frames -= (guint64)length;
         JS_FreeValue(ctx, dest);
+    }
+    if (!rendered) {
+        JS_FreeValue(ctx, buf);
+        return ns_promise_reject_dom(ctx, "NotSupportedError",
+            "OfflineAudioContext rendering took too much time");
     }
     JS_SetPropertyStr(ctx, this_val, "state", JS_NewString(ctx, "closed"));
     JSValue oncomplete = JS_GetPropertyStr(ctx, this_val, "oncomplete");
@@ -62051,6 +62106,35 @@ ns_script_source_is_empty(const ns_node *n)
     return TRUE;
 }
 
+/* A fetched script's text when its bytes are not plain UTF-8, else NULL to use
+ * them as they are.  A module is always UTF-8; a classic script is decoded by
+ * its byte order mark, the charset of its response, its charset attribute or
+ * the encoding of its document. */
+static char *
+ns_js_decode_script(ns_js *js, const ns_node *script, const ns_response *resp,
+                    gboolean is_module, gsize *out_len)
+{
+    const char *data = (const char *)resp->body->data;
+    gsize len = resp->body->len;
+    const ns_encoding *enc = NULL;
+    if (!is_module) {
+        g_autofree char *header = ns_encoding_mime_charset(resp->content_type);
+        enc = header ? ns_encoding_for_label(header) : NULL;
+        const char *attr = ns_element_get_attr(script, "charset");
+        if (!enc && attr) enc = ns_encoding_for_label(attr);
+        if (!enc) {
+            g_autofree char *doc = ns_js_node_charset(js, script);
+            enc = doc ? ns_encoding_for_label(doc) : NULL;
+        }
+    }
+    if (!enc) enc = ns_encoding_utf8();
+    gboolean bom = len >= 2 && (guint8)data[0] >= 0xef;
+    if (!bom && ns_encoding_is_utf8(enc) &&
+        g_utf8_validate(data, (gssize)len, NULL))
+        return NULL;
+    return ns_encoding_decode_sniffed(enc, data, len, out_len);
+}
+
 /* Prepares and runs a script: data/blob/external fetch with CSP, nosniff, SRI; or inline. */
 static void
 ns_js_run_script_element(ns_js *js, ns_node *n, const char *origin)
@@ -62210,9 +62294,13 @@ ns_js_run_script_element(ns_js *js, ns_node *n, const char *origin)
                     g_free(line);
                 }
             } else if (resp->body->len > 0) {
+                gsize text_len = resp->body->len;
+                g_autofree char *text =
+                    ns_js_decode_script(js, n, resp, is_module, &text_len);
                 ns_js_eval_script_source(js, n,
-                                         (const char *)resp->body->data,
-                                         resp->body->len, abs_url, is_module);
+                                         text ? text
+                                              : (const char *)resp->body->data,
+                                         text_len, abs_url, is_module);
                 loaded = TRUE;
             } else {
                 loaded = TRUE;
@@ -63804,15 +63892,18 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                                  r->cors_allow_origin)) &&
                     ns_security_sri_check(integrity,
                                           r->body->data, r->body->len)) {
-                    if (r->body->len <= expose_scan_cap &&
-                        !ns_js_iframe_source_is_webpack_chunk((const char *)r->body->data,
-                            r->body->len))
-                        ns_js_iframe_collect_exposed_names(exposed_names, exposed_seen,
-                            (const char *)r->body->data, r->body->len);
-                    ns_iframe_classic_source_add(classic_sources,
-                        (const char *)r->body->data, r->body->len, abs_url, n);
-                    g_string_append_len(concat, (const char *)r->body->data,
-                                        (gssize)r->body->len);
+                    gsize src_len = r->body->len;
+                    g_autofree char *text =
+                        ns_js_decode_script(js, n, r, FALSE, &src_len);
+                    const char *code = text ? text
+                                            : (const char *)r->body->data;
+                    if (src_len <= expose_scan_cap &&
+                        !ns_js_iframe_source_is_webpack_chunk(code, src_len))
+                        ns_js_iframe_collect_exposed_names(exposed_names,
+                            exposed_seen, code, src_len);
+                    ns_iframe_classic_source_add(classic_sources, code, src_len,
+                                                 abs_url, n);
+                    g_string_append_len(concat, code, (gssize)src_len);
                     g_string_append(concat, "\n;\n");
                 }
                 if (r) ns_response_free(r);

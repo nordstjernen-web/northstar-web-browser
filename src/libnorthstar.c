@@ -2706,10 +2706,29 @@ browser_node_is_hyperlink(const ns_node *n)
            ns_node_is_tag(n, NS_TAG_AREA);
 }
 
-/* Resolved href of a link at or near a point (6px probe ring); caller frees. */
-char *
-ns_browser_link_at(ns_browser *browser, int x, int y)
+/* The URL of the frame around node when that is of another origin than the
+ * page, "about:blank" for one without an origin, else NULL; caller frees.
+ * *out_base is the URL that the node's relative URLs resolve against. */
+static char *
+browser_frame_initiator(ns_browser *b, const ns_node *node,
+                        const char **out_base)
 {
+    *out_base = b->base_url;
+    const ns_node *p = ns_node_enclosing_frame(node);
+    if (!p) return NULL;
+    const char *fu = ns_element_get_attr(p, "data-nd-frame-url");
+    gboolean opaque = ns_element_get_attr(p, "data-nd-frame-opaque") != NULL;
+    if (fu && *fu) *out_base = fu;
+    if (opaque || !fu) return g_strdup("about:blank");
+    return ns_url_same_origin(fu, b->base_url) ? NULL : g_strdup(fu);
+}
+
+/* Resolved href of a link at or near a point (6px probe ring), and the URL of
+ * the document it is in; caller frees both. */
+char *
+ns_browser_link_at(ns_browser *browser, int x, int y, char **out_initiator)
+{
+    if (out_initiator) *out_initiator = NULL;
     if (!browser || !browser->layout) return NULL;
 
     static const int kR = 6;
@@ -2725,7 +2744,16 @@ ns_browser_link_at(ns_browser *browser, int x, int y)
         for (const ns_node *a = node; a && (!href || !*href); a = a->parent)
             if (browser_node_is_hyperlink(a))
                 href = ns_element_get_attr(a, "href");
-        if (href && *href) return browser_resolve_navigation(browser, href);
+        if (href && *href) {
+            const char *base = NULL;
+            g_autofree char *initiator =
+                browser_frame_initiator(browser, node, &base);
+            g_autofree char *abs = ns_url_resolve(base, href);
+            if (out_initiator)
+                *out_initiator = g_strdup(initiator ? initiator
+                                                    : browser->base_url);
+            return abs ? browser_resolve_navigation(browser, abs) : NULL;
+        }
     }
     return NULL;
 }
@@ -3546,15 +3574,10 @@ browser_collect_form_entries(ns_browser *b, const ns_node *form,
 static const char *
 browser_take_frame_initiator(ns_browser *b, const ns_node *node)
 {
-    g_clear_pointer(&b->pending_nav_initiator, g_free);
-    const ns_node *p = ns_node_enclosing_frame(node);
-    if (!p) return b->base_url;
-    const char *fu = ns_element_get_attr(p, "data-nd-frame-url");
-    gboolean opaque = ns_element_get_attr(p, "data-nd-frame-opaque") != NULL;
-    if (opaque || !fu || !ns_url_same_origin(fu, b->base_url))
-        b->pending_nav_initiator =
-            g_strdup(opaque || !fu ? "about:blank" : fu);
-    return fu && *fu ? fu : b->base_url;
+    const char *base = NULL;
+    g_free(b->pending_nav_initiator);
+    b->pending_nav_initiator = browser_frame_initiator(b, node, &base);
+    return base;
 }
 
 /* A clicked link's URL, resolved in its own document; the document is

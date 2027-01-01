@@ -44,6 +44,9 @@ struct ns_page_session {
     unsigned char *verify_fb;
     size_t         verify_cap;
     char          *page_nav;
+    char          *page_nav_initiator;  /* its document, when a picked link */
+    char          *picked_link;
+    char          *picked_initiator;
     char          *post_url;
     char          *post_body;
     size_t         post_len;
@@ -187,6 +190,7 @@ session_stash_post(ns_page_session *s, const char *href)
         return;
     free(s->page_nav);
     s->page_nav = (href && *href) ? strdup(href) : NULL;
+    g_clear_pointer(&s->page_nav_initiator, free);
     size_t len = 0;
     char *ct = NULL;
     char *pb = ns_browser_take_post(s->cur, &len, &ct);
@@ -283,6 +287,9 @@ ns_page_session_free(ns_page_session *s)
     }
     session_clear_post(s);
     free(s->page_nav);
+    free(s->page_nav_initiator);
+    free(s->picked_link);
+    free(s->picked_initiator);
     for (int i = 0; i < s->bf_n; i++)
         ns_browser_close(s->bf[i]);
     if (s->cur) {
@@ -358,6 +365,11 @@ ns_page_session_open(ns_page_session *s, const char *url, int width,
     } else {
         free(initiator);
     }
+    if (from_page && s->page_nav_initiator) {
+        free(referrer);
+        referrer = strdup(s->page_nav_initiator);
+    }
+    g_clear_pointer(&s->page_nav_initiator, free);
     if (s->cur) {
         ns_browser *previous = s->cur;
         s->cur = NULL;
@@ -934,7 +946,38 @@ ns_page_session_link_at(ns_page_session *s, int x, int y, char **out_cursor)
         return NULL;
     if (out_cursor)
         *out_cursor = empty_to_null(ns_browser_cursor_at(s->cur, x, y));
-    return empty_to_null(ns_browser_link_at(s->cur, x, y));
+    return empty_to_null(ns_browser_link_at(s->cur, x, y, NULL));
+}
+
+char *
+ns_page_session_pick_link(ns_page_session *s, int x, int y)
+{
+    if (!s)
+        return NULL;
+    g_clear_pointer(&s->picked_link, free);
+    g_clear_pointer(&s->picked_initiator, free);
+    if (!s->cur)
+        return NULL;
+    char *link = empty_to_null(ns_browser_link_at(s->cur, x, y,
+                                                  &s->picked_initiator));
+    s->picked_link = link ? strdup(link) : NULL;
+    return link;
+}
+
+/* A URL that is not the picked link any more (another page was picked from
+ * since) still comes from a page, so it gets an initiator without an origin. */
+void
+ns_page_session_follow_link(ns_page_session *s, const char *url)
+{
+    if (!s || !url)
+        return;
+    gboolean known = s->picked_link && s->picked_initiator &&
+                     strcmp(s->picked_link, url) == 0;
+    free(s->page_nav);
+    s->page_nav = strdup(url);
+    free(s->page_nav_initiator);
+    s->page_nav_initiator = strdup(known ? s->picked_initiator
+                                         : "about:blank");
 }
 
 /* Updates hover state at a point; returns 1 if a repaint is needed, plus link and cursor. */

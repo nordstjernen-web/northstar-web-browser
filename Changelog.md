@@ -20,6 +20,9 @@ Significant changes in each release:
   run under the script time limit; lists of absurd length and very deep
   graphs are cut short; and `OfflineAudioContext.startRendering()` fails
   with a `NotSupportedError` when the script time runs out.
+* Scripts in an older text encoding run: a script without a charset of its
+  own is read in the encoding of its page. A page that the server declares
+  as UTF-16 is readable also without a byte order mark.
 * A frame's sound stops when the frame is removed or shows another page.
 * Security: a link opened with the middle button, Ctrl+click or "Open Link"
   is sent as coming from the page it is on, or from the frame it is in, and

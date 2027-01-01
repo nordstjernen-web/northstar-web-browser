@@ -536,12 +536,14 @@ charset_report(char **charset_out, const char *name)
     if (charset_out && !*charset_out) *charset_out = g_strdup(name);
 }
 
-/* Resolves the charset from Content-Type or the first 1024 bytes; UTF-16 maps to UTF-8. */
+/* Resolves the charset from Content-Type or the first 1024 bytes.  Markup that
+ * can be read to find "utf-16" is not UTF-16, so that one means UTF-8. */
 char *
 ns_html_declared_charset(const char *body, gsize len, const char *content_type)
 {
     char *label = content_type
         ? charset_value_in(content_type, strlen(content_type)) : NULL;
+    gboolean from_header = label != NULL;
     if (!label && body)
         label = charset_value_in(body, len < 1024 ? len : 1024);
     if (!label) return NULL;
@@ -549,7 +551,7 @@ ns_html_declared_charset(const char *body, gsize len, const char *content_type)
     g_free(label);
     if (!enc) return NULL;
     const char *name = ns_encoding_name(enc);
-    if (ns_encoding_is_utf16(enc))
+    if (!from_header && ns_encoding_is_utf16(enc))
         name = "UTF-8";
     else if (strcmp(name, "x-user-defined") == 0)
         name = "windows-1252";

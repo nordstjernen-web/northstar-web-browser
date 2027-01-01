@@ -62106,6 +62106,35 @@ ns_script_source_is_empty(const ns_node *n)
     return TRUE;
 }
 
+/* A fetched script's text when its bytes are not plain UTF-8, else NULL to use
+ * them as they are.  A module is always UTF-8; a classic script is decoded by
+ * its byte order mark, the charset of its response, its charset attribute or
+ * the encoding of its document. */
+static char *
+ns_js_decode_script(ns_js *js, const ns_node *script, const ns_response *resp,
+                    gboolean is_module, gsize *out_len)
+{
+    const char *data = (const char *)resp->body->data;
+    gsize len = resp->body->len;
+    const ns_encoding *enc = NULL;
+    if (!is_module) {
+        g_autofree char *header = ns_encoding_mime_charset(resp->content_type);
+        enc = header ? ns_encoding_for_label(header) : NULL;
+        const char *attr = ns_element_get_attr(script, "charset");
+        if (!enc && attr) enc = ns_encoding_for_label(attr);
+        if (!enc) {
+            g_autofree char *doc = ns_js_node_charset(js, script);
+            enc = doc ? ns_encoding_for_label(doc) : NULL;
+        }
+    }
+    if (!enc) enc = ns_encoding_utf8();
+    gboolean bom = len >= 2 && (guint8)data[0] >= 0xef;
+    if (!bom && ns_encoding_is_utf8(enc) &&
+        g_utf8_validate(data, (gssize)len, NULL))
+        return NULL;
+    return ns_encoding_decode_sniffed(enc, data, len, out_len);
+}
+
 /* Prepares and runs a script: data/blob/external fetch with CSP, nosniff, SRI; or inline. */
 static void
 ns_js_run_script_element(ns_js *js, ns_node *n, const char *origin)
@@ -62265,9 +62294,13 @@ ns_js_run_script_element(ns_js *js, ns_node *n, const char *origin)
                     g_free(line);
                 }
             } else if (resp->body->len > 0) {
+                gsize text_len = resp->body->len;
+                g_autofree char *text =
+                    ns_js_decode_script(js, n, resp, is_module, &text_len);
                 ns_js_eval_script_source(js, n,
-                                         (const char *)resp->body->data,
-                                         resp->body->len, abs_url, is_module);
+                                         text ? text
+                                              : (const char *)resp->body->data,
+                                         text_len, abs_url, is_module);
                 loaded = TRUE;
             } else {
                 loaded = TRUE;
@@ -63859,15 +63892,18 @@ ns_js_run_iframe_scripts(ns_js *js, ns_node *content_root,
                                  r->cors_allow_origin)) &&
                     ns_security_sri_check(integrity,
                                           r->body->data, r->body->len)) {
-                    if (r->body->len <= expose_scan_cap &&
-                        !ns_js_iframe_source_is_webpack_chunk((const char *)r->body->data,
-                            r->body->len))
-                        ns_js_iframe_collect_exposed_names(exposed_names, exposed_seen,
-                            (const char *)r->body->data, r->body->len);
-                    ns_iframe_classic_source_add(classic_sources,
-                        (const char *)r->body->data, r->body->len, abs_url, n);
-                    g_string_append_len(concat, (const char *)r->body->data,
-                                        (gssize)r->body->len);
+                    gsize src_len = r->body->len;
+                    g_autofree char *text =
+                        ns_js_decode_script(js, n, r, FALSE, &src_len);
+                    const char *code = text ? text
+                                            : (const char *)r->body->data;
+                    if (src_len <= expose_scan_cap &&
+                        !ns_js_iframe_source_is_webpack_chunk(code, src_len))
+                        ns_js_iframe_collect_exposed_names(exposed_names,
+                            exposed_seen, code, src_len);
+                    ns_iframe_classic_source_add(classic_sources, code, src_len,
+                                                 abs_url, n);
+                    g_string_append_len(concat, code, (gssize)src_len);
                     g_string_append(concat, "\n;\n");
                 }
                 if (r) ns_response_free(r);

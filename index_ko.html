@@ -35,8 +35,8 @@
 <meta property="og:title" content="Nordstjernen 웹 브라우저">
 <meta property="og:description" content="2026년에 시작된, C로 만든 독립 웹 브라우저.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_ko.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="YouTube 믹스의 노래를 재생 중인 Nordstjernen, 옆에는 재생목록">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="북극성(Polaris)에 관한 위키백과 문서를 표시하는 Nordstjernen">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="YouTube 믹스의 노래를 재생 중인 Nordstjernen, 옆에는 재생목록"></a>
-          <figcaption class="cap">YouTube에서 노래를 재생 중인 Nordstjernen. <a href="screenshots.html">스크린샷 더 보기 &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="북극성(Polaris)에 관한 위키백과 문서를 표시하는 Nordstjernen"></a>
+          <figcaption class="cap">북극성(Polaris)에 관한 위키백과 문서를 표시하는 Nordstjernen. <a href="screenshots.html">스크린샷 더 보기 &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> 출시 &mdash; 보안 검토, 메모리를 덜 쓰고 더 빨리 표시되는 페이지, 그리고 web-platform-tests 전체 스위트의 첫 실행. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">릴리스 노트 &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> 출시 &mdash; 보안 수정, 더 부드러운 동영상과 더 빠른 페이지, 그리고 브라우저 전체의 통일된 디자인. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">릴리스 노트 &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> 출시 &mdash; 자체 JavaScript realm에서 실행되는 교차 출처 프레임, 추가 보안 수정 11건, 고정 표 머리글, 그리고 QuickJS, lexbor, Wuffs 업데이트. <a href="northstar-browser/">Northstar 소개</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">릴리스 노트 &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> 출시 &mdash; 프레임, 서비스 워커, Linux 샌드박스에 대한 보안 수정, 더 빨리 표시되는 페이지, ICU4X 2.4, 그리고 FFmpeg 9.1. <a href="#southstar">Southstar 소개</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">릴리스 노트 &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> 출시 &mdash; 충돌 감시 워치독 제거, 더 빨리 표시되는 페이지, Debian 패키지, 그리고 교차 출처 프레임에 대한 보안 수정. <a href="#weststar">Weststar 소개</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">릴리스 노트 &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>HTML 표준.</b> 동작은 다른 브라우저가 아니라 명세 본문을 기준으로 절 단위로 검증합니다. WHATWG HTML 명세 항목 중 141개를 완전히 구현했고 31개는 부분 구현했으며, 구현되지 않은 항목은 없습니다. 통과율은 <b>91.5%</b>로, <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a>의 <code>html/</code>, <code>dom/</code>, <code>url/</code> 하위 테스트 기준이며 <code>css/</code>는 73.2%입니다(2026년 10월 기준) &mdash; 자세한 내용은 <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>를 참고하세요.</p>
         <p class="feature"><b>보안.</b> 각 사이트는 저마다 샌드박스된 렌더러 프로세스에서 실행됩니다 &mdash; Linux에서는 seccomp + Landlock, macOS에서는 Seatbelt 프로필, Windows에서는 프로세스 완화 정책을 사용합니다. JavaScript 엔진과 WebAssembly 엔진 어디에도 JIT가 없습니다.</p>
         <p class="feature"><b>미니멀리즘.</b> 브라우저 전체는 포함된 외부 라이브러리와 생성된 리소스를 제외하면 프로젝트 자체의 C 코드와 헤더로 약 315,000줄, HTML 및 URL 파서용 Rust 코드로 약 9,000줄입니다 &mdash; 한 사람이 처음부터 끝까지 읽고 감사할 수 있을 만큼 작습니다.</p>
-        <p class="feature"><b>강력한 기능.</b> 안전한 Rust로 작성한 자체 HTML5 파서, 힙을 강화한 QuickJS, 스레드를 지원하는 WebAssembly, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2(워커에서도 지원)와 WebGPU, Service Workers, Streams, 그리고 uBlock Origin Lite 같은 WebExtensions를 갖췄습니다. 인라인 <code>&lt;video&gt;</code> &mdash; MPEG-1, WebM, 그리고 운영체제의 디코더를 통한 MP4 &mdash; 는 HLS, DASH, 자막을 지원하며, SMIL 애니메이션을 지원하는 SVG, MathML, PDF.js 뷰어도 제공합니다.</p>
-        <p class="feature"><b>자동화.</b> <code>nordstjernen --mcp</code>를 사용하면 로컬 에이전트가 창을 읽고 조작할 수 있으며 &mdash; 허용하기 전까지는 꺼져 있고, 루프백 전용이며, 토큰으로 인증합니다 &mdash; <code>--webdriver</code>는 Selenium 등 테스트 프레임워크를 위해 W3C WebDriver를 제공합니다. 브라우저 자체에는 AI 어시스턴트가 없습니다.</p>
+        <p class="feature"><b>강력한 기능.</b> 안전한 Rust로 작성한 자체 HTML5 파서, 힙을 강화한 QuickJS, 스레드를 지원하는 WebAssembly, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2(워커에서도 지원)와 WebGPU, Service Workers, Streams, 그리고 uBlock Origin Lite 같은 WebExtensions를 갖췄습니다. 인라인 <code>&lt;video&gt;</code> &mdash; WebM, 그리고 운영체제의 디코더를 통한 MP4 &mdash; 는 HLS, DASH, 자막을 지원하며, SMIL 애니메이션을 지원하는 SVG, MathML, PDF.js 뷰어도 제공합니다.</p>
+        <p class="feature"><b>자동화.</b> <code>nordstjernen --mcp</code>를 사용하면 로컬 에이전트가 창을 읽고 조작할 수 있으며 &mdash; 허용하기 전까지는 꺼져 있고, 루프백 전용이며, 토큰으로 인증합니다 &mdash; <code>--webdriver</code>는 Selenium 등 테스트 프레임워크를 위해 W3C WebDriver를 제공합니다. 브라우저 자체에는 AI 모델이 없습니다.</p>
         <p class="feature"><b>인쇄.</b> <code>Ctrl+P</code>를 누르면 <code>@media print</code>, <code>@page</code>, 페이지 나눔에 따라 페이지를 나눈 뒤 운영체제 고유의 인쇄 대화 상자로 넘깁니다. <code>--export=pdf:FILE</code>을 사용하면 프린터 없이도 같은 페이지를 링크까지 포함해 PDF로 저장할 수 있습니다.</p>
         <p class="feature"><b>빠른 속도.</b> 트리 내에서 관리하는 Pango 포크인 web-text-lib은 셰이핑된 텍스트를 여러 레이아웃에 걸쳐 캐시하여, 표가 많은 페이지에서 레이아웃 시간을 24% 줄입니다. HTTP/3 업그레이드는 연결 시간 초과로 멈추는 대신 alt-svc 캐시를 거치므로, Acid3가 15.5초가 아닌 2.2초 만에 로드됩니다.</p>
         <p class="feature"><b>개인정보 보호.</b> 텔레메트리도, 업데이트 확인 요청도 없으며, 클라이언트 힌트에는 Chrome이 아닌 Nordstjernen이라고 표시됩니다. 서드파티 쿠키는 차단되고, 링크의 추적 매개변수는 제거되며, 세이프 브라우징은 Google에 4바이트 해시 접두사만 보낼 뿐 주소는 절대 보내지 않습니다.</p>

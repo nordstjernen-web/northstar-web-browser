@@ -35,8 +35,8 @@
 <meta property="og:title" content="متصفح الويب Nordstjernen">
 <meta property="og:description" content="متصفح ويب مستقل مكتوب بلغة C، بدأ العمل عليه عام 2026.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_ar.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen يشغّل أغنية من مزيج على YouTube، وبجانبها قائمة التشغيل">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen يعرض مقالة ويكيبيديا عن نجم القطب (Polaris)">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen يشغّل أغنية من مزيج على YouTube، وبجانبها قائمة التشغيل"></a>
-          <figcaption class="cap">Nordstjernen يشغّل أغنية على YouTube. <a href="screenshots.html">المزيد من لقطات الشاشة &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen يعرض مقالة ويكيبيديا عن نجم القطب (Polaris)"></a>
+          <figcaption class="cap">Nordstjernen يعرض مقالة ويكيبيديا عن نجم القطب (Polaris). <a href="screenshots.html">المزيد من لقطات الشاشة &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">صدر Nordstjernen <b>1.0.56</b> &mdash; مراجعة أمنية، وصفحات تستهلك ذاكرة أقل وتظهر أسرع، وأول تشغيل لمجموعة web-platform-tests كاملة. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">ملاحظات الإصدار &raquo;</a></p>
+        <p class="release-line">صدر Nordstjernen <b>1.0.61</b> &mdash; إصلاحات أمنية، وفيديو أكثر سلاسة وصفحات أسرع، وتصميم واحد للمتصفح كله. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">ملاحظات الإصدار &raquo;</a></p>
         <p class="release-line">صدر Northstar <b>1.0.30</b> &mdash; إطارات المصادر الأخرى في realm خاص بها لـ JavaScript، وأحد عشر إصلاحًا أمنيًا إضافيًا، ورؤوس جداول ثابتة، وتحديث QuickJS وlexbor وWuffs. <a href="northstar-browser/">حول Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">ملاحظات الإصدار &raquo;</a></p>
         <p class="release-line">صدر Southstar <b>1.0.13</b> &mdash; إصلاحات أمنية للإطارات وservice workers وصندوق الحماية في Linux، وصفحات تظهر أسرع، وICU4X 2.4 وFFmpeg 9.1. <a href="#southstar">حول Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">ملاحظات الإصدار &raquo;</a></p>
         <p class="release-line">صدر Weststar <b>1.0.2</b> &mdash; إزالة مراقب الأعطال، وصفحات تظهر أسرع، وحزمة Debian، وإصلاحات أمنية لإطارات المصادر الأخرى. <a href="#weststar">حول Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">ملاحظات الإصدار &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>معيار HTML.</b> يُقاس السلوك بنص المواصفة نفسه، قسمًا بعد قسم، لا بمتصفح آخر: 141 بندًا من مواصفة WHATWG HTML منفّذة بالكامل، و31 جزئيًا، ولا يوجد بند غائب. ويجتاز <b>91.5%</b> من الاختبارات الفرعية <code>html/</code> و<code>dom/</code> و<code>url/</code> في <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a>، و73.2% من <code>css/</code> (أكتوبر 2026) &mdash; راجع <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p class="feature"><b>آمن.</b> يعمل كل موقع في عملية عرض خاصة به داخل صندوق رمل &mdash; seccomp + Landlock على Linux، وملف تعريف Seatbelt على macOS، وسياسات تخفيف المخاطر للعمليات على Windows. ولا يوجد JIT في محرك JavaScript ولا في محرك WebAssembly.</p>
         <p class="feature"><b>البساطة.</b> يبلغ حجم المتصفح نحو 315,000 سطر من شيفرة C وملفات الترويسة الخاصة بالمشروع، إضافة إلى نحو 9,000 سطر من Rust لمحللي HTML وURL، باستثناء المكتبات المضمّنة والملفات المولّدة &mdash; وهو حجم صغير بما يكفي ليقرأه شخص واحد ويدققه من أوله إلى آخره.</p>
-        <p class="feature"><b>قدرات واسعة.</b> محلل HTML5 خاص به مكتوب بلغة Rust الآمنة، ونسخة من QuickJS ذات كومة محصّنة، وWebAssembly مع الخيوط، وCSS Typed OM، وWebGL&nbsp;1&nbsp;&amp;&nbsp;2 (في workers أيضًا) وWebGPU، وService Workers وStreams، وإضافات WebExtensions مثل uBlock Origin Lite. ويدعم <code>&lt;video&gt;</code> المضمّن &mdash; MPEG-1 وWebM، وMP4 عبر مفكّكات الترميز في نظام التشغيل &mdash; مع HLS وDASH والترجمات، إضافة إلى SVG مع رسوم SMIL المتحركة، وMathML، وعارض PDF.js.</p>
-        <p class="feature"><b>الأتمتة.</b> يتيح <code>nordstjernen --mcp</code> لوكيل محلي قراءة النافذة والتحكم فيها &mdash; معطّل حتى تسمح به، وعبر عنوان الاسترجاع المحلي فقط، وبمصادقة بالرمز المميز &mdash; ويقدّم <code>--webdriver</code> خدمة W3C WebDriver لـ Selenium وأطر الاختبار الأخرى. أما المتصفح نفسه فلا يحتوي على مساعد ذكاء اصطناعي.</p>
+        <p class="feature"><b>قدرات واسعة.</b> محلل HTML5 خاص به مكتوب بلغة Rust الآمنة، ونسخة من QuickJS ذات كومة محصّنة، وWebAssembly مع الخيوط، وCSS Typed OM، وWebGL&nbsp;1&nbsp;&amp;&nbsp;2 (في workers أيضًا) وWebGPU، وService Workers وStreams، وإضافات WebExtensions مثل uBlock Origin Lite. ويدعم <code>&lt;video&gt;</code> المضمّن &mdash; WebM، وMP4 عبر مفكّكات الترميز في نظام التشغيل &mdash; مع HLS وDASH والترجمات، إضافة إلى SVG مع رسوم SMIL المتحركة، وMathML، وعارض PDF.js.</p>
+        <p class="feature"><b>الأتمتة.</b> يتيح <code>nordstjernen --mcp</code> لوكيل محلي قراءة النافذة والتحكم فيها &mdash; معطّل حتى تسمح به، وعبر عنوان الاسترجاع المحلي فقط، وبمصادقة بالرمز المميز &mdash; ويقدّم <code>--webdriver</code> خدمة W3C WebDriver لـ Selenium وأطر الاختبار الأخرى. أما المتصفح نفسه فلا يحتوي على أي نموذج ذكاء اصطناعي.</p>
         <p class="feature"><b>الطباعة.</b> يقسّم <code>Ctrl+P</code> الصفحة إلى صفحات مطبوعة وفق <code>@media print</code> و<code>@page</code> وفواصل الصفحات، ثم يسلّمها إلى مربع حوار الطباعة الخاص بنظام التشغيل. ويكتب <code>--export=pdf:FILE</code> الصفحات نفسها إلى ملف PDF، مع روابطها، دون الحاجة إلى طابعة.</p>
         <p class="feature"><b>سريع.</b> تخزّن web-text-lib، وهي نسخة متفرعة من Pango ضمن شجرة المشروع، النصوص المشكَّلة مؤقتًا عبر عمليات التخطيط، فتخفّض زمن التخطيط بنسبة 24% في الصفحات الغنية بالجداول. وتمر الترقية إلى HTTP/3 عبر ذاكرة alt-svc المؤقتة بدلًا من التوقف عند مهلة الاتصال: يُحمَّل Acid3 في 2.2 ثانية بدلًا من 15.5.</p>
         <p class="feature"><b>خاص.</b> لا قياس عن بُعد، ولا طلبات للتحقق من التحديثات، وتلميحات العميل تذكر اسم Nordstjernen لا Chrome. ملفات تعريف الارتباط التابعة لجهات خارجية محظورة، ومعلمات التتبع تُزال من الروابط، ولا ترسل ميزة التصفح الآمن إلى Google سوى بادئة تجزئة من 4 بايت، ولا ترسل العنوان أبدًا.</p>

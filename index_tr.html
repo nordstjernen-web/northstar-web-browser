@@ -35,8 +35,8 @@
 <meta property="og:title" content="Nordstjernen Web Tarayıcısı">
 <meta property="og:description" content="2026'da başlatılmış, C ile yazılmış bağımsız bir web tarayıcısı.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_tr.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen, bir YouTube miksinden şarkı çalarken; yanında oynatma listesi">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen, Kutup Yıldızı (Polaris) hakkındaki Vikipedi maddesini gösterirken">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen, bir YouTube miksinden şarkı çalarken; yanında oynatma listesi"></a>
-          <figcaption class="cap">Nordstjernen, YouTube'da bir şarkı çalarken. <a href="screenshots.html">daha fazla ekran görüntüsü &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen, Kutup Yıldızı (Polaris) hakkındaki Vikipedi maddesini gösterirken"></a>
+          <figcaption class="cap">Nordstjernen, Kutup Yıldızı (Polaris) hakkındaki Vikipedi maddesini gösterirken. <a href="screenshots.html">daha fazla ekran görüntüsü &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> yayımlandı &mdash; bir güvenlik incelemesi, daha az bellek kullanan ve daha çabuk görünen sayfalar ve web-platform-tests paketinin tamamının ilk kez çalıştırılması. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">Sürüm notları &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> yayımlandı &mdash; güvenlik düzeltmeleri, daha akıcı video ve daha hızlı sayfalar ile tüm tarayıcı için tek bir tasarım. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">Sürüm notları &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> yayımlandı &mdash; başka kaynaklı çerçeveler artık kendi JavaScript realm'inde, on bir güvenlik düzeltmesi daha, yapışkan tablo başlıkları ve güncellenen QuickJS, lexbor ve Wuffs. <a href="northstar-browser/">Northstar hakkında</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Sürüm notları &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> yayımlandı &mdash; çerçeveler, service worker'lar ve Linux korumalı alanı için güvenlik düzeltmeleri, daha çabuk görünen sayfalar, ICU4X 2.4 ve FFmpeg 9.1. <a href="#southstar">Southstar hakkında</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">Sürüm notları &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> yayımlandı &mdash; çökme bekçisi kaldırıldı, sayfalar daha çabuk görünüyor, bir Debian paketi ve başka kaynaklı çerçeveler için güvenlik düzeltmeleri. <a href="#weststar">Weststar hakkında</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">Sürüm notları &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>HTML Standardı.</b> Davranış başka bir tarayıcıya göre değil, bölüm bölüm spesifikasyon metnine göre ölçülür: WHATWG HTML spesifikasyonundaki 141 satır tamamen, 31 satır kısmen uygulanmıştır ve eksik olan yoktur. <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> içindeki <code>html/</code>, <code>dom/</code> ve <code>url/</code> alt testlerinin <b>%91,5</b>'ini ve <code>css/</code> alt testlerinin %73,2'sini geçer (Ekim 2026) &mdash; bkz. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p class="feature"><b>Güvenli.</b> Her site, korumalı alanda çalışan kendi oluşturucu işleminde çalışır &mdash; Linux'ta seccomp + Landlock, macOS'ta bir Seatbelt profili, Windows'ta işlem azaltma ilkeleri. Ne JavaScript ne de WebAssembly motorunda JIT vardır.</p>
         <p class="feature"><b>Minimalizm.</b> Tarayıcı, harici kütüphaneler ve üretilmiş dosyalar hariç yaklaşık 315.000 satır proje C kodu ve başlık dosyası ile HTML ve URL ayrıştırıcıları için yaklaşık 9.000 satır Rust kodundan oluşur &mdash; tek bir kişinin baştan sona okuyup denetleyebileceği kadar küçüktür.</p>
-        <p class="feature"><b>Yetenekli.</b> Güvenli Rust ile yazılmış kendi HTML5 ayrıştırıcısı, yığını sıkılaştırılmış bir QuickJS, iş parçacıklı WebAssembly, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (worker'larda da) ve WebGPU, Service Workers ve Streams, ayrıca uBlock Origin Lite gibi WebExtensions. Satır içi <code>&lt;video&gt;</code> &mdash; MPEG-1, WebM ve işletim sisteminin kod çözücüleri aracılığıyla MP4 &mdash; HLS, DASH ve altyazı desteğiyle; ayrıca SMIL animasyonlu SVG, MathML ve bir PDF.js görüntüleyici.</p>
-        <p class="feature"><b>Otomasyon.</b> <code>nordstjernen --mcp</code>, yerel bir ajanın pencereyi okumasına ve yönetmesine olanak tanır &mdash; izin verilene kadar kapalıdır, yalnızca loopback üzerinden çalışır ve token ile kimlik doğrular &mdash; <code>--webdriver</code> ise Selenium ve diğer test çerçeveleri için W3C WebDriver sunar. Tarayıcının kendisinde yapay zekâ asistanı yoktur.</p>
+        <p class="feature"><b>Yetenekli.</b> Güvenli Rust ile yazılmış kendi HTML5 ayrıştırıcısı, yığını sıkılaştırılmış bir QuickJS, iş parçacıklı WebAssembly, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (worker'larda da) ve WebGPU, Service Workers ve Streams, ayrıca uBlock Origin Lite gibi WebExtensions. Satır içi <code>&lt;video&gt;</code> &mdash; WebM ve işletim sisteminin kod çözücüleri aracılığıyla MP4 &mdash; HLS, DASH ve altyazı desteğiyle; ayrıca SMIL animasyonlu SVG, MathML ve bir PDF.js görüntüleyici.</p>
+        <p class="feature"><b>Otomasyon.</b> <code>nordstjernen --mcp</code>, yerel bir ajanın pencereyi okumasına ve yönetmesine olanak tanır &mdash; izin verilene kadar kapalıdır, yalnızca loopback üzerinden çalışır ve token ile kimlik doğrular &mdash; <code>--webdriver</code> ise Selenium ve diğer test çerçeveleri için W3C WebDriver sunar. Tarayıcının kendisinde yapay zekâ modeli yoktur.</p>
         <p class="feature"><b>Yazdırma.</b> <code>Ctrl+P</code>, sayfayı <code>@media print</code>, <code>@page</code> ve sayfa sonlarına göre sayfalara böler ve sayfaları işletim sisteminin kendi yazdırma iletişim kutusuna gönderir. <code>--export=pdf:FILE</code> aynı sayfaları, bağlantılarıyla birlikte, yazıcıya gerek kalmadan bir PDF'ye yazar.</p>
         <p class="feature"><b>Hızlı.</b> Kaynak ağacındaki Pango çatalı web-text-lib, şekillendirilmiş metni yerleşimler arasında önbelleğe alır ve tablo ağırlıklı sayfalarda yerleşim süresini %24 kısaltır. HTTP/3 yükseltmeleri bağlantı zaman aşımında takılıp kalmak yerine alt-svc önbelleği üzerinden yapılır: Acid3, 15,5 yerine 2,2 saniyede yüklenir.</p>
         <p class="feature"><b>Gizlilik.</b> Telemetri yok, güncelleme sorgusu yok; istemci ipuçları da Chrome'u değil Nordstjernen'i bildirir. Üçüncü taraf çerezler engellenir, bağlantılardaki izleme parametreleri temizlenir ve Safe Browsing, Google'a adresi asla göndermez, yalnızca 4 baytlık bir karma ön eki gönderir.</p>

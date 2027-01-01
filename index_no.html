@@ -35,8 +35,8 @@
 <meta property="og:title" content="Nordstjernen nettleser">
 <meta property="og:description" content="En uavhengig nettleser i C, påbegynt i 2026.">
 <meta property="og:url" content="https://www.nordstjernen.org/index_no.html">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-57.png">
-<meta property="og:image:alt" content="Nordstjernen spiller av en sang fra en YouTube-miks, med spillelisten ved siden av">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/screenshot-1-0-61.png">
+<meta property="og:image:alt" content="Nordstjernen viser Wikipedia-artikkelen om Polaris, Nordstjernen">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -46,9 +46,9 @@
   "name": "Nordstjernen",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Windows, macOS, Linux, FreeBSD, NetBSD, Android",
-  "softwareVersion": "1.0.56",
+  "softwareVersion": "1.0.61",
   "url": "https://www.nordstjernen.org/",
-  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56",
+  "downloadUrl": "https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61",
   "license": ["https://www.gnu.org/licenses/gpl-3.0.html", "https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/License.md"],
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -97,11 +97,11 @@
 
 
         <figure class="shot">
-          <a href="screenshots/screenshot-1-0-57.png"><img src="screenshots/screenshot-1-0-57.png" width="1209" height="879" alt="Nordstjernen spiller av en sang fra en YouTube-miks, med spillelisten ved siden av"></a>
-          <figcaption class="cap">Nordstjernen spiller av en sang på YouTube. <a href="screenshots.html">flere skjermbilder &raquo;</a></figcaption>
+          <a href="screenshots/screenshot-1-0-61.png"><img src="screenshots/screenshot-1-0-61.png" width="1290" height="940" alt="Nordstjernen viser Wikipedia-artikkelen om Polaris, Nordstjernen"></a>
+          <figcaption class="cap">Nordstjernen viser Wikipedia-artikkelen om Polaris, Nordstjernen. <a href="screenshots.html">flere skjermbilder &raquo;</a></figcaption>
         </figure>
 
-        <p class="release-line">Nordstjernen <b>1.0.56</b> er ute &mdash; en sikkerhetsgjennomgang, sider som bruker mindre minne og vises raskere, og den første kjøringen av hele web-platform-tests. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.56">Utgivelsesnotater &raquo;</a></p>
+        <p class="release-line">Nordstjernen <b>1.0.61</b> er ute &mdash; sikkerhetsrettelser, jevnere video og raskere sider, og ett felles design for hele nettleseren. <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/releases/tag/1.0.61">Utgivelsesnotater &raquo;</a></p>
         <p class="release-line">Northstar <b>1.0.30</b> er ute &mdash; rammer fra andre opphav i et eget JavaScript-realm, elleve sikkerhetsrettelser til, klebrige tabelloverskrifter, og oppdatert QuickJS, lexbor og Wuffs. <a href="northstar-browser/">Om Northstar</a> &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Utgivelsesnotater &raquo;</a></p>
         <p class="release-line">Southstar <b>1.0.13</b> er ute &mdash; sikkerhetsrettelser for rammer, service workers og Linux-sandkassen, sider som vises raskere, ICU4X 2.4 og FFmpeg 9.1. <a href="#southstar">Om Southstar</a> &middot; <a href="https://github.com/nordstjernen-web/southstar-browser/releases/tag/1.0.13">Utgivelsesnotater &raquo;</a></p>
         <p class="release-line">Weststar <b>1.0.2</b> er ute &mdash; krasjvakten er fjernet, sider vises raskere, en Debian-pakke, og sikkerhetsrettelser for rammer fra andre opphav. <a href="#weststar">Om Weststar</a> &middot; <a href="https://github.com/nordstjernen-web/weststar-sdl-browser/releases/tag/1.0.2">Utgivelsesnotater &raquo;</a></p>
@@ -110,8 +110,8 @@
         <p class="feature"><b>HTML-standarden.</b> Oppførselen måles mot spesifikasjonsteksten, seksjon for seksjon, og ikke mot en annen nettleser: 141 rader i WHATWG HTML-spesifikasjonen er fullt implementert, 31 delvis og ingen mangler. Den består <b>91,5&nbsp;%</b> av deltestene i <a href="https://github.com/web-platform-tests/wpt">Web Platform Tests</a> for <code>html/</code>, <code>dom/</code> og <code>url/</code>, og 73,2&nbsp;% for <code>css/</code> (oktober 2026) &mdash; se <a href="https://github.com/nordstjernen-web/nordstjernen-sol-browser/blob/main/docs/HTML-compatibility.md">docs/HTML-compatibility.md</a>.</p>
         <p class="feature"><b>Sikker.</b> Hvert nettsted kjører i sin egen isolerte rendringsprosess &mdash; seccomp + Landlock på Linux, en Seatbelt-profil på macOS og prosessbegrensningspolicyer (process mitigation policies) på Windows. Verken JavaScript- eller WebAssembly-motoren har JIT.</p>
         <p class="feature"><b>Minimalisme.</b> Nettleseren består av om lag 315&nbsp;000 linjer C og headerfiler skrevet i prosjektet, pluss om lag 9&nbsp;000 linjer Rust for HTML- og URL-parserne, utenom medfølgende biblioteker og genererte filer &mdash; lite nok til at én person kan lese og revidere alt fra ende til annen.</p>
-        <p class="feature"><b>Kapabel.</b> Egen HTML5-parser i trygg Rust, en heap-herdet QuickJS, WebAssembly med tråder, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (også i workers) og WebGPU, Service Workers og Streams, og WebExtensions som uBlock Origin Lite. Innebygd <code>&lt;video&gt;</code> &mdash; MPEG-1, WebM, og MP4 via operativsystemets dekodere &mdash; med HLS, DASH og teksting, i tillegg til SVG med SMIL-animasjon, MathML og en PDF.js-visning.</p>
-        <p class="feature"><b>Automatisering.</b> <code>nordstjernen --mcp</code> lar en lokal agent lese og styre vinduet &mdash; avslått til det blir tillatt, kun via loopback og med tokenautentisering &mdash; og <code>--webdriver</code> tilbyr W3C WebDriver for Selenium og andre testrammeverk. Selve nettleseren har ingen KI-assistent.</p>
+        <p class="feature"><b>Kapabel.</b> Egen HTML5-parser i trygg Rust, en heap-herdet QuickJS, WebAssembly med tråder, CSS Typed OM, WebGL&nbsp;1&nbsp;&amp;&nbsp;2 (også i workers) og WebGPU, Service Workers og Streams, og WebExtensions som uBlock Origin Lite. Innebygd <code>&lt;video&gt;</code> &mdash; WebM, og MP4 via operativsystemets dekodere &mdash; med HLS, DASH og teksting, i tillegg til SVG med SMIL-animasjon, MathML og en PDF.js-visning.</p>
+        <p class="feature"><b>Automatisering.</b> <code>nordstjernen --mcp</code> lar en lokal agent lese og styre vinduet &mdash; avslått til det blir tillatt, kun via loopback og med tokenautentisering &mdash; og <code>--webdriver</code> tilbyr W3C WebDriver for Selenium og andre testrammeverk. Selve nettleseren har ingen KI-modell.</p>
         <p class="feature"><b>Utskrift.</b> <code>Ctrl+P</code> deler siden inn i sider med <code>@media print</code>, <code>@page</code> og sideskift og sender arkene til operativsystemets egen utskriftsdialog. <code>--export=pdf:FILE</code> skriver de samme sidene til en PDF, med lenker, uten skriver.</p>
         <p class="feature"><b>Rask.</b> web-text-lib, den medfølgende Pango-forken, mellomlagrer formet tekst på tvers av layoutrunder og kutter layouttiden med 24&nbsp;% på tabelltunge sider. HTTP/3-oppgraderinger går via alt-svc-hurtigbufferen i stedet for å henge på et tidsavbrudd ved tilkobling: Acid3 lastes på 2,2 sekunder i stedet for 15,5.</p>
         <p class="feature"><b>Privat.</b> Ingen telemetri, ingen oppdateringspinger, og client hints som oppgir Nordstjernen i stedet for Chrome. Tredjepartsinformasjonskapsler blokkeres, sporingsparametere fjernes fra lenker, og Safe Browsing sender Google bare et 4-byte hash-prefiks, aldri adressen.</p>

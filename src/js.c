@@ -33453,8 +33453,21 @@ ns_element_insertAdjacentElement(JSContext *ctx, JSValueConst this_val,
     int chk = ns_insert_adjacent_check(ctx, self, pos, FALSE, child);
     if (chk <= 0) { JS_FreeCString(ctx, pos); return chk < 0 ? JS_EXCEPTION : JS_NULL; }
     ns_js *_j = js_from_ctx(ctx);
-    if (_j && child->parent) ns_node_iters_pre_remove(_j, child);
-    if (_j) g_hash_table_remove(_j->orphan_nodes, child);
+    if (child != self && !ns_node_ancestor_or_self(self, child)) {
+        if (_j && child->parent) {
+            ns_node_iters_pre_remove(_j, child);
+            ns_ce_disconnect_subtree(_j, child);
+            /* A disconnectedCallback may have reshaped the tree. */
+            chk = ns_insert_adjacent_check(ctx, self, pos, FALSE, child);
+            if (chk <= 0) {
+                JS_FreeCString(ctx, pos);
+                return chk < 0 ? JS_EXCEPTION : JS_NULL;
+            }
+            ns_js_record_move_removal(_j, child);
+        }
+        if (child->parent) ns_node_remove(child);
+        if (_j) g_hash_table_remove(_j->orphan_nodes, child);
+    }
     ns_node *parent = NULL;
     gboolean ok = ns_insert_adjacent_node(self, pos, child, &parent);
     JS_FreeCString(ctx, pos);
@@ -33574,6 +33587,22 @@ ns_args_to_node_sequence(ns_js *js, int argc, JSValueConst *argv,
     return seq;
 }
 
+/* Throws HierarchyRequestError and returns TRUE if an argument is a real
+ * document: only a fragment's children may be moved out of it. */
+static gboolean
+ns_args_reject_document(JSContext *ctx, int argc, JSValueConst *argv)
+{
+    for (int i = 0; i < argc; i++) {
+        const ns_node *n = ns_unwrap_element(argv[i]);
+        if (n && n->kind == NS_NODE_DOCUMENT && !(n->flags & NS_NODE_FRAGMENT)) {
+            ns_throw_dom_exception(ctx, "HierarchyRequestError", 3,
+                "a Document cannot be inserted");
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
 /* ChildNode.before(): inserts the converted nodes before this node. */
 static JSValue
 ns_element_before(JSContext *ctx, JSValueConst this_val,
@@ -33586,6 +33615,10 @@ ns_element_before(JSContext *ctx, JSValueConst this_val,
     if (!self->parent) {
         ns_args_strings_free(strs, argc);
         return JS_UNDEFINED;
+    }
+    if (ns_args_reject_document(ctx, argc, argv)) {
+        ns_args_strings_free(strs, argc);
+        return JS_EXCEPTION;
     }
     ns_js *_j = js_from_ctx(ctx);
     GPtrArray *seq = ns_args_to_node_sequence(_j, argc, argv, strs,
@@ -33620,6 +33653,10 @@ ns_element_after(JSContext *ctx, JSValueConst this_val,
     if (!self->parent) {
         ns_args_strings_free(strs, argc);
         return JS_UNDEFINED;
+    }
+    if (ns_args_reject_document(ctx, argc, argv)) {
+        ns_args_strings_free(strs, argc);
+        return JS_EXCEPTION;
     }
     ns_node *parent = self->parent;
     ns_js *_j = js_from_ctx(ctx);
@@ -33668,6 +33705,10 @@ ns_element_replaceWith(JSContext *ctx, JSValueConst this_val,
     if (!self->parent) {
         ns_args_strings_free(strs, argc);
         return JS_UNDEFINED;
+    }
+    if (ns_args_reject_document(ctx, argc, argv)) {
+        ns_args_strings_free(strs, argc);
+        return JS_EXCEPTION;
     }
     ns_node *parent = self->parent;
     ns_js *_j = js_from_ctx(ctx);

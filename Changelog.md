@@ -6,6 +6,11 @@ Significant changes in each release:
 =======
 * Security: changing `withCredentials` on an `XMLHttpRequest` after
   `send()` no longer changes which response headers the page may read.
+* Security: `insertAdjacentElement()` takes an element out of its old place
+  the way other moves do, so `querySelectorAll()` no longer returns one
+  that has left the document and may be freed. `before()`, `after()` and
+  `replaceWith()` refuse a `Document` with `HierarchyRequestError`; they
+  emptied it.
 * Security: an `Authorization` header that a page sets is no longer sent
   on when the request is redirected to another origin.
 * Security: IP addresses are no longer taken for domain names. Addresses

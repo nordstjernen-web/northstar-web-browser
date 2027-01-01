@@ -21,6 +21,11 @@ Significant changes in each release:
   graphs are cut short; and `OfflineAudioContext.startRendering()` fails
   with a `NotSupportedError` when the script time runs out.
 * A frame's sound stops when the frame is removed or shows another page.
+* Security: a link opened with the middle button, Ctrl+click or "Open Link"
+  is sent as coming from the page it is on, or from the frame it is in, and
+  not as an address the user typed. `SameSite=Strict` cookies are withheld
+  and the `Referer` and `Sec-Fetch-Site` headers are right. A relative link
+  in a frame also opens relative to that frame.
 * Security: an `Authorization` header that a page sets is no longer sent
   on when the request is redirected to another origin.
 * Security: IP addresses are no longer taken for domain names. Addresses

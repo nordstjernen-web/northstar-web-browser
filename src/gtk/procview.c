@@ -99,6 +99,7 @@ typedef struct {
     gboolean inspect;
     gboolean history;
     gboolean user_activated;
+    gboolean from_link;
     gboolean caret_active;
     gboolean force_full;
     gint64  frame_time_us;
@@ -257,6 +258,7 @@ struct NsProcView {
     gboolean    deferred_record;
     gboolean    deferred_history;
     gboolean    deferred_user_activated;
+    gboolean    deferred_from_link;
 
     int         js_redirects;
 
@@ -735,6 +737,8 @@ run_load(NsProcView *v, ns_page_session *s, Req *req)
 {
     Res *res = res_new(v, RES_PAGE, req->seq);
     ns_page_info pg;
+    if (req->from_link)
+        ns_page_session_follow_link(s, req->url);
     if (ns_page_session_open(s, req->url, req->vw, req->vh, pv_settle_ms(),
                              req->history, req->user_activated, &pg) == 0 &&
         pg.ok) {
@@ -867,9 +871,9 @@ run_req(gpointer data)
         } else if (req->action == ACT_CONTEXT) {
             res->prevented = ns_page_session_contextmenu(s, req->x, req->y);
             if (!res->prevented)
-                res->href = ns_page_session_link_at(s, req->x, req->y, NULL);
+                res->href = ns_page_session_pick_link(s, req->x, req->y);
         } else {
-            res->href = ns_page_session_link_at(s, req->x, req->y, NULL);
+            res->href = ns_page_session_pick_link(s, req->x, req->y);
         }
         post(res);
         break;
@@ -1831,7 +1835,7 @@ static void pv_perm_resolve(NsProcView *v, gboolean allow);
 /* Starts a navigation: invalidates all in-flight requests, resets state, posts REQ_LOAD. */
 static void
 do_load(NsProcView *v, const char *url, gboolean record, gboolean history,
-        gboolean user_activated)
+        gboolean user_activated, gboolean from_link)
 {
     if (!url || !*url)
         return;
@@ -1888,6 +1892,7 @@ do_load(NsProcView *v, const char *url, gboolean record, gboolean history,
         v->deferred_record = record;
         v->deferred_history = history;
         v->deferred_user_activated = user_activated;
+        v->deferred_from_link = from_link;
         return;
     }
     v->last_vp_w = vw;
@@ -1901,13 +1906,22 @@ do_load(NsProcView *v, const char *url, gboolean record, gboolean history,
     req->vh = layout_px(vh);
     req->history = history;
     req->user_activated = user_activated;
+    req->from_link = from_link;
     push_req(v, req);
 }
 
 void
 ns_proc_view_load(NsProcView *v, const char *url)
 {
-    do_load(v, url, TRUE, FALSE, TRUE);
+    do_load(v, url, TRUE, FALSE, TRUE, FALSE);
+}
+
+/* Loads a link of the page: unlike an address the user typed, it is sent as
+ * coming from that page. */
+static void
+load_link(NsProcView *v, const char *url)
+{
+    do_load(v, url, TRUE, FALSE, TRUE, TRUE);
 }
 
 gboolean ns_proc_view_can_back(NsProcView *v) { return v->hist_index > 0; }
@@ -1925,7 +1939,8 @@ ns_proc_view_back(NsProcView *v)
         return;
     v->hist_index--;
     post_emit(v, NS_PROC_EVT_HISTORY, NULL);
-    do_load(v, g_ptr_array_index(v->history, v->hist_index), FALSE, TRUE, TRUE);
+    do_load(v, g_ptr_array_index(v->history, v->hist_index), FALSE, TRUE, TRUE,
+            FALSE);
 }
 
 void
@@ -1935,7 +1950,8 @@ ns_proc_view_forward(NsProcView *v)
         return;
     v->hist_index++;
     post_emit(v, NS_PROC_EVT_HISTORY, NULL);
-    do_load(v, g_ptr_array_index(v->history, v->hist_index), FALSE, TRUE, TRUE);
+    do_load(v, g_ptr_array_index(v->history, v->hist_index), FALSE, TRUE, TRUE,
+            FALSE);
 }
 
 /* Reloads the current history entry, or the current URL when history is empty. */
@@ -1944,9 +1960,9 @@ ns_proc_view_reload(NsProcView *v)
 {
     if (v->hist_index >= 0 && v->hist_index < (int)v->history->len)
         do_load(v, g_ptr_array_index(v->history, v->hist_index), FALSE, FALSE,
-                TRUE);
+                TRUE, FALSE);
     else if (v->current_url)
-        do_load(v, v->current_url, FALSE, FALSE, TRUE);
+        do_load(v, v->current_url, FALSE, FALSE, TRUE, FALSE);
 }
 
 void
@@ -2109,7 +2125,7 @@ on_result(gpointer data)
         if (res->nav && *res->nav) {
             if (v->js_redirects < NS_PROC_MAX_JS_REDIRECTS) {
                 v->js_redirects++;
-                do_load(v, res->nav, v->pending_record, FALSE, FALSE);
+                do_load(v, res->nav, v->pending_record, FALSE, FALSE, FALSE);
                 goto done;
             }
             post_emit(v, NS_PROC_EVT_STATUS,
@@ -2202,7 +2218,7 @@ on_result(gpointer data)
         if (current && res->ok && res->nav && *res->nav &&
             v->js_redirects < NS_PROC_MAX_JS_REDIRECTS) {
             v->js_redirects++;
-            do_load(v, res->nav, FALSE, FALSE, FALSE);
+            do_load(v, res->nav, FALSE, FALSE, FALSE, FALSE);
         }
         if (current && res->ok && res->camera && *res->camera)
             pv_perm_bar_show(v, REQ_CAMERA, res->camera);
@@ -2291,7 +2307,7 @@ on_result(gpointer data)
                 pv_set_named_cursor(area, res->cursor ? res->cursor : "pointer");
             if (res->action == ACT_NAVIGATE) {
                 navigated = TRUE;
-                ns_proc_view_load(v, res->href);
+                load_link(v, res->href);
             }
         } else {
             post_emit(v, NS_PROC_EVT_STATUS, "");
@@ -2515,7 +2531,7 @@ on_resize(GtkDrawingArea *area, int width, int height, gpointer data)
         gboolean hist = v->deferred_history;
         gboolean activated = v->deferred_user_activated;
         v->deferred_url = NULL;
-        do_load(v, u, rec, hist, activated);
+        do_load(v, u, rec, hist, activated, v->deferred_from_link);
         g_free(u);
         return;
     }
@@ -2905,7 +2921,7 @@ on_ctx_open_link(GSimpleAction *a, GVariant *p, gpointer ud)
     (void)a; (void)p;
     NsProcView *v = ud;
     if (v->ctx_link && *v->ctx_link)
-        ns_proc_view_load(v, v->ctx_link);
+        load_link(v, v->ctx_link);
 }
 
 static void

@@ -78,6 +78,11 @@ void ns_page_session_invalidate_frame(ns_page_session *s);
 
 char *ns_page_session_link_at(ns_page_session *s, int x, int y,
                               char **out_cursor);
+/* The link under the context menu or a middle click.  The document it is in
+ * is remembered, and ns_page_session_follow_link() makes it the initiator of
+ * the next ns_page_session_open() of that URL. */
+char *ns_page_session_pick_link(ns_page_session *s, int x, int y);
+void  ns_page_session_follow_link(ns_page_session *s, const char *url);
 int   ns_page_session_hover(ns_page_session *s, int x, int y,
                             char **out_href, char **out_cursor);
 char *ns_page_session_click(ns_page_session *s, int x, int y, int mods);

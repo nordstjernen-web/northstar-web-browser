@@ -50,7 +50,8 @@ int ns_browser_take_damage(ns_browser *browser, int scroll_x, int scroll_y,
                            GArray *out_rects);
 int ns_browser_scroll_blit_bands(ns_browser *browser, GArray *out_bands);
 
-char *ns_browser_link_at(ns_browser *browser, int x, int y);
+char *ns_browser_link_at(ns_browser *browser, int x, int y,
+                         char **out_initiator);
 char *ns_browser_cursor_at(ns_browser *browser, int x, int y);
 char *ns_browser_press(ns_browser *browser, int x, int y, int mods);
 char *ns_browser_release_click(ns_browser *browser, int *out_changed);

@@ -94,6 +94,7 @@ struct ns_js {
     GPtrArray    *webaudio_contexts;
     guint         webaudio_poll_source;
     guint         next_webaudio_id;
+    guint64       webaudio_mix_frames;
     guint         media_task_source;
     ns_js_scroll_to_cb scroll_to_cb;
     gpointer      scroll_to_user_data;
@@ -390,6 +391,11 @@ void ns_js_mse_teardown(ns_js *js);
 void ns_js_mse_install(JSContext *ctx, JSValueConst global);
 const ns_box *ns_box_find_by_dom(const ns_box *root, const ns_node *target);
 uint32_t ns_js_array_length(JSContext *ctx, JSValueConst arr);
+#define NS_WEBAUDIO_MAX_CHANNELS 32
+gboolean ns_js_interrupt_due(ns_js *js);
+JSContext *ns_js_calling_realm(ns_js *js, JSContext *ctx);
+void     ns_js_run_callback(ns_js *js, void (*fn)(gpointer), gpointer data);
+gboolean ns_js_realm_in_page(ns_js *js, const JSContext *realm);
 gboolean ns_webaudio_render_offline(JSContext *ctx, JSValueConst destination,
                                     uint32_t frames, double rate, float *out);
 void     ns_webaudio_bind_param(JSContext *ctx, JSValueConst param);

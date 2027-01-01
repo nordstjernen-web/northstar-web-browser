@@ -1065,7 +1065,26 @@ ns_net_referer_for(const char *url, const char *top_url,
     return out;
 }
 
-/* Schemeful site (scheme + registrable domain via PSL, plus port); caller frees. */
+/* TRUE if a URL's host is an IP address, which has no parent domain: the
+ * Public Suffix List would take its last two numbers for one. */
+gboolean
+ns_host_is_ip(const char *host)
+{
+    return host && (*host == '[' || g_hostname_is_ip_address(host));
+}
+
+/* Registrable domain of a lower-case host, a pointer into it; NULL if it
+ * has none, as with an IP address. */
+const char *
+ns_host_registrable_domain(const char *host)
+{
+    if (!host || ns_host_is_ip(host)) return NULL;
+    const psl_ctx_t *psl = psl_builtin();
+    return psl ? psl_registrable_domain(psl, host) : NULL;
+}
+
+/* Schemeful site (scheme + registrable domain via PSL, plus port), with the
+ * whole host where there is no such domain; caller frees. */
 char *
 ns_url_site_from(const char *url)
 {
@@ -1075,8 +1094,7 @@ ns_url_site_from(const char *url)
      * one. */
     if (!p || !p->protocol || !p->hostname || !*p->hostname) return NULL;
     g_autofree char *lower = g_ascii_strdown(p->hostname, -1);
-    const psl_ctx_t *psl = psl_builtin();
-    const char *reg = psl ? psl_registrable_domain(psl, lower) : NULL;
+    const char *reg = ns_host_registrable_domain(lower);
     const char *site_host = (reg && *reg) ? reg : p->hostname;
     if (p->port && *p->port)
         return g_strdup_printf("%s://%s:%s", p->protocol, site_host, p->port);
@@ -1654,7 +1672,8 @@ ns_net_cookie_partitions_free(void)
     if (partitions) g_hash_table_destroy(partitions);
 }
 
-/* RFC 6265 domain match: host equals the domain or is a subdomain of it. */
+/* RFC 6265 domain match: host equals the domain or is a subdomain of it. An
+ * IP address matches only itself. */
 static gboolean
 cookie_domain_matches(const char *cookie_domain, const char *host)
 {
@@ -1663,7 +1682,8 @@ cookie_domain_matches(const char *cookie_domain, const char *host)
     return dl > 0 &&
            (g_ascii_strcasecmp(host, d) == 0 ||
             (hl > dl && host[hl - dl - 1] == '.' &&
-             g_ascii_strcasecmp(host + hl - dl, d) == 0));
+             g_ascii_strcasecmp(host + hl - dl, d) == 0 &&
+             !ns_host_is_ip(host)));
 }
 
 /* TRUE if a Netscape cookie line applies to host, path and scheme and is unexpired. */
@@ -5092,9 +5112,7 @@ synthesize_about_response(const char *url, const char *top_url,
         g_autofree char *engine_host_lower = NULL;
         if (engine_host && *engine_host) {
             engine_host_lower = g_ascii_strdown(engine_host, -1);
-            const psl_ctx_t *psl = psl_builtin();
-            const char *reg =
-                psl ? psl_registrable_domain(psl, engine_host_lower) : NULL;
+            const char *reg = ns_host_registrable_domain(engine_host_lower);
             search_name = (reg && *reg) ? reg
                 : (g_str_has_prefix(engine_host, "www.") ? engine_host + 4
                                                          : engine_host);

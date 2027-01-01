@@ -126,7 +126,8 @@ disables the suite.
 ## Origin isolation
 
 - **Partitioning.** Cookies and the HTTP cache are partitioned per
-  top-level site (via the Public Suffix List). Requests inside a frame are
+  top-level site (via the Public Suffix List; an IP address is a site of its
+  own). Requests inside a frame are
   keyed by the page's site; third-party cookies are blocked by default
   (`cookie_policy`), for network requests and `document.cookie` alike. A
   document with an opaque origin is a third party everywhere: its requests

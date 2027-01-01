@@ -61,6 +61,8 @@ Severity weighs what an attacker gains against what they need first. Medium mean
 
 ### 3. IP addresses treated as registrable domains (medium)
 
+**Status.** Fixed in 1.0.36.
+
 **Problem.** `ns_url_site_from` passes every host to `psl_registrable_domain` without checking for an IP address. The library treats the last two numbers as a domain, so `192.168.1.1` and `203.0.1.1` both become the site `1.1`.
 
 **Impact.** An attacker who controls a server whose address ends in the same two numbers as a router or internal server is treated as the same site. Their page can send requests to that device with the user's cookies, and can set cookies that the device will receive.

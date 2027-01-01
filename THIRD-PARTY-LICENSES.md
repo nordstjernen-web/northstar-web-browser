@@ -403,6 +403,9 @@ and separable:
   values.
 - `subprojects/packagefiles/quickjs-date-parse-unicode-space.patch` —
   `Date.parse` reads every white space character as a space.
+- `subprojects/packagefiles/quickjs-test-pattern.patch` — adds
+  `JS_TestPattern()`, which matches a regular expression without running
+  script.
 
 Meson applies them to the fetched sources at `meson setup`; the wrap
 files name them under `diff_files`. QuickJS ships no meson

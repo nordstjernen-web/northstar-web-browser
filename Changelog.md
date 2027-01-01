@@ -11,6 +11,10 @@ Significant changes in each release:
   that has left the document and may be freed. `before()`, `after()` and
   `replaceWith()` refuse a `Document` with `HierarchyRequestError`; they
   emptied it.
+* Security: the `pattern` attribute of a form field is matched by the
+  engine itself. It went through the `RegExp` of the top page, which that
+  page could replace to read what was typed into a frame of another site.
+  An existing checkout needs `meson subprojects update --reset quickjs`.
 * Security: an `Authorization` header that a page sets is no longer sent
   on when the request is redirected to another origin.
 * Security: IP addresses are no longer taken for domain names. Addresses

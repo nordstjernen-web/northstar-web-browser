@@ -3,7 +3,7 @@ url = https://github.com/bellard/quickjs.git
 revision = f0fd61a8dcbd85ab6cacd6fb48bef919c0bb6930
 depth = 1
 patch_directory = quickjs
-diff_files = quickjs-external-buffer-transfer.patch, quickjs-cross-realm-compile-check.patch, quickjs-caller-realm-outside.patch, quickjs-pending-job-context.patch, quickjs-repoint-arraybuffer.patch, quickjs-reset-global-lexicals.patch, quickjs-regexp-legacy-statics.patch, quickjs-function-caller.patch, quickjs-serialize-map-set-regexp.patch, quickjs-date-parse-unicode-space.patch
+diff_files = quickjs-external-buffer-transfer.patch, quickjs-cross-realm-compile-check.patch, quickjs-caller-realm-outside.patch, quickjs-pending-job-context.patch, quickjs-repoint-arraybuffer.patch, quickjs-reset-global-lexicals.patch, quickjs-regexp-legacy-statics.patch, quickjs-function-caller.patch, quickjs-serialize-map-set-regexp.patch, quickjs-date-parse-unicode-space.patch, quickjs-test-pattern.patch
 
 [provide]
 quickjs = quickjs_dep

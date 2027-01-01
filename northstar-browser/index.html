@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Northstar Browser &middot; the free-software web browser written in C</title>
-<meta name="description" content="Northstar is a minimalist web browser written in C, started in 2026 - one window, one page, one process, about 238,000 lines of original C. Free software under the GNU GPL v3 or later. Runs on Linux, macOS and Windows. No telemetry, no JIT, no AI.">
+<meta name="description" content="Northstar is a minimalist web browser written in C, started in 2026 - one window, one page, one process, about 239,000 lines of original C. Free software under the GNU GPL v3 or later. Runs on Linux, macOS and Windows. No telemetry, no JIT, no AI.">
 <link rel="canonical" href="https://www.nordstjernen.org/northstar-browser/">
 <meta name="theme-color" content="#070d3a">
 <meta property="og:type" content="website">
@@ -13,8 +13,8 @@
 <meta property="og:title" content="Northstar Browser">
 <meta property="og:description" content="A minimalist, free-software web browser written in C. One window, one page, one process. No telemetry, no JIT.">
 <meta property="og:url" content="https://www.nordstjernen.org/northstar-browser/">
-<meta property="og:image" content="https://www.nordstjernen.org/screenshots/northstar-1-0-30.png">
-<meta property="og:image:alt" content="Northstar 1.0.30 playing a YouTube music video of Marie Lafor&ecirc;t, below the classic labelled toolbar">
+<meta property="og:image" content="https://www.nordstjernen.org/screenshots/northstar-1-0-35.png">
+<meta property="og:image:alt" content="Northstar 1.0.35 showing the Wikipedia article on Ursa Minor, the constellation of the North Star, below the classic labelled toolbar">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/svg+xml" href="../assets/nordstjernen.svg">
 <script type="application/ld+json">
@@ -24,9 +24,9 @@
   "name": "Northstar Browser",
   "applicationCategory": "BrowserApplication",
   "operatingSystem": "Linux, macOS, Windows, FreeBSD, NetBSD",
-  "softwareVersion": "1.0.30",
+  "softwareVersion": "1.0.35",
   "url": "https://www.nordstjernen.org/northstar-browser/",
-  "downloadUrl": "https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30",
+  "downloadUrl": "https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.35",
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
 }
@@ -71,13 +71,13 @@
   <main class="content">
 
         <h1 id="about" style="color:#003366;">Northstar Browser</h1>
-        <p class="lead">Northstar is a minimalist web browser written in C, started in 2026. One window, one page, one process &mdash; about 238,000 lines of original C, small enough for one person to read and audit end-to-end. It carries no upstream browser engine: no Gecko, no WebKit, no Blink. It is free software under the <b>GNU General Public License, version 3 or later</b>, and it runs on Linux, macOS, the BSDs and Windows &mdash; on Windows from the <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.</p>
+        <p class="lead">Northstar is a minimalist web browser written in C, started in 2026. One window, one page, one process &mdash; about 239,000 lines of original C, small enough for one person to read and audit end-to-end. It carries no upstream browser engine: no Gecko, no WebKit, no Blink. It is free software under the <b>GNU General Public License, version 3 or later</b>, and it runs on Linux, macOS, the BSDs and Windows &mdash; on Windows from the <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>.</p>
 
-        <p class="release-line">Northstar Browser version 1.0.30 released! It is a security release: frames from another origin now run in a JavaScript realm of their own, eleven further security fixes are in, sticky table headers work, and QuickJS, lexbor and Wuffs are updated. 1.0.29 removed the crash watchdog, fixed two high-severity bugs from the December security audit and several memory leaks, and took the faster line wrapping of Pango 1.59.0. <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">More info here</a>.</p>
+        <p class="release-line">Northstar Browser version 1.0.35 released! It is a security release, and updating is recommended: it fixes memory-safety bugs in WebGL, audio, video and WebAssembly, keeps frames from reaching the page around them, checks downloads with Safe Browsing, and tightens the Linux and macOS sandboxes. Chinese and Japanese input methods work on Linux. 1.0.34 added Norwegian, Danish and Swedish, 1.0.32 moved MP3 to the operating system&rsquo;s decoder, and 1.0.31 brought a Fedora package. <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.35">More info here</a>.</p>
 
         <figure class="shot">
-          <a href="../screenshots/northstar-1-0-30.png"><img src="../screenshots/northstar-1-0-30.png" width="1240" height="857" alt="Northstar 1.0.30 playing a YouTube music video of Marie Lafor&ecirc;t, below the classic labelled toolbar"></a>
-          <figcaption class="cap">Northstar 1.0.30 playing a YouTube video &mdash; one window, one page, the classic labelled toolbar. <a href="../screenshots.html">more screenshots &raquo;</a></figcaption>
+          <a href="../screenshots/northstar-1-0-35.png"><img src="../screenshots/northstar-1-0-35.png" width="1290" height="940" alt="Northstar 1.0.35 showing the Wikipedia article on Ursa Minor, the constellation of the North Star, below the classic labelled toolbar"></a>
+          <figcaption class="cap">Northstar 1.0.35 showing Wikipedia&rsquo;s article on Ursa Minor &mdash; one window, one page, the classic labelled toolbar. <a href="../screenshots.html">more screenshots &raquo;</a></figcaption>
         </figure>
 
         <div class="features">
@@ -102,9 +102,9 @@
           <li><b>Networking</b> over HTTP/2 with <a href="https://curl.se">libcurl</a> &mdash; HTTP/3 when the linked libcurl provides it, reached through the alt-svc cache rather than by stalling on a QUIC connect &mdash; with HSTS, CSP, subresource-integrity checks and partitioned cookies.</li>
           <li><b>Images</b> &mdash; PNG/APNG, GIF, BMP, JPEG and WebP decode through <a href="https://github.com/google/wuffs">Wuffs</a>, AVIF through libavif when available, and SVG is rendered in-engine, with SMIL animation. <b>PDFs</b> open in a viewer built on Mozilla&rsquo;s PDF.js, run as ordinary page script with an opaque origin, so it cannot read the hosting site&rsquo;s cookies or storage.</li>
           <li><b>WebGL 1 and 2</b> &mdash; since 1.0.26, through the system&rsquo;s OpenGL driver inside the browser process, with shaders translated by glslang; it can be turned off in Settings.</li>
-          <li><b>Media</b> &mdash; <code>&lt;audio&gt;</code> decodes in the browser process (MP3, MP2, AAC, Ogg Opus/Vorbis) and plays through SDL3, alongside a Web Audio graph. <code>&lt;video&gt;</code> plays MPEG-1, decoded in-tree by the same pl_mpeg that handles MP2 audio &mdash; an ISO standard whose patents have expired, so it costs no dependency and no licence. Since 1.0.13 streaming sites play through Media Source Extensions: fragmented MP4 and WebM are demuxed in-tree, a decoder thread per video decodes AV1, VP9 or H.264 a few frames ahead &mdash; since 1.0.20 through GStreamer on Linux and Media Foundation on Windows by default, with libdav1d, libvpx and OpenH264 as the built-in fallback &mdash; and the sound decodes AAC-LC (in-tree) or Opus. A plain MP4 or WebM file in <code>&lt;video src&gt;</code> is fetched progressively with HTTP range requests and plays the same way, and <code>controls</code> draws a play/pause button, seek bar, time and mute button.</li>
+          <li><b>Media</b> &mdash; <code>&lt;audio&gt;</code> decodes in the browser process (MP2, AAC, Ogg Opus/Vorbis, and since 1.0.32 MP3 through GStreamer on Linux or Media Foundation on Windows) and plays through SDL3, alongside a Web Audio graph. <code>&lt;video&gt;</code> plays MPEG-1, decoded in-tree by the same pl_mpeg that handles MP2 audio &mdash; an ISO standard whose patents have expired, so it costs no dependency and no licence. Since 1.0.13 streaming sites play through Media Source Extensions: fragmented MP4 and WebM are demuxed in-tree, a decoder thread per video decodes AV1, VP9 or H.264 a few frames ahead &mdash; since 1.0.20 through GStreamer on Linux and Media Foundation on Windows by default, with libdav1d, libvpx and OpenH264 as the built-in fallback &mdash; and the sound decodes AAC-LC (in-tree) or Opus. A plain MP4 or WebM file in <code>&lt;video src&gt;</code> is fetched progressively with HTTP range requests and plays the same way, and <code>controls</code> draws a play/pause button, seek bar, time and mute button.</li>
           <li><b>WebAssembly</b> &mdash; the JavaScript API over a vendored <a href="https://github.com/bytecodealliance/wasm-micro-runtime">WAMR</a> fast interpreter, with no JIT. <b>MathML</b> &mdash; a minimalist presentation-MathML renderer. <b>Spell checking</b> &mdash; optional, via Enchant.</li>
-          <li><b>The browser itself</b> &mdash; a classic labelled toolbar, an address bar that suggests from bookmarks and history as you type, bookmarks, find-in-page, Save Page As (<code>Ctrl+S</code>), save as image, history, a JavaScript console, settings, page zoom, a dark theme that follows the desktop, a UI and built-in pages in 40 languages that follow the operating system, and a headless mode used for testing and for rendering a page from the command line.</li>
+          <li><b>The browser itself</b> &mdash; a classic labelled toolbar, an address bar that suggests from bookmarks and history as you type, bookmarks, find-in-page, Save Page As (<code>Ctrl+S</code>), save as image, history, a JavaScript console, settings, page zoom, a dark theme that follows the desktop, a UI and built-in pages in 43 languages that follow the operating system, and a headless mode used for testing and for rendering a page from the command line.</li>
         </ul>
 
         <h2 id="differences">what it leaves out</h2>
@@ -115,17 +115,17 @@
         <h2 id="specs">specifications</h2>
         <div class="table-scroll">
         <table class="spec">
-          <caption class="sr-only">Technical specifications of Northstar 1.0.30</caption>
+          <caption class="sr-only">Technical specifications of Northstar 1.0.35</caption>
           <tr><th scope="row">version</th>
-              <td><b>1.0.30</b> &mdash; released 13 December 2026 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">release notes</a></td></tr>
+              <td><b>1.0.35</b> &mdash; released 1 January 2027 &middot; <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.35">release notes</a></td></tr>
           <tr><th scope="row">character</th>
               <td>minimalist GPL edition of the Nordstjernen project &middot; single window, single page, single process</td></tr>
           <tr><th scope="row">language</th>
-              <td>C &middot; ~238 kLOC original, excluding the vendored web-text-lib, WAMR, Wuffs and audio decoders &middot; GTK&nbsp;4 shell &middot; fully auditable</td></tr>
+              <td>C &middot; ~239 kLOC original, excluding web-text-lib and the third-party libraries &middot; GTK&nbsp;4 shell &middot; fully auditable</td></tr>
           <tr><th scope="row">html / css</th>
-              <td><a href="https://github.com/lexbor/lexbor">lexbor</a> at upstream master <code>a3ef349</code>, after v3.0.1 (parser, WHATWG URL, selectors) &middot; the engine's own cascade and layout</td></tr>
+              <td><a href="https://github.com/lexbor/lexbor">lexbor</a> at upstream master <code>9bca27e</code>, after v3.0.1 (parser, WHATWG URL, selectors) &middot; the engine's own cascade and layout</td></tr>
           <tr><th scope="row">javascript</th>
-              <td><a href="https://bellard.org/quickjs/">QuickJS</a> at master <code>1cbb32a</code>, patched &mdash; bytecode interpreter, no JIT &middot; the only engine since 1.0.28, when quickjs-ng was dropped</td></tr>
+              <td><a href="https://bellard.org/quickjs/">QuickJS</a> at master <code>f0fd61a</code>, patched &mdash; bytecode interpreter, no JIT &middot; the only engine since 1.0.28, when quickjs-ng was dropped</td></tr>
           <tr><th scope="row">text</th>
               <td>web-text-lib &mdash; the vendored Pango fork (formerly ns-pango) with a cross-layout shaping cache, shared with Nordstjernen &middot; HarfBuzz &middot; FriBidi</td></tr>
           <tr><th scope="row">webassembly</th>
@@ -133,7 +133,7 @@
           <tr><th scope="row">images</th>
               <td><a href="https://github.com/google/wuffs">Wuffs</a> 0.4.0-alpha.13 (PNG / APNG / GIF / BMP / JPEG / WebP) &middot; AVIF via libavif (optional) &middot; SVG rendered in-engine, with SMIL animation &middot; PDFs in a sandboxed PDF.js viewer</td></tr>
           <tr><th scope="row">media</th>
-              <td>MPEG-1 <code>&lt;video&gt;</code> via <a href="https://github.com/phoboslab/pl_mpeg">pl_mpeg</a> &middot; Media Source Extensions and progressive MP4/WebM &mdash; AV1, VP9 and H.264 through GStreamer (Linux) or Media Foundation (Windows), else libdav1d, libvpx and OpenH264 &middot; AAC-LC and Opus &middot; audio &mdash; MP3, MP2, AAC, Ogg Opus/Vorbis, played through SDL3 &middot; Web Audio graph</td></tr>
+              <td>MPEG-1 <code>&lt;video&gt;</code> via <a href="https://github.com/phoboslab/pl_mpeg">pl_mpeg</a> &middot; Media Source Extensions and progressive MP4/WebM &mdash; AV1, VP9 and H.264 through GStreamer (Linux) or Media Foundation (Windows), else libdav1d, libvpx and OpenH264 &middot; AAC-LC and Opus &middot; audio &mdash; MP2, AAC, Ogg Opus/Vorbis, and MP3 through GStreamer or Media Foundation, played through SDL3 &middot; Web Audio graph</td></tr>
           <tr><th scope="row">printing</th>
               <td><code>Ctrl+P</code> through <code>GtkPrintOperation</code> &mdash; CUPS, Win32 or Cocoa &middot; <code>@media print</code>, <code>@page</code> sheet sizes and margins, and the <code>break-*</code> properties &middot; <code>--export=pdf:FILE</code> to a multi-page PDF</td></tr>
           <tr><th scope="row">extensions</th>
@@ -143,7 +143,7 @@
           <tr><th scope="row">ai</th>
               <td>none &mdash; no AI assistant and no AI-style web APIs, by design</td></tr>
           <tr><th scope="row">ui</th>
-              <td><a href="https://www.gtk.org">GTK 4</a> (&ge;&nbsp;4.14; &ge;&nbsp;4.22.1 on Windows) &middot; dark theme follows the desktop &middot; 40 UI languages</td></tr>
+              <td><a href="https://www.gtk.org">GTK 4</a> (&ge;&nbsp;4.14; &ge;&nbsp;4.22.1 on Windows) &middot; dark theme follows the desktop &middot; 43 UI languages</td></tr>
           <tr><th scope="row">network</th>
               <td><a href="https://curl.se">libcurl</a> &ge;&nbsp;8.5 &middot; HTTP/2 &middot; HTTP/3 through the alt-svc cache when the linked libcurl provides it &middot; request deduplication and reusable preloads &middot; <code>Vary</code>-aware caching</td></tr>
           <tr><th scope="row">hardening</th>
@@ -163,19 +163,23 @@
         <p>See the <a href="../specs.html">side-by-side comparison of Nordstjernen, Northstar and Southstar</a>.</p>
 
         <h2 id="download">download</h2>
-        <p>Latest release: Northstar <b>1.0.30</b> &mdash; released 13 December 2026, with Windows on the
-        <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a> and an AppImage for Linux.
-        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">full release notes &raquo;</a></p>
+        <p>Latest release: Northstar <b>1.0.35</b> &mdash; released 1 January 2027, with Windows on the
+        <a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a>, an AppImage for Linux and a Fedora package in COPR.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.35">full release notes &raquo;</a></p>
 
         <table class="spec dl">
-          <caption class="sr-only">Northstar 1.0.30 downloads</caption>
+          <caption class="sr-only">Northstar 1.0.35 downloads</caption>
           <tr>
             <th scope="row">Windows</th>
             <td><a href="https://apps.microsoft.com/detail/9P39ZB79JV0T">Microsoft Store</a></td>
           </tr>
           <tr>
             <th scope="row">Linux AppImage</th>
-            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.30/northstar-1.0.30-x86_64.AppImage">northstar-1.0.30-x86_64.AppImage</a> &mdash; <code>chmod +x</code> and run</td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.35/northstar-1.0.35-x86_64.AppImage">northstar-1.0.35-x86_64.AppImage</a> &mdash; <code>chmod +x</code> and run</td>
+          </tr>
+          <tr>
+            <th scope="row">Fedora 44, 45, Rawhide</th>
+            <td><code>sudo dnf copr enable andreasrosdal/northstar-browser &amp;&amp; sudo dnf install northstar</code> &mdash; from <a href="https://copr.fedorainfracloud.org/coprs/andreasrosdal/northstar-browser/">COPR</a> (1.0.33)</td>
           </tr>
           <tr>
             <th scope="row">Ubuntu 26.10</th>
@@ -187,9 +191,9 @@
           </tr>
           <tr>
             <th scope="row">Source</th>
-            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.30.tar.gz">1.0.30.tar.gz</a> &middot;
-                <a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.30.zip">1.0.30.zip</a> &middot;
-                <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.30/SHA256SUMS">SHA256SUMS</a></td>
+            <td><a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.35.tar.gz">1.0.35.tar.gz</a> &middot;
+                <a href="https://github.com/nordstjernen-web/northstar-web-browser/archive/refs/tags/1.0.35.zip">1.0.35.zip</a> &middot;
+                <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/download/1.0.35/SHA256SUMS">SHA256SUMS</a></td>
           </tr>
           <tr>
             <th scope="row">All releases</th>
@@ -197,7 +201,7 @@
           </tr>
         </table>
 
-        <p><a class="btn-red" href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Download Northstar 1.0.30 &raquo;</a></p>
+        <p><a class="btn-red" href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.35">Download Northstar 1.0.35 &raquo;</a></p>
 
         <h2 id="build">build and run</h2>
         <p>Linux is the primary platform. On Debian or Ubuntu, install the development
@@ -229,15 +233,35 @@
         <p>Meson feature options include <code>-Davif=disabled</code>, <code>-Daudio=disabled</code>, <code>-Dwebgl=disabled</code>,
         <code>-Dwasm=disabled</code>, <code>-Dgstreamer=disabled</code>, <code>-Dmediafoundation=disabled</code>, <code>-Dav1=disabled</code>,
         <code>-Dvp9=disabled</code> and <code>-Dh264=disabled</code> for smaller builds.
-        WAMR, Wuffs, pl_mpeg, minimp3 and web-text-lib are vendored in-tree; web-text-lib&rsquo;s renamed
-        symbols are what let it sit beside the system Pango that GTK loads. lexbor takes a system
-        copy whenever the build finds one new enough and falls back to a pinned upstream subproject; QuickJS is always
-        the pinned, patched subproject. Full instructions are in the
+        pl_mpeg and web-text-lib are vendored in-tree; web-text-lib&rsquo;s renamed
+        symbols are what let it sit beside the system Pango that GTK loads. lexbor and Wuffs take a system
+        copy whenever the build finds one new enough and fall back to a pinned upstream subproject; QuickJS and WAMR are
+        always the pinned, patched subprojects. Full instructions are in the
         <a href="https://github.com/nordstjernen-web/northstar-web-browser">README</a> and
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/blob/main/docs/building.md">docs/building.md</a>.</p>
 
         <h2 id="news">news</h2>
         <ul class="news">
+        <li><time class="date" datetime="2027-01-01">01&nbsp;JAN&nbsp;2027</time> &middot;
+        Northstar <b>1.0.35</b> released &mdash; a security release, and updating is recommended: memory-safety fixes in WebGL, audio, video and WebAssembly; frames kept from reaching the page around them or sending its cookies; downloads checked with Safe Browsing; an address bar that is harder to spoof; and tighter Linux and macOS sandboxes. Chinese and Japanese input methods work with IBus on Linux, two crashes are fixed, and QuickJS and lexbor are updated.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.35">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-23">23&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.34</b> released &mdash; Norwegian, Danish and Swedish translations; lexbor updated, with an out-of-bounds read and integer overflows fixed; and fixes for building on an 80486 and for a crash on 32-bit x86 Linux.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.34">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-21">21&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.33</b> released &mdash; a packaging release: the browser has one name, <code>northstar</code>; the source archive no longer carries third-party test pages; and the Fedora package is ready for review. The engine is unchanged from 1.0.32.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.33">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-21">21&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.32</b> released &mdash; MP3 decoded by the operating system in place of the bundled minimp3, so the default macOS build plays no MP3; the Linux binary marked for Intel CET; and the package prepared for a Fedora review.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.32">Release notes &raquo;</a></li>
+
+        <li><time class="date" datetime="2026-12-21">21&nbsp;DEC&nbsp;2026</time> &middot;
+        Northstar <b>1.0.31</b> released &mdash; ten fixes brought over from Nordstjernen, seven of them for security, among them three use-after-free bugs and a <code>confirm()</code> that approved on its own; QuickJS and lexbor updated; and a Fedora package in COPR.
+        <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.31">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-12-13">13&nbsp;DEC&nbsp;2026</time> &middot;
         Northstar <b>1.0.30</b> released &mdash; a security release: frames from another origin now run in a JavaScript realm of their own, so a frame and the page around it exchange only <code>postMessage</code> data; eleven further fixes, among them a use-after-free in WebCrypto, an out-of-bounds read in Web Audio and CSP <code>script-src-attr</code>; sticky table headers and <code>word-break: keep-all</code>; and QuickJS, lexbor and Wuffs updated.
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.30">Release notes &raquo;</a></li>
@@ -301,15 +325,19 @@
         <li><time class="date" datetime="2026-10-18">18&nbsp;OCT&nbsp;2026</time> &middot;
         Northstar <b>1.0.15</b> released &mdash; no executable memory for the engine, a Landlock fix for <code>~/.Xauthority</code> sessions, opaque <code>file:</code> origins, a live <code>document.cookie</code>, the browser named as itself in client hints, and about 3,800 lines of dead and duplicated code removed.
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.15">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-10-18">18&nbsp;OCT&nbsp;2026</time> &middot;
         Nordstjernen <b>1.0.33</b> and Southstar <b>1.0.0</b>, the all-Rust version, released.
         <a href="../news.html">More &raquo;</a></li>
+
         <li><time class="date" datetime="2026-10-16">16&nbsp;OCT&nbsp;2026</time> &middot;
         Northstar <b>1.0.14</b> released &mdash; video streaming fixes and security fixes from a source-wide review.
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.14">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-10-09">9&nbsp;OCT&nbsp;2026</time> &middot;
         Northstar <b>1.0.13</b> released &mdash; streaming video through Media Source Extensions and plain MP4 files (AV1, VP9 and H.264 with AAC or Opus), video decoding on its own thread, WAMR&rsquo;s fast interpreter, Google Maps, XPath, and much cheaper restyling.
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.13">Release notes &raquo;</a></li>
+
         <li><time class="date" datetime="2026-10-05">5&nbsp;OCT&nbsp;2026</time> &middot;
         Nordstjernen <b>1.0.29</b> released &mdash; sharp pages on HiDPI screens, smooth tiled scrolling, the clipboard in text fields, Google sign-in and a security audit of the engine.
         <a href="../release-1-0-29.html">Announcement &raquo;</a></li>
@@ -377,6 +405,7 @@
         <li><time class="date" datetime="2026-07-18">18&nbsp;JUL&nbsp;2026</time> &middot;
         Northstar <b>1.0.1</b> released &mdash; the first public release of the GPL edition.
         <a href="https://github.com/nordstjernen-web/northstar-web-browser/releases/tag/1.0.1">Release notes &raquo;</a></li>
+
         </ul>
 
         <p><a href="../index.html">&laquo; back to nordstjernen.org</a></p>

@@ -110,6 +110,7 @@ disables the suite.
   HTTPS→HTTP redirect downgrade, at most 10 redirects, and a response-size
   cap. HSTS is persisted, and top-level navigations try HTTPS first.
   EventSource and WebSocket get the same protocol limits and HSTS upgrade.
+  A page's `Authorization` header is dropped at a redirect to another origin.
 - Certificate errors: with `tls_allow_insecure_override` (off by default)
   or `--ignore-certificate-errors` only a top-level navigation may proceed,
   never for an HSTS host; it is marked not secure and the unverified
@@ -125,7 +126,8 @@ disables the suite.
 ## Origin isolation
 
 - **Partitioning.** Cookies and the HTTP cache are partitioned per
-  top-level site (via the Public Suffix List). Requests inside a frame are
+  top-level site (via the Public Suffix List; an IP address is a site of its
+  own). Requests inside a frame are
   keyed by the page's site; third-party cookies are blocked by default
   (`cookie_policy`), for network requests and `document.cookie` alike. A
   document with an opaque origin is a third party everywhere: its requests

@@ -49,6 +49,8 @@ Severity weighs what an attacker gains against what they need first. Medium mean
 
 ### 2. Authorization header survives a cross-origin redirect (medium)
 
+**Status.** Fixed in 1.0.36.
+
 **Problem.** `ns_fetch_sync` follows redirects itself and passes the same extra headers to every hop. It never removes `Authorization` when the origin changes, which the Fetch Standard requires.
 
 **Impact.** If a site that uses bearer tokens has an open redirect on a requested address, the token is sent to the redirect's target.
@@ -58,6 +60,8 @@ Severity weighs what an attacker gains against what they need first. Medium mean
 **Fix.** Remove `Authorization` from the header list when a redirect goes to a different origin.
 
 ### 3. IP addresses treated as registrable domains (medium)
+
+**Status.** Fixed in 1.0.36.
 
 **Problem.** `ns_url_site_from` passes every host to `psl_registrable_domain` without checking for an IP address. The library treats the last two numbers as a domain, so `192.168.1.1` and `203.0.1.1` both become the site `1.1`.
 

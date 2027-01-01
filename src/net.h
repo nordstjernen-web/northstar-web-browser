@@ -185,6 +185,8 @@ char *ns_net_log_dump(void);
 char *ns_url_host_from(const char *url);
 char *ns_url_origin_from(const char *url);
 char *ns_url_site_from(const char *url);
+gboolean ns_host_is_ip(const char *host);
+const char *ns_host_registrable_domain(const char *host);
 gboolean ns_origin_equal(const char *a, const char *b);
 gboolean ns_url_same_origin(const char *a, const char *b);
 /* The URL as the network sees it, an international host name in its ASCII

@@ -2,6 +2,15 @@ Changelog:
 =========
 Significant changes in each release:
 
+1.0.36:
+=======
+* Security: an `Authorization` header that a page sets is no longer sent
+  on when the request is redirected to another origin.
+* Security: IP addresses are no longer taken for domain names. Addresses
+  that end in the same two numbers, such as `192.168.1.1` and
+  `203.0.1.1`, counted as one site, and could share cookies. You may have
+  to sign in again to devices that you reach by their IP address.
+
 1.0.35:
 =======
 * Security: this release fixes the serious findings of an audit of the

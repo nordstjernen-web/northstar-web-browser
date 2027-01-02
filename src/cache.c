@@ -423,7 +423,7 @@ parse_http_date(const char *s)
     } else if (sscanf(p, "%d%c%3s%c%d %d:%d:%d",
                       &day, &sep, mon, &sep, &year, &hh, &mm, &ss) == 8) {
         if (year < 100) year += (year < 70 ? 2000 : 1900);
-    } else if (sscanf(p, "%3s %d %d:%d:%d %d",
+    } else if (sscanf(p, "%*3s %3s %d %d:%d:%d %d",
                       mon, &day, &hh, &mm, &ss, &year) == 6) {
     } else {
         return 0;
@@ -572,7 +572,6 @@ ns_cache_get(const char *url, const char *partition,
     e->etag             = column_dup(st, 4);
     e->last_modified    = column_dup(st, 5);
     e->expires_at       = sqlite3_column_int64(st, 6);
-    e->fetched_at       = sqlite3_column_int64(st, 7);
     e->policy.csp_header             = column_dup(st, 9);
     e->policy.xframe_options         = column_dup(st, 10);
     e->policy.x_content_type_options = column_dup(st, 11);

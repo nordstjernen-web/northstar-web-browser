@@ -12,8 +12,6 @@
 
 #include <glib/gstdio.h>
 
-#define NS_DLOG_CAPACITY 1024
-
 typedef struct ns_dlog_sub {
     guint              id;
     ns_dlog_listener   cb;
@@ -21,7 +19,6 @@ typedef struct ns_dlog_sub {
 } ns_dlog_sub;
 
 static GMutex   g_dlog_mutex;
-static GQueue  *g_dlog_entries;
 static GArray  *g_dlog_subs;
 static guint    g_dlog_next_id = 1;
 static gboolean g_dlog_inited;
@@ -80,10 +77,8 @@ ns_dlog_file_write(const ns_dlog_entry *e)
 }
 
 static void
-ns_dlog_entry_free(gpointer p)
+ns_dlog_entry_free(ns_dlog_entry *e)
 {
-    ns_dlog_entry *e = p;
-    if (!e) return;
     g_free(e->category);
     g_free(e->message);
     g_free(e);
@@ -94,7 +89,6 @@ ns_debug_log_init(void)
 {
     g_mutex_lock(&g_dlog_mutex);
     if (!g_dlog_inited) {
-        g_dlog_entries = g_queue_new();
         g_dlog_subs = g_array_new(FALSE, FALSE, sizeof(ns_dlog_sub));
         g_dlog_inited = TRUE;
     }
@@ -136,7 +130,7 @@ ns_dlog_dispatch(const ns_dlog_entry *snap)
 }
 
 G_GNUC_PRINTF(3, 0)
-/* Records a log entry: notifies subscribers, writes the file, keeps a bounded ring. */
+/* Records a log entry: notifies subscribers and writes the file. */
 static void
 ns_debug_log_emit_v(ns_dlog_level level, const char *category,
                     const char *fmt, va_list ap)
@@ -151,12 +145,8 @@ ns_debug_log_emit_v(ns_dlog_level level, const char *category,
 
     g_mutex_lock(&g_dlog_mutex);
     ns_dlog_file_write(e);
-    g_queue_push_tail(g_dlog_entries, e);
-    while (g_queue_get_length(g_dlog_entries) > NS_DLOG_CAPACITY) {
-        ns_dlog_entry *drop = g_queue_pop_head(g_dlog_entries);
-        ns_dlog_entry_free(drop);
-    }
     g_mutex_unlock(&g_dlog_mutex);
+    ns_dlog_entry_free(e);
 }
 
 void

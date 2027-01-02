@@ -358,7 +358,7 @@ json_string_unescape(const char *p)
 
 /* Finds "key": "..." in raw JSON text and returns a pointer after the opening quote. */
 static const char *
-json_string_value_for_key(const char *text, const char *key, const char **out_key)
+json_string_value_for_key(const char *text, const char *key)
 {
     const char *p = text;
     gsize klen = key ? strlen(key) : 0;
@@ -369,10 +369,7 @@ json_string_value_for_key(const char *text, const char *key, const char **out_ke
         if (*q == ':') {
             q++;
             while (g_ascii_isspace(*q)) q++;
-            if (*q == '"') {
-                if (out_key) *out_key = p;
-                return q + 1;
-            }
+            if (*q == '"') return q + 1;
         }
         p += klen;
     }
@@ -383,7 +380,7 @@ json_string_value_for_key(const char *text, const char *key, const char **out_ke
 static char *
 json_first_url_for_key(const char *text, const char *key)
 {
-    const char *value = json_string_value_for_key(text, key, NULL);
+    const char *value = json_string_value_for_key(text, key);
     return value ? json_string_unescape(value) : NULL;
 }
 
@@ -926,6 +923,11 @@ lxb_fragment_can_flush_text(ns_html_fragment_parser *stream)
             node->local_name == LXB_TAG_STYLE ||
             node->local_name == LXB_TAG_TITLE ||
             node->local_name == LXB_TAG_TEXTAREA ||
+            node->local_name == LXB_TAG_XMP ||
+            node->local_name == LXB_TAG_IFRAME ||
+            node->local_name == LXB_TAG_NOEMBED ||
+            node->local_name == LXB_TAG_NOFRAMES ||
+            node->local_name == LXB_TAG_NOSCRIPT ||
             node->local_name == LXB_TAG_PLAINTEXT)
             return FALSE;
     }

@@ -497,6 +497,8 @@ ns_html_json_document(const char *url, const char *json, gsize len)
     json_ctx c = { json, json + len, o, TRUE };
     json_ws(&c);
     json_value(&c, 0);
+    json_ws(&c);
+    if (c.p != c.end) c.ok = FALSE;
     if (!c.ok) { g_string_free(o, TRUE); return NULL; }
     char *esc_url = ns_html_escape_text(url && *url ? url : "");
     char *html = g_strconcat(

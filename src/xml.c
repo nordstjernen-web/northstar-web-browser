@@ -737,10 +737,8 @@ ns_xml_parse_reporting(const char *input, gssize len, int *line, int *column)
 
     ns_node *root = NULL;
     if (xp.p < xp.end && *xp.p == '<') {
-        guint depth = xp.ns_stack->len;
         if (xml_parse_element(&xp, doc, 0))
             root = doc->last_child;
-        (void)depth;
     } else {
         xp.ok = FALSE;
     }

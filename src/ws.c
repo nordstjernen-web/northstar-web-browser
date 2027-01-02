@@ -216,11 +216,14 @@ ns_ws_invoke_error(ns_ws *ws, gpointer payload)
     if (ws->cbs.on_error) ws->cbs.on_error(msg, ws->user_data);
 }
 
-/* Marks the socket open and posts the open callback. */
+/* Marks the socket open and posts the open callback, unless it was closed
+ * while it connected. */
 static void
 ns_ws_dispatch_open(ns_ws *ws)
 {
-    g_atomic_int_set(&ws->state, NS_WS_STATE_OPEN);
+    if (!g_atomic_int_compare_and_exchange(&ws->state, NS_WS_STATE_CONNECTING,
+                                           NS_WS_STATE_OPEN))
+        return;
     ns_ws_post(ws, ns_ws_invoke_open, NULL, NULL, FALSE);
 }
 
@@ -724,12 +727,15 @@ void
 ns_ws_close(ns_ws *ws, int code, const char *reason)
 {
     if (!ws) return;
-    int s = g_atomic_int_get(&ws->state);
-    if (s == NS_WS_STATE_CLOSING || s == NS_WS_STATE_CLOSED) return;
+    int s;
+    do {
+        s = g_atomic_int_get(&ws->state);
+        if (s == NS_WS_STATE_CLOSING || s == NS_WS_STATE_CLOSED) return;
+    } while (!g_atomic_int_compare_and_exchange(&ws->state, s,
+                                                NS_WS_STATE_CLOSING));
     if (code <= 0) code = 1000;
     gsize rlen = reason ? strlen(reason) : 0;
     ns_ws_enqueue(ws, NS_WS_OUT_CLOSE, (const guint8 *)reason, rlen, code);
-    g_atomic_int_set(&ws->state, NS_WS_STATE_CLOSING);
 }
 
 int

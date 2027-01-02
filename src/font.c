@@ -243,7 +243,9 @@ ns_font_woff_to_sfnt(const guint8 *data, gsize len, gsize *out_len,
         if (bad) break;
         tabs[i].tag = tag;
         tabs[i].len = tlen;
-        if (tag == FT_MAKE_TAG('C', 'F', 'F', ' ')) cff = TRUE;
+        if (tag == FT_MAKE_TAG('C', 'F', 'F', ' ') ||
+            tag == FT_MAKE_TAG('C', 'F', 'F', '2'))
+            cff = TRUE;
     }
 
     if (!bad) {

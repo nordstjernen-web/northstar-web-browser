@@ -366,19 +366,6 @@ ns_idb_read_value(JSContext *ctx, const void *blob, int len)
     return v;
 }
 
-/* Serializes a JS value with JS_WriteObject and binds it as a blob parameter. */
-static gboolean
-ns_idb_bind_value(JSContext *ctx, sqlite3_stmt *st, int index, JSValueConst value)
-{
-    size_t len = 0;
-    uint8_t *buf = JS_WriteObject(ctx, &len, value, JS_WRITE_OBJ_REFERENCE);
-    if (!buf) return FALSE;
-    if (len > (size_t)G_MAXINT) { js_free(ctx, buf); return FALSE; }
-    int rc = sqlite3_bind_blob(st, index, buf, (int)len, SQLITE_TRANSIENT);
-    js_free(ctx, buf);
-    return rc == SQLITE_OK;
-}
-
 /* Builds the JS description of all object stores and their indexes. */
 static JSValue
 ns_idb_store_array(sqlite3 *db, JSContext *ctx)
@@ -619,31 +606,38 @@ ns_idb_backend_create_index(JSContext *ctx, JSValueConst this_val,
     return out;
 }
 
+/* Runs a DELETE statement whose two parameters are the store and a name or
+ * key, taken from the backend arguments (db, store, name). */
+static JSValue
+ns_idb_delete_by_name(JSContext *ctx, int argc, JSValueConst *argv,
+                      const char *sql)
+{
+    if (argc < 3) return JS_FALSE;
+    const char *arg[2];
+    JSValue error;
+    ns_idb_db *h = ns_idb_open_from_args(ctx, argv, 2, arg, &error);
+    if (!h) return error;
+    sqlite3_stmt *st = NULL;
+    gboolean ok = sqlite3_prepare_v2(h->db, sql, -1, &st, NULL) == SQLITE_OK;
+    if (ok) {
+        sqlite3_bind_text(st, 1, arg[0], -1, SQLITE_TRANSIENT);
+        sqlite3_bind_text(st, 2, arg[1], -1, SQLITE_TRANSIENT);
+        ok = sqlite3_step(st) == SQLITE_DONE;
+    }
+    if (st) sqlite3_finalize(st);
+    JSValue out = ok ? JS_TRUE : ns_idb_throw_sql(ctx, h->db);
+    ns_idb_free_cstrings(ctx, 2, arg[0], arg[1]);
+    return out;
+}
+
 /* Backend deleteIndex: removes an index and, by cascade, its entries. */
 static JSValue
 ns_idb_backend_delete_index(JSContext *ctx, JSValueConst this_val,
                             int argc, JSValueConst *argv)
 {
     (void)this_val;
-    if (argc < 3) return JS_FALSE;
-    const char *arg[2];
-    JSValue error;
-    ns_idb_db *h = ns_idb_open_from_args(ctx, argv, 2, arg, &error);
-    if (!h) return error;
-    const char *store = arg[0], *name = arg[1];
-    sqlite3_stmt *st = NULL;
-    gboolean ok = sqlite3_prepare_v2(h->db,
-        "DELETE FROM indexes WHERE store=? AND name=?",
-        -1, &st, NULL) == SQLITE_OK;
-    if (ok) {
-        sqlite3_bind_text(st, 1, store, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 2, name, -1, SQLITE_TRANSIENT);
-        ok = sqlite3_step(st) == SQLITE_DONE;
-    }
-    if (st) sqlite3_finalize(st);
-    JSValue out = ok ? JS_TRUE : ns_idb_throw_sql(ctx, h->db);
-    ns_idb_free_cstrings(ctx, 2, store, name);
-    return out;
+    return ns_idb_delete_by_name(ctx, argc, argv,
+        "DELETE FROM indexes WHERE store=? AND name=?");
 }
 
 /* Backend nextKey: atomically takes and increments the store's key generator. */
@@ -826,7 +820,7 @@ ns_idb_origin_pages(JSContext *ctx, sqlite3 *current, const char *current_path)
     return total + cached->pages;
 }
 
-/* Backend put/add: writes a record and index entries, bumps key gen, enforces quota. */
+/* Backend put/add: the value comes serialized (ns_idb_record_bytes).  Writes a record and index entries, bumps key gen, enforces quota. */
 static JSValue
 ns_idb_backend_put(JSContext *ctx, JSValueConst this_val,
                    int argc, JSValueConst *argv)
@@ -880,7 +874,10 @@ ns_idb_backend_put(JSContext *ctx, JSValueConst this_val,
     if (ok) {
         sqlite3_bind_text(st, 1, store, -1, SQLITE_TRANSIENT);
         sqlite3_bind_text(st, 2, key, -1, SQLITE_TRANSIENT);
-        ok = ns_idb_bind_value(ctx, st, 3, argv[3]);
+        size_t len = 0;
+        uint8_t *bytes = JS_GetArrayBuffer(ctx, &len, argv[3]);
+        ok = bytes && len <= G_MAXINT &&
+             sqlite3_bind_blob(st, 3, bytes, (int)len, SQLITE_TRANSIENT) == SQLITE_OK;
         if (ok) ok = sqlite3_step(st) == SQLITE_DONE;
     }
     if (st) { sqlite3_finalize(st); st = NULL; }
@@ -1050,25 +1047,8 @@ ns_idb_backend_delete_record(JSContext *ctx, JSValueConst this_val,
                              int argc, JSValueConst *argv)
 {
     (void)this_val;
-    if (argc < 3) return JS_FALSE;
-    const char *arg[2];
-    JSValue error;
-    ns_idb_db *h = ns_idb_open_from_args(ctx, argv, 2, arg, &error);
-    if (!h) return error;
-    const char *store = arg[0], *key = arg[1];
-    sqlite3_stmt *st = NULL;
-    gboolean ok = sqlite3_prepare_v2(h->db,
-        "DELETE FROM records WHERE store=? AND key=?",
-        -1, &st, NULL) == SQLITE_OK;
-    if (ok) {
-        sqlite3_bind_text(st, 1, store, -1, SQLITE_TRANSIENT);
-        sqlite3_bind_text(st, 2, key, -1, SQLITE_TRANSIENT);
-        ok = sqlite3_step(st) == SQLITE_DONE;
-    }
-    if (st) sqlite3_finalize(st);
-    JSValue out = ok ? JS_TRUE : ns_idb_throw_sql(ctx, h->db);
-    ns_idb_free_cstrings(ctx, 2, store, key);
-    return out;
+    return ns_idb_delete_by_name(ctx, argc, argv,
+        "DELETE FROM records WHERE store=? AND key=?");
 }
 
 /* Backend clear(db, store): deletes all records of a store. */
@@ -1087,17 +1067,6 @@ ns_idb_backend_clear(JSContext *ctx, JSValueConst this_val,
         "DELETE FROM records WHERE store=?", store);
     JS_FreeCString(ctx, store);
     return out;
-}
-
-static JSValue
-ns_idb_backend_info(JSContext *ctx, JSValueConst this_val,
-                    int argc, JSValueConst *argv)
-{
-    (void)this_val;
-    if (argc < 1) return JS_NULL;
-    const char *name = JS_ToCString(ctx, argv[0]);
-    if (!name) return JS_EXCEPTION;
-    return ns_idb_info_named(ctx, name);
 }
 
 /* Backend deleteDatabase: evicts the cached handle and unlinks db, -wal and -shm files. */
@@ -1161,7 +1130,7 @@ ns_idb_backend_databases(JSContext *ctx, JSValueConst this_val,
 }
 
 static JSCFunction *const ns_idb_backend_fns[] = {
-    ns_idb_backend_open, ns_idb_backend_info, ns_idb_backend_set_version,
+    ns_idb_backend_open, ns_idb_backend_set_version,
     ns_idb_backend_create_store, ns_idb_backend_delete_store,
     ns_idb_backend_create_index, ns_idb_backend_delete_index,
     ns_idb_backend_next_key, ns_idb_backend_put, ns_idb_backend_get,
@@ -1256,6 +1225,27 @@ ns_idb_plain_copy(JSContext *ctx, JSValueConst v, int depth)
     return out;
 }
 
+/* Serializes a record value, as an ArrayBuffer, without running page code.
+ * What JS_WriteObject does not know, such as an Error or a Blob, is stored as
+ * a plain object of its properties. */
+static JSValue
+ns_idb_record_bytes(JSContext *ctx, JSValueConst value)
+{
+    size_t len = 0;
+    uint8_t *buf = JS_WriteObject(ctx, &len, value, JS_WRITE_OBJ_REFERENCE);
+    if (!buf) {
+        JS_FreeValue(ctx, JS_GetException(ctx));
+        JSValue plain = ns_idb_plain_copy(ctx, value, 0);
+        if (JS_IsException(plain)) return plain;
+        buf = JS_WriteObject(ctx, &len, plain, JS_WRITE_OBJ_REFERENCE);
+        JS_FreeValue(ctx, plain);
+        if (!buf) return JS_EXCEPTION;
+    }
+    JSValue bytes = JS_NewArrayBufferCopy(ctx, buf, len);
+    js_free(ctx, buf);
+    return bytes;
+}
+
 /* Magic trampoline: plain-copies arguments, then runs a backend function under the lock. */
 static JSValue
 ns_idb_backend_call(JSContext *ctx, JSValueConst this_val, int argc,
@@ -1267,7 +1257,9 @@ ns_idb_backend_call(JSContext *ctx, JSValueConst this_val, int argc,
      * handles without end.  Give it arguments that cannot call back. */
     JSValue *args = argc > 0 ? g_new0(JSValue, argc) : NULL;
     for (int i = 0; i < argc; i++) {
-        args[i] = ns_idb_plain_copy(ctx, argv[i], 0);
+        gboolean record = i == 3 && ns_idb_backend_fns[magic] == ns_idb_backend_put;
+        args[i] = record ? ns_idb_record_bytes(ctx, argv[i])
+                         : ns_idb_plain_copy(ctx, argv[i], 0);
         if (JS_IsException(args[i])) {
             for (int j = 0; j < i; j++) JS_FreeValue(ctx, args[j]);
             g_free(args);
@@ -1307,7 +1299,6 @@ ns_idb_install(JSContext *ctx, JSValueConst global)
 {
     JSValue backend = JS_NewObject(ctx);
     ns_idb_bind(ctx, backend, "open", ns_idb_backend_open, 1);
-    ns_idb_bind(ctx, backend, "info", ns_idb_backend_info, 1);
     ns_idb_bind(ctx, backend, "setVersion", ns_idb_backend_set_version, 2);
     ns_idb_bind(ctx, backend, "createStore", ns_idb_backend_create_store, 4);
     ns_idb_bind(ctx, backend, "deleteStore", ns_idb_backend_delete_store, 2);

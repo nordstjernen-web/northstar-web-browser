@@ -133,6 +133,33 @@ ns_form_control_length_limits_apply(const ns_node *control)
     return ns_input_type_supports_text_constraints(ns_element_get_attr(control, "type"));
 }
 
+/* A minlength or maxlength attribute as a number; -1 when it sets no limit. */
+static glong
+ns_form_length_limit(const ns_node *control, const char *attr)
+{
+    const char *text = ns_element_get_attr(control, attr);
+    if (!text) return -1;
+    char *end = NULL;
+    gint64 limit = g_ascii_strtoll(text, &end, 10);
+    return end != text && limit >= 0 ? (glong)MIN(limit, G_MAXINT) : -1;
+}
+
+/* Sets *too_short or *too_long when the value breaks the control's length
+ * limits. They hold only for a value the user has edited. */
+void
+ns_form_control_length_state(const ns_node *control, const char *value,
+                             gboolean *too_short, gboolean *too_long)
+{
+    if (!value || !ns_form_control_length_limits_apply(control) ||
+        !ns_element_get_attr(control, "data-nd-user-edited"))
+        return;
+    glong length = g_utf8_strlen(value, -1);
+    glong min = ns_form_length_limit(control, "minlength");
+    glong max = ns_form_length_limit(control, "maxlength");
+    if (length < min) *too_short = TRUE;
+    if (max >= 0 && length > max) *too_long = TRUE;
+}
+
 /* True when the required attribute applies: textarea, select, and most input types. */
 gboolean
 ns_form_control_supports_required(const ns_node *control)
@@ -455,6 +482,18 @@ ns_input_number_to_value(ns_form_input_kind kind, double v, char *buf,
     return ok;
 }
 
+/* The value steps are counted from: min, else the default value, else zero. */
+static double
+ns_form_step_base(const ns_node *input, const char *type,
+                  ns_form_input_kind kind)
+{
+    double base;
+    if (ns_input_value_to_number(type, ns_element_get_attr(input, "min"), &base) ||
+        ns_input_value_to_number(type, ns_element_get_attr(input, "value"), &base))
+        return base;
+    return kind == NS_FORM_INPUT_WEEK ? -259200000.0 : 0.0;
+}
+
 /* stepUp/stepDown: snaps to the step base, clamps to min/max, writes new value to buf. */
 int
 ns_input_step_apply(const ns_node *input, int sign, double n, char *buf,
@@ -487,10 +526,7 @@ ns_input_step_apply(const ns_node *input, int sign, double n, char *buf,
     if (!ns_input_value_to_number(type, ns_input_used_value(input), &value))
         value = 0;
     double before = value;
-    double base = kind == NS_FORM_INPUT_WEEK ? -259200000.0 : 0.0;
-    if (ns_input_value_to_number(type, ns_element_get_attr(input, "min"),
-                                 &parsed))
-        base = parsed;
+    double base = ns_form_step_base(input, type, kind);
     double q = (value - base) / step;
     double nearest = round(q);
     double tolerance = 1e-7 * (fabs(q) > 1.0 ? fabs(q) : 1.0);
@@ -512,7 +548,9 @@ ns_input_step_apply(const ns_node *input, int sign, double n, char *buf,
         int value_places = ns_decimal_places(ns_input_used_value(input));
         int min_places = ns_decimal_places(ns_element_get_attr(input, "min"));
         if (value_places > places) places = value_places;
+        int base_places = ns_decimal_places(ns_element_get_attr(input, "value"));
         if (min_places > places) places = min_places;
+        if (base_places > places) places = base_places;
         value = ns_round_to_places(value, places);
     }
     if (!ns_input_number_to_value(kind, value, buf, buflen))
@@ -539,9 +577,7 @@ ns_input_value_step_mismatch(const ns_node *input, const char *value)
         step_value = parsed;
     double step = step_value * ns_form_step_scale(kind);
     if (step <= 0 || !isfinite(step)) return FALSE;
-    double base = kind == NS_FORM_INPUT_WEEK ? -259200000.0 : 0.0;
-    if (ns_input_value_to_number(type, ns_element_get_attr(input, "min"), &parsed))
-        base = parsed;
+    double base = ns_form_step_base(input, type, kind);
     double q = (v - base) / step;
     double nearest = round(q);
     double scale = fabs(q) > 1.0 ? fabs(q) : 1.0;
@@ -558,8 +594,7 @@ ns_input_type_is(const ns_node *node, const char *want)
 
 /* Recursively searches for a checked radio with the same name and form owner. */
 static gboolean
-ns_radio_group_has_checked(const ns_node *scan, const ns_node *doc,
-                           const ns_node *owner,
+ns_radio_group_has_checked(const ns_node *scan, const ns_node *owner,
                            const char *name, int depth)
 {
     if (!scan || depth >= 512) return FALSE;
@@ -567,12 +602,12 @@ ns_radio_group_has_checked(const ns_node *scan, const ns_node *doc,
         const char *scan_name = ns_element_get_attr(scan, "name");
         if (!scan_name) scan_name = "";
         if (strcmp(scan_name, name) == 0 &&
-            ns_form_owner(scan, doc) == owner &&
+            ns_form_owner(scan) == owner &&
             ns_input_is_checked(scan))
             return TRUE;
     }
     for (const ns_node *c = scan->first_child; c; c = c->next_sibling)
-        if (ns_radio_group_has_checked(c, doc, owner, name, depth + 1))
+        if (ns_radio_group_has_checked(c, owner, name, depth + 1))
             return TRUE;
     return FALSE;
 }
@@ -590,9 +625,9 @@ ns_form_control_value_missing(const ns_node *control, const char *value,
         const char *name = ns_element_get_attr(control, "name");
         if (!name) name = "";
         const ns_node *root = doc ? doc : ns_node_root(control);
-        const ns_node *owner = ns_form_owner(control, root);
+        const ns_node *owner = ns_form_owner(control);
         return !ns_radio_group_has_checked(root ? root : control,
-                                           root, owner, name, 0);
+                                           owner, name, 0);
     }
     return !value || !*value;
 }
@@ -1637,10 +1672,6 @@ ns_node_clone_depth(const ns_node *src, gboolean deep, int depth)
             out->name = g_strdup(src->name);
             out->flags |= NS_NODE_OWN_NAME;
         }
-        for (const ns_attr *a = src->attrs; a; a = a->next)
-            ns_element_set_attr_ns(out, a->namespace_uri, a->prefix,
-                                   ns_attr_local_name(a), a->name,
-                                   a->value ? a->value : "");
         break;
     }
     if (out) out->flags |= src->flags & (NS_NODE_FRAGMENT | NS_NODE_CDATA |
@@ -2655,13 +2686,13 @@ ns_option_text_dup(const ns_node *option)
     return ns_strip_and_collapse_ascii_ws(raw);
 }
 
-/* Option label: the label attribute if present, else its text; caller frees. */
+/* Option label: the label attribute unless empty, else its text; caller frees. */
 char *
 ns_option_label_dup(const ns_node *option)
 {
     if (!option) return g_strdup("");
     const char *lbl = ns_element_get_attr(option, "label");
-    if (lbl) return g_strdup(lbl);
+    if (lbl && *lbl) return g_strdup(lbl);
     return ns_option_text_dup(option);
 }
 
@@ -2811,10 +2842,9 @@ ns_select_chosen_option(const ns_node *select)
 
 /* Resolves a control's form owner via the form attribute or nearest form ancestor. */
 const ns_node *
-ns_form_owner(const ns_node *control, const ns_node *doc)
+ns_form_owner(const ns_node *control)
 {
     if (!control || control->kind != NS_NODE_ELEMENT) return NULL;
-    if (!doc) doc = ns_node_root(control);
     const char *form_id = ns_element_get_attr(control, "form");
     const ns_node *root = ns_node_root(control);
     gboolean connected = root && root->kind == NS_NODE_DOCUMENT &&
@@ -2877,21 +2907,21 @@ ns_form_reset_control(ns_node *n)
 
 /* Recursively resets every control under scan whose form owner is form. */
 static void
-ns_form_reset_walk(ns_node *form, ns_node *scan, const ns_node *doc, int depth)
+ns_form_reset_walk(ns_node *form, ns_node *scan, int depth)
 {
     if (!form || !scan || depth >= 512) return;
     if (scan->kind == NS_NODE_ELEMENT && scan->name &&
-        ns_form_owner(scan, doc) == form)
+        ns_form_owner(scan) == form)
         ns_form_reset_control(scan);
     for (ns_node *c = scan->first_child; c; c = c->next_sibling)
-        ns_form_reset_walk(form, c, doc, depth + 1);
+        ns_form_reset_walk(form, c, depth + 1);
 }
 
 /* Implements form reset for all controls owned by form under root. */
 void
-ns_form_reset_owned_controls(ns_node *form, ns_node *root, const ns_node *doc)
+ns_form_reset_owned_controls(ns_node *form, ns_node *root)
 {
-    ns_form_reset_walk(form, root ? root : form, doc ? doc : form, 0);
+    ns_form_reset_walk(form, root ? root : form, 0);
 }
 
 /* True if node is ancestor or a descendant of it (inclusive). */

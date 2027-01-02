@@ -643,7 +643,7 @@ chan_start(ns_anim *a, ns_anim_state *s, ns_anim_chan *ch,
     if (ch->active && ch->to && ns_css_value_equal(to, ch->from)) {
         double el = chan_elapsed_ms(ch, now_us);
         double p = ch->duration_ms > 0 ? CLAMP(el / ch->duration_ms, 0.0, 1.0) : 1.0;
-        double factor = timing_apply(ch->timing, p);
+        double factor = CLAMP(fabs(timing_apply(ch->timing, p)), 0.0, 1.0);
         if (el < 0) factor = 0;
         duration_ms *= factor;
         if (delay_ms < 0) delay_ms *= factor;
@@ -1025,10 +1025,6 @@ ancestor_hidden(GHashTable *styles, const ns_node *dom)
     return FALSE;
 }
 
-static void
-anim_observe_one(ns_anim *a, const ns_node *dom, const ns_style *style,
-                 gint64 now_us, GHashTable *styles);
-
 /* Observes one element's style change for transitions and animations; display:none cancels. */
 static void
 anim_observe_one(ns_anim *a, const ns_node *dom, const ns_style *style,
@@ -1098,6 +1094,18 @@ observe_item_cmp(gconstpointer x, gconstpointer y)
     return p->depth - q->depth;
 }
 
+/* Observes the collected items parent-first and frees the array. */
+static void
+anim_observe_items(ns_anim *a, GArray *items, GHashTable *styles, gint64 now_us)
+{
+    g_array_sort(items, observe_item_cmp);
+    for (guint i = 0; i < items->len; i++) {
+        const ns_anim_observe_item *item = &g_array_index(items, ns_anim_observe_item, i);
+        anim_observe_one(a, item->node, item->style, now_us, styles);
+    }
+    g_array_free(items, TRUE);
+}
+
 /* Observes every animated style parent-first, prunes dead states and applies values. */
 void
 ns_anim_observe_all(ns_anim *a, GHashTable *styles, gint64 now_us)
@@ -1113,12 +1121,7 @@ ns_anim_observe_all(ns_anim *a, GHashTable *styles, gint64 now_us)
         ns_anim_observe_item item = { key, val, node_depth(key) };
         g_array_append_val(items, item);
     }
-    g_array_sort(items, observe_item_cmp);
-    for (guint i = 0; i < items->len; i++) {
-        const ns_anim_observe_item *item = &g_array_index(items, ns_anim_observe_item, i);
-        anim_observe_one(a, item->node, item->style, now_us, styles);
-    }
-    g_array_free(items, TRUE);
+    anim_observe_items(a, items, styles, now_us);
     ns_anim_prune(a, styles);
     ns_anim_apply(a, styles);
 }
@@ -1140,12 +1143,7 @@ ns_anim_observe_nodes(ns_anim *a, GHashTable *styles, GPtrArray *nodes,
         ns_anim_observe_item item = { n, st, node_depth(n) };
         g_array_append_val(items, item);
     }
-    g_array_sort(items, observe_item_cmp);
-    for (guint i = 0; i < items->len; i++) {
-        const ns_anim_observe_item *item = &g_array_index(items, ns_anim_observe_item, i);
-        anim_observe_one(a, item->node, item->style, now_us, styles);
-    }
-    g_array_free(items, TRUE);
+    anim_observe_items(a, items, styles, now_us);
     ns_anim_apply(a, styles);
 }
 
@@ -1399,9 +1397,6 @@ run_sample_at(ns_anim_run *r, double progress)
                 if (c->pct <= pct) prev = c;
                 if (c->pct > pct && !next) next = c;
             }
-            if (!next && prev && prev->pct < 100.0 - 1e-9 && pct >= 100.0 - 1e-9) {
-                next = NULL;
-            }
             ns_css_value *out = NULL;
             if (prev && next && prev != next) {
                 double range = next->pct - prev->pct;
@@ -1462,8 +1457,7 @@ static int
 run_last_iteration(const ns_anim_run *r)
 {
     if (!isfinite(r->iterations)) return 0;
-    int last = (int)ceil(r->iterations) - 1;
-    return last < 0 ? 0 : last;
+    return (int)CLAMP(ceil(r->iterations) - 1, 0, 1e9);
 }
 
 /* Active duration (duration x iterations), INFINITY for infinite iterations. */
@@ -1555,7 +1549,6 @@ run_emit_progress(ns_anim *a, ns_anim_state *s, ns_anim_run *r, gint64 now_us)
     double start_el = MAX(MIN(-r->delay_ms, isfinite(active) ? active : -r->delay_ms), 0.0);
     double end_el = isfinite(active) ? active : el;
     if (old != cur) {
-        gboolean was_active_or_idle = old == NS_ANIM_PHASE_IDLE;
         if (cur == NS_ANIM_PHASE_ACTIVE) {
             anim_emit(a, s->node, "animationstart", r->name,
                       old == NS_ANIM_PHASE_AFTER ? end_el : start_el);
@@ -1568,7 +1561,7 @@ run_emit_progress(ns_anim *a, ns_anim_state *s, ns_anim_run *r, gint64 now_us)
         } else if (cur == NS_ANIM_PHASE_BEFORE) {
             if (old == NS_ANIM_PHASE_AFTER)
                 anim_emit(a, s->node, "animationstart", r->name, end_el);
-            if (old != NS_ANIM_PHASE_IDLE || was_active_or_idle == FALSE)
+            if (old != NS_ANIM_PHASE_IDLE)
                 anim_emit(a, s->node, "animationend", r->name, 0.0);
         }
         r->phase = cur;

@@ -752,9 +752,14 @@ ns_wa_biquad(JSContext *ctx, JSValueConst node, uint32_t frames,
     char *type = ns_wa_str(ctx, node, "type");
     if (!(f0 > 0)) f0 = 1.0;
     if (f0 > rate * 0.5) f0 = rate * 0.5;
-    if (!(q > 0)) q = 1e-4;
     double w0 = 2.0 * G_PI * f0 / rate;
-    double cw = cos(w0), sw = sin(w0), alpha = sw / (2.0 * q);
+    double cw = cos(w0), sw = sin(w0);
+    /* Q is a resonance in decibels for lowpass and highpass, a plain ratio
+     * for the others. */
+    gboolean is_pass = strcmp(type, "lowpass") == 0 || strcmp(type, "highpass") == 0;
+    if (is_pass) q = pow(10.0, q / 20.0);
+    if (!(q > 0)) q = 1e-4;
+    double alpha = sw / (2.0 * q);
     double a0, a1, a2, b0, b1, b2;
     if (strcmp(type, "highpass") == 0) {
         b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2;
@@ -772,6 +777,16 @@ ns_wa_biquad(JSContext *ctx, JSValueConst node, uint32_t frames,
         double A = pow(10.0, gain_db / 40.0);
         b0 = 1 + alpha * A; b1 = -2 * cw; b2 = 1 - alpha * A;
         a0 = 1 + alpha / A; a1 = -2 * cw; a2 = 1 - alpha / A;
+    } else if (strcmp(type, "lowshelf") == 0 || strcmp(type, "highshelf") == 0) {
+        double A = pow(10.0, gain_db / 40.0), s = sw * sqrt(2.0 * A);
+        double c = type[0] == 'l' ? cw : -cw;   /* a highshelf is the mirror image */
+        b0 = A * ((A + 1) - (A - 1) * c + s);
+        b1 = 2 * A * ((A - 1) - (A + 1) * c);
+        b2 = A * ((A + 1) - (A - 1) * c - s);
+        a0 = (A + 1) + (A - 1) * c + s;
+        a1 = -2 * ((A - 1) + (A + 1) * c);
+        a2 = (A + 1) + (A - 1) * c - s;
+        if (type[0] == 'h') { b1 = -b1; a1 = -a1; }
     } else {
         b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = (1 - cw) / 2;
         a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
@@ -914,15 +929,13 @@ ns_wa_render_span(JSContext *ctx, JSValueConst destination, uint32_t frames,
                             t0 + off / rate };
         ns_wa_render(ctx, destination, n, rate, out + off, &walk);
     }
-    for (uint32_t i = 0; i < frames; i++) {
-        if (out[i] > 1.0f) out[i] = 1.0f;
-        else if (out[i] < -1.0f) out[i] = -1.0f;
-        else if (out[i] != out[i]) out[i] = 0.0f;
-    }
+    for (uint32_t i = 0; i < frames; i++)
+        if (out[i] != out[i]) out[i] = 0.0f;
     return TRUE;
 }
 
-/* Renders the audio graph feeding destination into out, clamped to [-1, 1]. */
+/* Renders the audio graph feeding destination into out.  Samples beyond [-1, 1]
+ * are kept: a page may scale or normalize them. */
 gboolean
 ns_webaudio_render_offline(JSContext *ctx, JSValueConst destination,
                            uint32_t frames, double rate, float *out)
@@ -1043,6 +1056,9 @@ ns_wa_rt_pump(ns_wa_rt *rt)
         ns_wa_rt_free(rt);
         return FALSE;
     }
+    /* What goes to the mixer has to be in range. */
+    for (uint32_t i = 0; whole && i < frames; i++)
+        buf[i] = CLAMP(buf[i], -1.0f, 1.0f);
     if (whole &&
         ns_audio_context_stream_push(rt->js->audio_context, rt->token, buf,
                                      (int)frames, 1))

@@ -334,50 +334,18 @@ ns_image_bitmap_from_blob(JSContext *ctx, JSValueConst src, int *out_w, int *out
 static void
 ns_reject_image_decode(JSContext *ctx, JSValue resolvers[2])
 {
-    JSValue g = JS_GetGlobalObject(ctx);
-    JSValue ctor = JS_GetPropertyStr(ctx, g, "DOMException");
-    JSValue args[2] = {
-        JS_NewString(ctx, "The source image could not be decoded."),
-        JS_NewString(ctx, "InvalidStateError"),
-    };
-    JSValue exc = JS_CallConstructor(ctx, ctor, 2, args);
-    JS_FreeValue(ctx, args[0]);
-    JS_FreeValue(ctx, args[1]);
-    if (JS_IsException(exc) || !JS_IsObject(exc)) {
-        if (JS_IsException(exc)) JS_FreeValue(ctx, JS_GetException(ctx));
-        JS_FreeValue(ctx, exc);
-        exc = JS_NewError(ctx);
-        JS_SetPropertyStr(ctx, exc, "name",
-                          JS_NewString(ctx, "InvalidStateError"));
-    }
+    JSValue exc = JS_NewDOMException(ctx, "InvalidStateError",
+                                     "The source image could not be decoded.");
     JS_Call(ctx, resolvers[1], JS_UNDEFINED, 1, &exc);
     JS_FreeValue(ctx, exc);
-    JS_FreeValue(ctx, ctor);
-    JS_FreeValue(ctx, g);
     JS_FreeValue(ctx, resolvers[0]);
     JS_FreeValue(ctx, resolvers[1]);
 }
 
-/* Throws a DOMException with the given name, falling back to a plain Error. */
 static JSValue
 ns_canvas_throw_dom(JSContext *ctx, const char *name, const char *msg)
 {
-    JSValue g = JS_GetGlobalObject(ctx);
-    JSValue ctor = JS_GetPropertyStr(ctx, g, "DOMException");
-    JS_FreeValue(ctx, g);
-    JSValue args[2] = { JS_NewString(ctx, msg), JS_NewString(ctx, name) };
-    JSValue exc = JS_CallConstructor(ctx, ctor, 2, args);
-    JS_FreeValue(ctx, args[0]);
-    JS_FreeValue(ctx, args[1]);
-    JS_FreeValue(ctx, ctor);
-    if (JS_IsException(exc) || !JS_IsObject(exc)) {
-        if (JS_IsException(exc)) JS_FreeValue(ctx, JS_GetException(ctx));
-        JS_FreeValue(ctx, exc);
-        exc = JS_NewError(ctx);
-        JS_SetPropertyStr(ctx, exc, "name", JS_NewString(ctx, name));
-        JS_SetPropertyStr(ctx, exc, "message", JS_NewString(ctx, msg));
-    }
-    return JS_Throw(ctx, exc);
+    return JS_Throw(ctx, JS_NewDOMException(ctx, name, msg));
 }
 
 /* createImageBitmap(): builds a bitmap from ImageData, Blob or drawable source, with crop. */
@@ -601,12 +569,8 @@ ns_dommatrix_inverse(JSContext *ctx, JSValueConst this_val,
     double a, b, c, d, e, f;
     ns_dommatrix_read(ctx, this_val, &a, &b, &c, &d, &e, &f);
     double det = a * d - b * c;
-    if (det == 0) {
-        JSValue nan = JS_NewFloat64(ctx, NAN);
-        JSValue m = ns_dommatrix_make(ctx, NAN, NAN, NAN, NAN, NAN, NAN, FALSE);
-        JS_FreeValue(ctx, nan);
-        return m;
-    }
+    if (det == 0)
+        return ns_dommatrix_make(ctx, NAN, NAN, NAN, NAN, NAN, NAN, FALSE);
     double inv = 1.0 / det;
     return ns_dommatrix_make(ctx,
         d * inv, -b * inv, -c * inv, a * inv,
@@ -1262,7 +1226,6 @@ ns_box_blur_argb(uint8_t *data, int w, int h, int stride, int radius)
 {
     if (radius <= 0 || w <= 0 || h <= 0) return;
     if (radius > 64) radius = 64;
-    int span = radius * 2 + 1;
     uint8_t *tmp = g_try_malloc((size_t)w * (size_t)h * 4u);
     if (!tmp) return;
     for (int y = 0; y < h; y++) {
@@ -1300,7 +1263,6 @@ ns_box_blur_argb(uint8_t *data, int w, int h, int stride, int radius)
         }
     }
     g_free(tmp);
-    (void)span;
 }
 
 /* Runs draw, first compositing a blurred, tinted offscreen copy as the canvas shadow. */
@@ -1367,6 +1329,26 @@ ns_ctx_set_fill_source(JSContext *ctx, JSValueConst this_val, ns_canvas_state *s
                                st->fill_a * ga);
 }
 
+/* Takes the current path out of cr, so that drawing something else leaves it
+ * alone; ns_ctx_restore_path() puts it back. */
+static cairo_path_t *
+ns_ctx_take_path(cairo_t *cr)
+{
+    cairo_path_t *path = cairo_copy_path(cr);
+    cairo_new_path(cr);
+    return path;
+}
+
+/* Restores a path saved by ns_ctx_prepare_path_and_rule and frees it. */
+static void
+ns_ctx_restore_path(cairo_t *cr, cairo_path_t *saved)
+{
+    if (!saved) return;
+    cairo_new_path(cr);
+    cairo_append_path(cr, saved);
+    cairo_path_destroy(saved);
+}
+
 /* Sets the cairo source to the stroke pattern or stroke color scaled by globalAlpha. */
 static void
 ns_ctx_set_stroke_source(JSContext *ctx, JSValueConst this_val, ns_canvas_state *st)
@@ -1412,9 +1394,10 @@ ns_draw_strokerect(cairo_t *cr, void *vud)
     cairo_set_operator(cr, CAIRO_OPERATOR_OVER);
 }
 
-/* CanvasRenderingContext2D.fillRect() with shadow and composite operation applied. */
+/* Body of fillRect() and strokeRect(): draws with shadow and compositing applied. */
 static JSValue
-ns_ctx_fillRect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+ns_ctx_draw_rect(JSContext *ctx, JSValueConst this_val, int argc,
+                 JSValueConst *argv, void (*draw)(cairo_t *, void *))
 {
     if (argc < 4) return JS_UNDEFINED;
     ns_canvas_state *st = ns_ctx_state(ctx, this_val);
@@ -1425,27 +1408,23 @@ ns_ctx_fillRect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *a
         .w = ns_arg_d(ctx, argv[2]), .h = ns_arg_d(ctx, argv[3]),
         .lw = st->line_width, .ctx = ctx, .this_val = this_val, .st = st,
     };
-    ns_ctx_with_shadow(st, ns_draw_fillrect, &u);
+    cairo_path_t *path = ns_ctx_take_path(st->cr);
+    ns_ctx_with_shadow(st, draw, &u);
+    ns_ctx_restore_path(st->cr, path);
     ns_ctx_request_repaint(ctx, this_val);
     return JS_UNDEFINED;
 }
 
-/* CanvasRenderingContext2D.strokeRect() with shadow and composite operation applied. */
+static JSValue
+ns_ctx_fillRect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    return ns_ctx_draw_rect(ctx, this_val, argc, argv, ns_draw_fillrect);
+}
+
 static JSValue
 ns_ctx_strokeRect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
 {
-    if (argc < 4) return JS_UNDEFINED;
-    ns_canvas_state *st = ns_ctx_state(ctx, this_val);
-    if (!st) return JS_UNDEFINED;
-    ns_ctx_sync_styles(ctx, this_val, st);
-    ns_draw_rect_ud u = {
-        .x = ns_arg_d(ctx, argv[0]), .y = ns_arg_d(ctx, argv[1]),
-        .w = ns_arg_d(ctx, argv[2]), .h = ns_arg_d(ctx, argv[3]),
-        .lw = st->line_width, .ctx = ctx, .this_val = this_val, .st = st,
-    };
-    ns_ctx_with_shadow(st, ns_draw_strokerect, &u);
-    ns_ctx_request_repaint(ctx, this_val);
-    return JS_UNDEFINED;
+    return ns_ctx_draw_rect(ctx, this_val, argc, argv, ns_draw_strokerect);
 }
 
 /* clearRect(): clears the rectangle to transparent black under the current transform. */
@@ -1455,6 +1434,7 @@ ns_ctx_clearRect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *
     if (argc < 4) return JS_UNDEFINED;
     ns_canvas_state *st = ns_ctx_state(ctx, this_val);
     if (!st) return JS_UNDEFINED;
+    cairo_path_t *path = ns_ctx_take_path(st->cr);
     cairo_save(st->cr);
     cairo_set_operator(st->cr, CAIRO_OPERATOR_CLEAR);
     cairo_rectangle(st->cr,
@@ -1462,6 +1442,7 @@ ns_ctx_clearRect(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *
         ns_arg_d(ctx, argv[2]), ns_arg_d(ctx, argv[3]));
     cairo_fill(st->cr);
     cairo_restore(st->cr);
+    ns_ctx_restore_path(st->cr, path);
     ns_ctx_request_repaint(ctx, this_val);
     return JS_UNDEFINED;
 }
@@ -1575,25 +1556,129 @@ ns_ctx_lineTo(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *arg
     return JS_UNDEFINED;
 }
 
-/* arc(): appends a circular arc; throws IndexSizeError for a negative radius. */
-static JSValue
-ns_ctx_arc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+/* Reads n numeric arguments into v; FALSE if any is NaN or infinite, for
+ * which the canvas methods are specified to do nothing. */
+static gboolean
+ns_canvas_finite_args(JSContext *ctx, int n, JSValueConst *argv, double *v)
 {
-    if (argc < 5) return JS_UNDEFINED;
-    ns_canvas_state *st = ns_ctx_state(ctx, this_val);
-    if (!st) return JS_UNDEFINED;
-    double x = ns_arg_d(ctx, argv[0]);
-    double y = ns_arg_d(ctx, argv[1]);
-    double r = ns_arg_d(ctx, argv[2]);
-    double a0 = ns_arg_d(ctx, argv[3]);
-    double a1 = ns_arg_d(ctx, argv[4]);
-    if (r < 0)
+    for (int i = 0; i < n; i++) {
+        v[i] = ns_arg_d(ctx, argv[i]);
+        if (!isfinite(v[i])) return FALSE;
+    }
+    return TRUE;
+}
+
+/* End angle for cairo of an arc from a0 to a1: a sweep of a turn or more, either
+ * way, is one full circle, which cairo would reduce to nothing. */
+static double
+ns_canvas_arc_end(double a0, double a1, gboolean ccw)
+{
+    const double turn = 2 * G_PI;
+    double sweep = ccw ? a0 - a1 : a1 - a0;
+    if (sweep >= turn) sweep = turn;
+    else if (sweep < 0) sweep = turn - fmod(-sweep, turn);
+    return ccw ? a0 - sweep : a0 + sweep;
+}
+
+/* Scale that stands in for a zero one: small enough that nothing drawn
+ * through it reaches a pixel, but invertible, as cairo requires. */
+#define NS_CANVAS_DEGENERATE_SCALE 1e-9
+
+/* Adds an ellipse arc to the path of cr; a circle when rx and ry are equal. */
+static void
+ns_canvas_add_ellipse(cairo_t *cr, double x, double y, double rx, double ry,
+                      double rot, double a0, double a1, gboolean ccw)
+{
+    a1 = ns_canvas_arc_end(a0, a1, ccw);
+    cairo_save(cr);
+    cairo_translate(cr, x, y);
+    cairo_rotate(cr, rot);
+    /* A zero radius is legal; cairo rejects a zero scale. */
+    cairo_scale(cr, rx > 0 ? rx : NS_CANVAS_DEGENERATE_SCALE,
+                ry > 0 ? ry : NS_CANVAS_DEGENERATE_SCALE);
+    if (ccw) cairo_arc_negative(cr, 0, 0, 1.0, a0, a1);
+    else     cairo_arc(cr, 0, 0, 1.0, a0, a1);
+    cairo_restore(cr);
+}
+
+/* arc(x, y, radius, start, end, [ccw]) on the path of cr. */
+static JSValue
+ns_canvas_arc(JSContext *ctx, cairo_t *cr, int argc, JSValueConst *argv)
+{
+    double v[5];
+    if (argc < 5 || !ns_canvas_finite_args(ctx, 5, argv, v)) return JS_UNDEFINED;
+    if (v[2] < 0)
         return ns_canvas_throw_dom(ctx, "IndexSizeError",
                                    "arc radius must not be negative");
     gboolean ccw = argc >= 6 && JS_ToBool(ctx, argv[5]);
-    if (ccw) cairo_arc_negative(st->cr, x, y, r, a0, a1);
-    else     cairo_arc(st->cr, x, y, r, a0, a1);
+    ns_canvas_add_ellipse(cr, v[0], v[1], v[2], v[2], 0, v[3], v[4], ccw);
     return JS_UNDEFINED;
+}
+
+/* ellipse(x, y, rx, ry, rotation, start, end, [ccw]) on the path of cr. */
+static JSValue
+ns_canvas_ellipse(JSContext *ctx, cairo_t *cr, int argc, JSValueConst *argv)
+{
+    double v[7];
+    if (argc < 7 || !ns_canvas_finite_args(ctx, 7, argv, v)) return JS_UNDEFINED;
+    if (v[2] < 0 || v[3] < 0)
+        return ns_canvas_throw_dom(ctx, "IndexSizeError",
+                                   "ellipse radius must not be negative");
+    gboolean ccw = argc >= 8 && JS_ToBool(ctx, argv[7]);
+    ns_canvas_add_ellipse(cr, v[0], v[1], v[2], v[3], v[4], v[5], v[6], ccw);
+    return JS_UNDEFINED;
+}
+
+/* arcTo(x1, y1, x2, y2, radius) on the path of cr: a tangent line plus the arc
+ * fitted between the two lines. */
+static JSValue
+ns_canvas_arc_to(JSContext *ctx, cairo_t *cr, int argc, JSValueConst *argv)
+{
+    double v[5];
+    if (argc < 5 || !ns_canvas_finite_args(ctx, 5, argv, v)) return JS_UNDEFINED;
+    double x1 = v[0], y1 = v[1], x2 = v[2], y2 = v[3], r = v[4];
+    if (r < 0)
+        return ns_canvas_throw_dom(ctx, "IndexSizeError",
+                                   "arcTo radius must not be negative");
+    double x0, y0;
+    if (!cairo_has_current_point(cr))
+        ns_canvas_move_to(cr, x1, y1);
+    cairo_get_current_point(cr, &x0, &y0);
+    double a1x = x0 - x1, a1y = y0 - y1;
+    double a2x = x2 - x1, a2y = y2 - y1;
+    double l1 = hypot(a1x, a1y), l2 = hypot(a2x, a2y);
+    if (l1 == 0 || l2 == 0 || r == 0) { ns_canvas_line_to(cr, x1, y1); return JS_UNDEFINED; }
+    double u1x = a1x / l1, u1y = a1y / l1;
+    double u2x = a2x / l2, u2y = a2y / l2;
+    double cos_t = u1x * u2x + u1y * u2y;
+    if (cos_t >= 1.0 || cos_t <= -1.0) {
+        ns_canvas_line_to(cr, x1, y1);
+        return JS_UNDEFINED;
+    }
+    double tan_half = sqrt((1 - cos_t) / (1 + cos_t));
+    double dist = r / tan_half;
+    double t1x = x1 + u1x * dist, t1y = y1 + u1y * dist;
+    double t2x = x1 + u2x * dist, t2y = y1 + u2y * dist;
+    double bisx = (u1x + u2x), bisy = (u1y + u2y);
+    double blen = hypot(bisx, bisy);
+    if (blen == 0) { ns_canvas_line_to(cr, t1x, t1y); return JS_UNDEFINED; }
+    bisx /= blen; bisy /= blen;
+    double cdist = sqrt(r * r + dist * dist);
+    double cx = x1 + bisx * cdist, cy = y1 + bisy * cdist;
+    double ang1 = atan2(t1y - cy, t1x - cx);
+    double ang2 = atan2(t2y - cy, t2x - cx);
+    double cross = u1x * u2y - u1y * u2x;
+    ns_canvas_line_to(cr, t1x, t1y);
+    if (cross > 0) cairo_arc_negative(cr, cx, cy, r, ang1, ang2);
+    else           cairo_arc(cr, cx, cy, r, ang1, ang2);
+    return JS_UNDEFINED;
+}
+
+static JSValue
+ns_ctx_arc(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
+{
+    ns_canvas_state *st = ns_ctx_state(ctx, this_val);
+    return st ? ns_canvas_arc(ctx, st->cr, argc, argv) : JS_UNDEFINED;
 }
 
 static JSValue
@@ -1656,16 +1741,6 @@ ns_ctx_prepare_path_and_rule(JSContext *ctx, cairo_t *cr,
     cairo_set_fill_rule(cr, ns_parse_fill_rule(rule_s));
     if (rule_s) JS_FreeCString(ctx, rule_s);
     return saved;
-}
-
-/* Restores a path saved by ns_ctx_prepare_path_and_rule and frees it. */
-static void
-ns_ctx_restore_path(cairo_t *cr, cairo_path_t *saved)
-{
-    if (!saved) return;
-    cairo_new_path(cr);
-    cairo_append_path(cr, saved);
-    cairo_path_destroy(saved);
 }
 
 /* Shadow-aware callback filling the current path, or the snapshot when offscreen. */
@@ -1826,9 +1901,6 @@ ns_ctx_restore(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *ar
     return JS_UNDEFINED;
 }
 
-/* Scale that stands in for a zero one: small enough that nothing drawn
- * through it reaches a pixel, but invertible, as cairo requires. */
-#define NS_CANVAS_DEGENERATE_SCALE 1e-9
 
 /* Sets cr's matrix to m.  Cairo puts a context into a permanent error state
  * (every later draw a no-op) when given a non-invertible matrix, whereas a
@@ -1858,18 +1930,6 @@ ns_canvas_apply_matrix(cairo_t *cr, const cairo_matrix_t *m)
     cairo_get_matrix(cr, &cur);
     cairo_matrix_multiply(&out, m, &cur);
     ns_canvas_set_matrix(cr, &out);
-}
-
-/* Reads n numeric arguments into v; FALSE if any is NaN or infinite, for
- * which the canvas methods are specified to do nothing. */
-static gboolean
-ns_canvas_finite_args(JSContext *ctx, int n, JSValueConst *argv, double *v)
-{
-    for (int i = 0; i < n; i++) {
-        v[i] = ns_arg_d(ctx, argv[i]);
-        if (!isfinite(v[i])) return FALSE;
-    }
-    return TRUE;
 }
 
 static JSValue
@@ -1914,6 +1974,7 @@ ns_canvas_font_desc(const char *css_font)
     const char *p = src;
     GString *rest = g_string_new(NULL);
     gboolean found_size = FALSE;
+    int weight = 0;
     while (*p) {
         while (*p && g_ascii_isspace(*p)) p++;
         const char *start = p;
@@ -1934,9 +1995,8 @@ ns_canvas_font_desc(const char *css_font)
                     found_size = TRUE;
                     continue;
                 }
-                if (used == len) {
-                    size_px = v;
-                    found_size = TRUE;
+                if (used == len && v >= 1 && v <= 1000) {
+                    weight = (int)v;
                     continue;
                 }
             }
@@ -1947,6 +2007,7 @@ ns_canvas_font_desc(const char *css_font)
     NsPangoFontDescription *desc = ns_pango_font_description_from_string(
         rest->len ? rest->str : "sans-serif");
     g_string_free(rest, TRUE);
+    if (weight) ns_pango_font_description_set_weight(desc, weight);
     if (size_px <= 0) size_px = 10;
     ns_pango_font_description_set_absolute_size(
         desc, ns_paint_pango_font_size(size_px));
@@ -2054,7 +2115,9 @@ ns_ctx_draw_text(JSContext *ctx, JSValueConst this_val, int argc,
     double x = ns_arg_d(ctx, argv[1]);
     double y = ns_arg_d(ctx, argv[2]);
     double mw = argc >= 4 ? ns_arg_d(ctx, argv[3]) : 0;
+    cairo_path_t *path = ns_ctx_take_path(st->cr);
     ns_ctx_paint_text(ctx, this_val, st, text, x, y, mw, stroke);
+    ns_ctx_restore_path(st->cr, path);
     JS_FreeCString(ctx, text);
     ns_ctx_request_repaint(ctx, this_val);
     return JS_UNDEFINED;
@@ -2149,80 +2212,20 @@ ns_ctx_bezierCurveTo(JSContext *ctx, JSValueConst this_val,
     return JS_UNDEFINED;
 }
 
-/* arcTo(): line to the tangent point plus an arc of radius r tangent to both lines. */
 static JSValue
 ns_ctx_arcTo(JSContext *ctx, JSValueConst this_val,
              int argc, JSValueConst *argv)
 {
-    if (argc < 5) return JS_UNDEFINED;
     ns_canvas_state *st = ns_ctx_state(ctx, this_val);
-    if (!st) return JS_UNDEFINED;
-    double x1 = ns_arg_d(ctx, argv[0]), y1 = ns_arg_d(ctx, argv[1]);
-    double x2 = ns_arg_d(ctx, argv[2]), y2 = ns_arg_d(ctx, argv[3]);
-    double r  = ns_arg_d(ctx, argv[4]);
-    if (r < 0)
-        return ns_canvas_throw_dom(ctx, "IndexSizeError",
-                                   "arcTo radius must not be negative");
-    double x0, y0;
-    if (!cairo_has_current_point(st->cr))
-        ns_canvas_move_to(st->cr, x1, y1);
-    cairo_get_current_point(st->cr, &x0, &y0);
-    double a1x = x0 - x1, a1y = y0 - y1;
-    double a2x = x2 - x1, a2y = y2 - y1;
-    double l1 = hypot(a1x, a1y), l2 = hypot(a2x, a2y);
-    if (l1 == 0 || l2 == 0 || r == 0) { ns_canvas_line_to(st->cr, x1, y1); return JS_UNDEFINED; }
-    double u1x = a1x / l1, u1y = a1y / l1;
-    double u2x = a2x / l2, u2y = a2y / l2;
-    double cos_t = u1x * u2x + u1y * u2y;
-    if (cos_t >= 1.0 || cos_t <= -1.0) {
-        ns_canvas_line_to(st->cr, x1, y1);
-        return JS_UNDEFINED;
-    }
-    double tan_half = sqrt((1 - cos_t) / (1 + cos_t));
-    double dist = r / tan_half;
-    double t1x = x1 + u1x * dist, t1y = y1 + u1y * dist;
-    double t2x = x1 + u2x * dist, t2y = y1 + u2y * dist;
-    double bisx = (u1x + u2x), bisy = (u1y + u2y);
-    double blen = hypot(bisx, bisy);
-    if (blen == 0) { ns_canvas_line_to(st->cr, t1x, t1y); return JS_UNDEFINED; }
-    bisx /= blen; bisy /= blen;
-    double cdist = sqrt(r * r + dist * dist);
-    double cx = x1 + bisx * cdist, cy = y1 + bisy * cdist;
-    double ang1 = atan2(t1y - cy, t1x - cx);
-    double ang2 = atan2(t2y - cy, t2x - cx);
-    double cross = u1x * u2y - u1y * u2x;
-    ns_canvas_line_to(st->cr, t1x, t1y);
-    if (cross < 0) cairo_arc_negative(st->cr, cx, cy, r, ang1, ang2);
-    else           cairo_arc(st->cr, cx, cy, r, ang1, ang2);
-    return JS_UNDEFINED;
+    return st ? ns_canvas_arc_to(ctx, st->cr, argc, argv) : JS_UNDEFINED;
 }
 
-/* ellipse(): rotated, scaled unit arc; throws IndexSizeError on negative radii. */
 static JSValue
 ns_ctx_ellipse(JSContext *ctx, JSValueConst this_val,
                int argc, JSValueConst *argv)
 {
-    if (argc < 7) return JS_UNDEFINED;
     ns_canvas_state *st = ns_ctx_state(ctx, this_val);
-    if (!st) return JS_UNDEFINED;
-    double v[7];
-    if (!ns_canvas_finite_args(ctx, 7, argv, v)) return JS_UNDEFINED;
-    double x = v[0], y = v[1], rx = v[2], ry = v[3], rot = v[4];
-    double a0 = v[5], a1 = v[6];
-    if (rx < 0 || ry < 0)
-        return ns_canvas_throw_dom(ctx, "IndexSizeError",
-                                   "ellipse radius must not be negative");
-    gboolean ccw = argc >= 8 && JS_ToBool(ctx, argv[7]);
-    cairo_save(st->cr);
-    cairo_translate(st->cr, x, y);
-    cairo_rotate(st->cr, rot);
-    /* A zero radius is legal; cairo rejects a zero scale. */
-    cairo_scale(st->cr, rx > 0 ? rx : NS_CANVAS_DEGENERATE_SCALE,
-                ry > 0 ? ry : NS_CANVAS_DEGENERATE_SCALE);
-    if (ccw) cairo_arc_negative(st->cr, 0, 0, 1.0, a0, a1);
-    else     cairo_arc(st->cr, 0, 0, 1.0, a0, a1);
-    cairo_restore(st->cr);
-    return JS_UNDEFINED;
+    return st ? ns_canvas_ellipse(ctx, st->cr, argc, argv) : JS_UNDEFINED;
 }
 
 /* clip([path], [fillRule]): intersects the clip with the path, keeping the current path. */
@@ -2552,6 +2555,7 @@ ns_ctx_drawImage(JSContext *ctx, JSValueConst this_val,
         cairo_surface_destroy(src);
         return JS_UNDEFINED;
     }
+    cairo_path_t *path = ns_ctx_take_path(st->cr);
     cairo_save(st->cr);
     ns_ctx_apply_composite(ctx, this_val, st->cr);
     cairo_translate(st->cr, dx, dy);
@@ -2566,6 +2570,7 @@ ns_ctx_drawImage(JSContext *ctx, JSValueConst this_val,
     if (ga < 1.0 - 1e-6) cairo_paint_with_alpha(st->cr, ga);
     else                  cairo_paint(st->cr);
     cairo_restore(st->cr);
+    ns_ctx_restore_path(st->cr, path);
     cairo_surface_destroy(src);
     if (!origin_clean) st->origin_clean = FALSE;
     ns_ctx_request_repaint(ctx, this_val);
@@ -3144,6 +3149,8 @@ ns_ctx_isPointInPath(JSContext *ctx, JSValueConst this_val,
     }
     double x = ns_arg_d(ctx, argv[i]);
     double y = ns_arg_d(ctx, argv[i + 1]);
+    /* The point is in canvas pixels: the current transform is not for it. */
+    cairo_device_to_user(st->cr, &x, &y);
     const char *rule_s = NULL;
     if (argc > i + 2 && JS_IsString(argv[i + 2]))
         rule_s = JS_ToCString(ctx, argv[i + 2]);
@@ -3174,6 +3181,8 @@ ns_ctx_isPointInStroke(JSContext *ctx, JSValueConst this_val,
     }
     double x = ns_arg_d(ctx, argv[i]);
     double y = ns_arg_d(ctx, argv[i + 1]);
+    /* The point is in canvas pixels: the current transform is not for it. */
+    cairo_device_to_user(st->cr, &x, &y);
     cairo_set_line_width(st->cr, st->line_width);
     cairo_bool_t in = cairo_in_stroke(st->cr, x, y);
     ns_ctx_restore_path(st->cr, saved);
@@ -3272,19 +3281,9 @@ ns_path2d_arc(JSContext *ctx, JSValueConst this_val,
     cairo_t *cr = NULL;
     JSValue err = ns_path2d_get_cr(ctx, this_val, &cr);
     if (JS_IsException(err)) return err;
-    if (argc < 5) return JS_UNDEFINED;
-    double x = ns_arg_d(ctx, argv[0]);
-    double y = ns_arg_d(ctx, argv[1]);
-    double r = ns_arg_d(ctx, argv[2]);
-    double a0 = ns_arg_d(ctx, argv[3]);
-    double a1 = ns_arg_d(ctx, argv[4]);
-    gboolean ccw = argc >= 6 && JS_ToBool(ctx, argv[5]);
-    if (ccw) cairo_arc_negative(cr, x, y, r, a0, a1);
-    else     cairo_arc(cr, x, y, r, a0, a1);
-    return JS_UNDEFINED;
+    return ns_canvas_arc(ctx, cr, argc, argv);
 }
 
-/* Path2D.arcTo(): tangent line plus an arc of radius r fitted between the two lines. */
 static JSValue
 ns_path2d_arcTo(JSContext *ctx, JSValueConst this_val,
                 int argc, JSValueConst *argv)
@@ -3292,42 +3291,9 @@ ns_path2d_arcTo(JSContext *ctx, JSValueConst this_val,
     cairo_t *cr = NULL;
     JSValue err = ns_path2d_get_cr(ctx, this_val, &cr);
     if (JS_IsException(err)) return err;
-    if (argc < 5) return JS_UNDEFINED;
-    double x1 = ns_arg_d(ctx, argv[0]), y1 = ns_arg_d(ctx, argv[1]);
-    double x2 = ns_arg_d(ctx, argv[2]), y2 = ns_arg_d(ctx, argv[3]);
-    double r  = ns_arg_d(ctx, argv[4]);
-    if (!cairo_has_current_point(cr)) ns_canvas_move_to(cr, x1, y1);
-    double x0, y0;
-    cairo_get_current_point(cr, &x0, &y0);
-    double a1x = x0 - x1, a1y = y0 - y1;
-    double a2x = x2 - x1, a2y = y2 - y1;
-    double l1 = hypot(a1x, a1y), l2 = hypot(a2x, a2y);
-    if (l1 == 0 || l2 == 0 || r == 0) { ns_canvas_line_to(cr, x1, y1); return JS_UNDEFINED; }
-    double u1x = a1x / l1, u1y = a1y / l1;
-    double u2x = a2x / l2, u2y = a2y / l2;
-    double cos_t = u1x * u2x + u1y * u2y;
-    if (cos_t >= 1.0 || cos_t <= -1.0) { ns_canvas_line_to(cr, x1, y1); return JS_UNDEFINED; }
-    double tan_half = sqrt((1 - cos_t) / (1 + cos_t));
-    double dist = r / tan_half;
-    double t1x = x1 + u1x * dist, t1y = y1 + u1y * dist;
-    double t2x = x1 + u2x * dist, t2y = y1 + u2y * dist;
-    double bisx = (u1x + u2x), bisy = (u1y + u2y);
-    double blen = hypot(bisx, bisy);
-    if (blen == 0) { ns_canvas_line_to(cr, t1x, t1y); return JS_UNDEFINED; }
-    bisx /= blen; bisy /= blen;
-    double cdist = sqrt(r * r + dist * dist);
-    double cx = x1 + bisx * cdist, cy = y1 + bisy * cdist;
-    double ang1 = atan2(t1y - cy, t1x - cx);
-    double ang2 = atan2(t2y - cy, t2x - cx);
-    double cross = u1x * u2y - u1y * u2x;
-    ns_canvas_line_to(cr, t1x, t1y);
-    if (cross < 0) cairo_arc_negative(cr, cx, cy, r, ang1, ang2);
-    else           cairo_arc(cr, cx, cy, r, ang1, ang2);
-    (void)t2x; (void)t2y;
-    return JS_UNDEFINED;
+    return ns_canvas_arc_to(ctx, cr, argc, argv);
 }
 
-/* Path2D.ellipse(): appends a rotated, scaled unit-circle arc. */
 static JSValue
 ns_path2d_ellipse(JSContext *ctx, JSValueConst this_val,
                   int argc, JSValueConst *argv)
@@ -3335,23 +3301,7 @@ ns_path2d_ellipse(JSContext *ctx, JSValueConst this_val,
     cairo_t *cr = NULL;
     JSValue err = ns_path2d_get_cr(ctx, this_val, &cr);
     if (JS_IsException(err)) return err;
-    double v[7];
-    if (argc < 7 || !ns_canvas_finite_args(ctx, 7, argv, v)) return JS_UNDEFINED;
-    double x = v[0], y = v[1], rx = v[2], ry = v[3], rot = v[4];
-    double a0 = v[5], a1 = v[6];
-    if (rx < 0 || ry < 0)
-        return ns_canvas_throw_dom(ctx, "IndexSizeError",
-                                   "ellipse radius must not be negative");
-    gboolean ccw = argc >= 8 && JS_ToBool(ctx, argv[7]);
-    cairo_save(cr);
-    cairo_translate(cr, x, y);
-    cairo_rotate(cr, rot);
-    cairo_scale(cr, rx > 0 ? rx : NS_CANVAS_DEGENERATE_SCALE,
-                ry > 0 ? ry : NS_CANVAS_DEGENERATE_SCALE);
-    if (ccw) cairo_arc_negative(cr, 0, 0, 1.0, a0, a1);
-    else     cairo_arc(cr, 0, 0, 1.0, a0, a1);
-    cairo_restore(cr);
-    return JS_UNDEFINED;
+    return ns_canvas_ellipse(ctx, cr, argc, argv);
 }
 
 static JSValue
@@ -3457,6 +3407,17 @@ ns_svg_read_number(const char **pp, double *out)
     return TRUE;
 }
 
+/* Reads an arc flag, a single 0 or 1 that nothing need separate from what follows. */
+static gboolean
+ns_svg_read_flag(const char **pp, double *out)
+{
+    const char *p = ns_svg_skip_ws(*pp);
+    if (*p != '0' && *p != '1') return FALSE;
+    *out = *p - '0';
+    *pp = p + 1;
+    return TRUE;
+}
+
 /* Appends an SVG elliptical arc using the SVG 1.1 endpoint-to-center conversion (F.6.5). */
 static void
 ns_path2d_arc_svg(cairo_t *cr, double x1, double y1,
@@ -3464,6 +3425,7 @@ ns_path2d_arc_svg(cairo_t *cr, double x1, double y1,
                   gboolean large_arc, gboolean sweep,
                   double x2, double y2)
 {
+    if (x1 == x2 && y1 == y2) return;
     if (rx == 0 || ry == 0) { ns_canvas_line_to(cr, x2, y2); return; }
     rx = fabs(rx); ry = fabs(ry);
     double phi = phi_deg * G_PI / 180.0;
@@ -3609,7 +3571,7 @@ ns_path2d_parse_svg(cairo_t *cr, const char *d)
         case 'A': case 'a':
             if (!ns_svg_read_number(&p, &rx)    || !ns_svg_read_number(&p, &ry) ||
                 !ns_svg_read_number(&p, &rot)   ||
-                !ns_svg_read_number(&p, &large) || !ns_svg_read_number(&p, &sweep) ||
+                !ns_svg_read_flag(&p, &large)   || !ns_svg_read_flag(&p, &sweep) ||
                 !ns_svg_read_number(&p, &x)     || !ns_svg_read_number(&p, &y)) return;
             if (rel) { x += cx; y += cy; }
             ns_path2d_arc_svg(cr, cx, cy, rx, ry, rot,
@@ -3899,6 +3861,11 @@ ns_element_getContext(JSContext *ctx, JSValueConst this_val,
         return gl;
     }
     if (kind == 2) return JS_NULL;
+    if (kind == 1) {
+        JSValue same = JS_GetPropertyStr(ctx, this_val, "__nd_context");
+        if (JS_IsObject(same)) return same;
+        JS_FreeValue(ctx, same);
+    }
     ns_canvas_state *st = ns_canvas_state_for(cjs, el);
     if (!st) return JS_NULL;
     JS_DefinePropertyValueStr(ctx, this_val, "__nd_context_kind",
@@ -3961,6 +3928,8 @@ ns_element_getContext(JSContext *ctx, JSValueConst this_val,
     JS_SetPropertyStr(ctx, obj, "direction", JS_NewString(ctx, "ltr"));
     JS_SetPropertyStr(ctx, obj, "filter", JS_NewString(ctx, "none"));
     JS_SetPropertyStr(ctx, obj, "_dashes", JS_NewArray(ctx));
+    JS_DefinePropertyValueStr(ctx, this_val, "__nd_context",
+                              JS_DupValue(ctx, obj), 0);
     return obj;
 }
 

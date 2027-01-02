@@ -2472,7 +2472,7 @@ build_counter_snapshots(const ns_node *root, GHashTable *styles)
 
 /* Formats a counter()/counters() body from the host's snapshot; caller frees. */
 static char *
-substitute_one_counter(const char *body, const ns_node *host, gboolean is_counters)
+substitute_one_counter(const char *body, const ns_node *host)
 {
     const char *p = body;
     while (*p && g_ascii_isspace(*p)) p++;
@@ -2481,19 +2481,14 @@ substitute_one_counter(const char *body, const ns_node *host, gboolean is_counte
     gsize nlen = (gsize)(p - name_s);
     if (nlen == 0) return g_strdup("");
     char *name = g_strndup(name_s, nlen);
-    char *sep = NULL;
     char *style = NULL;
     while (*p == ',' || g_ascii_isspace(*p)) {
         if (*p == ',') p++;
         while (*p && g_ascii_isspace(*p)) p++;
         if (*p == '"' || *p == '\'') {
             char q = *p++;
-            const char *vs = p;
             while (*p && *p != q) p++;
-            char *v = g_strndup(vs, p - vs);
             if (*p) p++;
-            if (!sep) sep = v;
-            else { g_free(v); }
         } else if (g_ascii_isalpha(*p)) {
             const char *vs = p;
             while (*p && *p != ',' && *p != ')' && !g_ascii_isspace(*p)) p++;
@@ -2502,24 +2497,28 @@ substitute_one_counter(const char *body, const ns_node *host, gboolean is_counte
             break;
         }
     }
-    if (is_counters && !sep) sep = g_strdup("");
     GHashTable *snap = g_counters_for_layout
         ? g_hash_table_lookup(g_counters_for_layout, host) : NULL;
     int v = snap ? GPOINTER_TO_INT(g_hash_table_lookup(snap, name)) : 0;
     char *formatted = counter_format(v, style);
-    g_free(name); g_free(sep); g_free(style);
+    g_free(name); g_free(style);
     return formatted;
 }
 
-/* Expands content strings, attr(), counter()/counters(); NULL for none/normal. */
+static char *quotes_string_for(const ns_style *s, int depth, gboolean closing);
+
+/* Expands content strings, attr(), counter()/counters() and quotes, which use
+ * depth-0 quotes of quote_style; NULL for none/normal. */
 static char *
-resolve_pseudo_content(const char *raw, const ns_node *host)
+resolve_pseudo_content(const char *raw, const ns_node *host,
+                       const ns_style *quote_style)
 {
     if (!raw || !*raw) return NULL;
     if (strcmp(raw, "none") == 0 || strcmp(raw, "normal") == 0) return NULL;
     gboolean has_func = strchr(raw, '(') != NULL;
     gboolean has_string = strchr(raw, '"') || strchr(raw, '\'');
-    if (!has_func && !has_string) return g_strdup(raw);
+    if (!has_func && !has_string && !strstr(raw, "-quote"))
+        return g_strdup(raw);
     GString *out = g_string_new(NULL);
     const char *p = raw;
     while (*p) {
@@ -2553,8 +2552,7 @@ resolve_pseudo_content(const char *raw, const ns_node *host)
             if (*p == ')') p++;
         } else if (g_str_has_prefix(p, "counter(") ||
                    g_str_has_prefix(p, "counters(")) {
-            gboolean is_counters = (p[7] == 's');
-            p += is_counters ? 9 : 8;
+            p += p[7] == 's' ? 9 : 8;
             const char *body_s = p;
             int depth = 1;
             while (*p && depth > 0) {
@@ -2564,7 +2562,7 @@ resolve_pseudo_content(const char *raw, const ns_node *host)
             }
             char *body = g_strndup(body_s, p - body_s);
             if (*p == ')') p++;
-            char *sub = substitute_one_counter(body, host, is_counters);
+            char *sub = substitute_one_counter(body, host);
             if (sub) g_string_append(out, sub);
             g_free(sub);
             g_free(body);
@@ -2579,8 +2577,17 @@ resolve_pseudo_content(const char *raw, const ns_node *host)
                 }
             } else {
                 while (*p && !g_ascii_isspace(*p) && *p != '"' && *p != '\'') p++;
-                if (p > id)
-                    g_string_append_len(out, id, p - id);
+                gsize len = (gsize)(p - id);
+                gboolean closing = len == 11 && strncmp(id, "close-quote", 11) == 0;
+                if (closing || (len == 10 && strncmp(id, "open-quote", 10) == 0)) {
+                    char *quote = quotes_string_for(quote_style, 0, closing);
+                    g_string_append(out, quote);
+                    g_free(quote);
+                } else if ((len == 13 && strncmp(id, "no-open-quote", 13) == 0) ||
+                           (len == 14 && strncmp(id, "no-close-quote", 14) == 0)) {
+                    continue;
+                } else if (len > 0)
+                    g_string_append_len(out, id, (gssize)len);
                 else
                     p++;
             }
@@ -2736,24 +2743,15 @@ quotes_string_for(const ns_style *s, int depth, gboolean closing)
     return g_strdup(closing ? "\xe2\x80\x99" : "\xe2\x80\x98");
 }
 
-/* Appends resolved ::before/::after content; open/close-quote use depth-0 quotes. */
+/* Appends resolved ::before/::after content. */
 static void
 append_pseudo_content(GString *out, const ns_css_value *cv,
                       const ns_node *host, const ns_style *host_style)
 {
     if (!cv || cv->kind != NS_CSS_V_KEYWORD || !cv->u.keyword) return;
-    char *resolved = resolve_pseudo_content(cv->u.keyword, host);
+    char *resolved = resolve_pseudo_content(cv->u.keyword, host, host_style);
     if (!resolved) return;
-    char *quote = NULL;
-    const char *txt = resolved;
-    if (strcmp(resolved, "open-quote") == 0)
-        txt = quote = quotes_string_for(host_style, 0, FALSE);
-    else if (strcmp(resolved, "close-quote") == 0)
-        txt = quote = quotes_string_for(host_style, 0, TRUE);
-    else if (strcmp(resolved, "no-open-quote") == 0 ||
-             strcmp(resolved, "no-close-quote") == 0) { g_free(resolved); return; }
-    g_string_append(out, txt);
-    g_free(quote);
+    g_string_append(out, resolved);
     g_free(resolved);
 }
 
@@ -4681,32 +4679,22 @@ build_pseudo_inline_for(const ns_style *ps, const ns_node *host)
     const ns_css_value *cv = ps->values[NS_CSS_CONTENT];
     if (!cv || cv->kind != NS_CSS_V_KEYWORD || !cv->u.keyword) return NULL;
     gboolean inline_atomic = ns_display_is_atomic_inline(ns_css_display_of(ps));
-    char *resolved = resolve_pseudo_content(cv->u.keyword, host);
+    char *resolved = resolve_pseudo_content(cv->u.keyword, host, ps);
     if (!resolved) {
         if (!inline_atomic) return NULL;
         resolved = g_strdup("");
     }
-    char *quote = NULL;
-    const char *txt = resolved;
-    if (strcmp(txt, "open-quote") == 0)
-        txt = quote = quotes_string_for(ps, 0, FALSE);
-    else if (strcmp(txt, "close-quote") == 0)
-        txt = quote = quotes_string_for(ps, 0, TRUE);
-    else if (strcmp(txt, "no-open-quote") == 0 ||
-             strcmp(txt, "no-close-quote") == 0) { g_free(resolved); return NULL; }
-
     if (inline_atomic) {
         ns_box *inner = box_new(NS_BOX_BLOCK);
         inner->dom = host;
         inner->style = ps;
         collect_box_bg_image(inner, ps);
-        if (txt && *txt) {
+        if (*resolved) {
             ns_box *txtrun = box_new_inline();
-            txtrun->text = g_strdup(txt);
+            txtrun->text = g_strdup(resolved);
             txtrun->style = ps;
             box_append_child(inner, txtrun);
         }
-        g_free(quote);
         g_free(resolved);
         ns_box *run = box_new_inline();
         run->style = ps;
@@ -4720,8 +4708,7 @@ build_pseudo_inline_for(const ns_style *ps, const ns_node *host)
 
     ns_box *box = box_new_inline();
     box->dom = host;
-    box->text = g_strdup(txt);
-    g_free(quote);
+    box->text = g_strdup(resolved);
     g_free(resolved);
     box->style = ps;
 
@@ -5057,7 +5044,7 @@ build_pseudo_block_for(const ns_style *ps, const ns_node *host)
     const ns_css_value *cv = ps->values[NS_CSS_CONTENT];
     if (!cv || cv->kind != NS_CSS_V_KEYWORD || !cv->u.keyword) return NULL;
     if (*cv->u.keyword) {
-        char *resolved = resolve_pseudo_content(cv->u.keyword, host);
+        char *resolved = resolve_pseudo_content(cv->u.keyword, host, ps);
         gboolean empty = resolved && !*resolved;
         g_free(resolved);
         if (!empty) return NULL;
@@ -7536,15 +7523,6 @@ inline_split_below_floats(ns_box *parent, ns_box *run, const GArray *floats,
     return head;
 }
 
-static gboolean
-replaced_size_keyword(const ns_css_value *v)
-{
-    return v && v->kind == NS_CSS_V_KEYWORD && v->u.keyword &&
-           (strcmp(v->u.keyword, "fit-content") == 0 ||
-            strcmp(v->u.keyword, "min-content") == 0 ||
-            strcmp(v->u.keyword, "max-content") == 0);
-}
-
 /* Sizes a replaced box from specified size, intrinsic size/ratio, aspect-ratio and min/max. */
 static void
 layout_image(ns_box *box, double parent_content_width)
@@ -7587,16 +7565,7 @@ layout_image(ns_box *box, double parent_content_width)
         if (w < 0) w = 0;
     }
     if (hv && (hv->kind == NS_CSS_V_LENGTH || hv->kind == NS_CSS_V_CALC)) {
-        if (value_is_percent(hv)) {
-            double cb_h = containing_block_definite_height(box);
-            if (cb_h >= 0) {
-                h = (hv->kind == NS_CSS_V_CALC)
-                    ? hv->u.calc.pct / 100.0 * cb_h + hv->u.calc.px
-                    : hv->u.length.v * cb_h / 100.0;
-            }
-        } else {
-            h = resolve_used_height(box, hv, parent_content_width, -1);
-        }
+        h = resolve_used_height(box, hv, parent_content_width, -1);
         if (border_box && h >= 0) h = MAX(h - vert_extras, 0);
     } else if (height_keyword_stretches(hv)) {
         double cb_h = containing_block_definite_height(box);
@@ -7682,8 +7651,8 @@ layout_image(ns_box *box, double parent_content_width)
         if (min_h >= 0) min_h = MAX(min_h - vert_extras, 0);
     }
     double keyword_w = intrinsic_ratio > 0 && h_specified ? h * intrinsic_ratio : nat_w;
-    if (max_w < 0 && replaced_size_keyword(mxw) && keyword_w >= 0) max_w = keyword_w;
-    if (min_w < 0 && replaced_size_keyword(mnw) && keyword_w >= 0) min_w = keyword_w;
+    if (max_w < 0 && size_keyword_is_intrinsic(mxw) && keyword_w >= 0) max_w = keyword_w;
+    if (min_w < 0 && size_keyword_is_intrinsic(mnw) && keyword_w >= 0) min_w = keyword_w;
 
     if (max_w >= 0 && w > max_w) {
         if (h > 0 && w > 0 && !h_specified) h *= max_w / w;

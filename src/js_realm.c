@@ -242,13 +242,6 @@ ns_shadowrealm_importValue(JSContext *ctx, JSValueConst this_val,
     return promise;
 }
 
-static void
-realm_bind(JSContext *ctx, JSValueConst obj, const char *name,
-           JSCFunction *fn, int argc)
-{
-    JS_SetPropertyStr(ctx, obj, name, JS_NewCFunction(ctx, fn, name, argc));
-}
-
 /* Installs a native ShadowRealm global when the engine does not provide one. */
 void
 ns_js_realm_install(JSContext *ctx, JSValueConst global)
@@ -269,8 +262,8 @@ ns_js_realm_install(JSContext *ctx, JSValueConst global)
         JSValue ctor = JS_NewCFunction2(ctx, ns_shadowrealm_ctor, "ShadowRealm",
                                         0, JS_CFUNC_constructor, 0);
         JSValue proto = JS_NewObject(ctx);
-        realm_bind(ctx, proto, "evaluate", ns_shadowrealm_evaluate, 1);
-        realm_bind(ctx, proto, "importValue", ns_shadowrealm_importValue, 2);
+        ns_bind_fn(ctx, proto, "evaluate", ns_shadowrealm_evaluate, 1);
+        ns_bind_fn(ctx, proto, "importValue", ns_shadowrealm_importValue, 2);
         JS_SetConstructor(ctx, ctor, proto);
         JS_FreeValue(ctx, proto);
         JS_SetPropertyStr(ctx, global, "ShadowRealm", ctor);

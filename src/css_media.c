@@ -91,18 +91,6 @@ mq_vh(void)
     return ns_css_viewport_h();
 }
 
-static double
-ns_css_media_viewport_current_w(void)
-{
-    return mq_vw();
-}
-
-static double
-ns_css_media_viewport_current_h(void)
-{
-    return mq_vh();
-}
-
 static mq_tri
 mq_not(mq_tri v)
 {
@@ -219,7 +207,7 @@ typedef struct {
 } mq_value;
 
 typedef enum {
-    MQN_TYPE, MQN_NOT, MQN_AND, MQN_OR, MQN_FEATURE, MQN_ENCLOSED,
+    MQN_NOT, MQN_AND, MQN_OR, MQN_FEATURE, MQN_ENCLOSED,
 } mq_node_kind;
 
 typedef struct mq_node {
@@ -840,7 +828,7 @@ mq_discrete_current(const mq_feature_def *f)
 {
     const char *n = f->name;
     if (strcmp(n, "orientation") == 0)
-        return mq_vw() >= mq_vh() ? "landscape" : "portrait";
+        return mq_vw() > mq_vh() ? "landscape" : "portrait";
     if (strcmp(n, "hover") == 0) return g_mq_device.hover ? "hover" : "none";
     if (strcmp(n, "any-hover") == 0)
         return g_mq_device.any_hover ? "hover" : "none";
@@ -870,7 +858,6 @@ mq_discrete_current(const mq_feature_def *f)
     if (strcmp(n, "prefers-reduced-transparency") == 0) return "no-preference";
     if (strcmp(n, "prefers-contrast") == 0) return "no-preference";
     if (strcmp(n, "prefers-reduced-data") == 0) return "no-preference";
-    if (strcmp(n, "scan") == 0) return NULL;
     return NULL;
 }
 
@@ -997,8 +984,6 @@ mq_eval_node(const mq_node *n, int depth)
                                       depth + 1));
         return r;
     }
-    case MQN_TYPE:
-        break;
     }
     return MQ_DUNNO;
 }
@@ -1199,8 +1184,8 @@ ns_css_media_record_viewport_use(void)
 {
     if (!g_mq_recorder) return;
     mq_record *r = g_new0(mq_record, 1);
-    r->viewport_w = ns_css_media_viewport_current_w();
-    r->viewport_h = ns_css_media_viewport_current_h();
+    r->viewport_w = mq_vw();
+    r->viewport_h = mq_vh();
     g_ptr_array_add(g_mq_recorder, r);
 }
 
@@ -1223,8 +1208,8 @@ ns_css_media_record_holds(const GPtrArray *record)
         const mq_record *r = g_ptr_array_index(record, i);
         if (r->meta) continue;
         if (!r->query) {
-            if (r->viewport_w != ns_css_media_viewport_current_w() ||
-                r->viewport_h != ns_css_media_viewport_current_h())
+            if (r->viewport_w != mq_vw() ||
+                r->viewport_h != mq_vh())
                 return FALSE;
         } else if (mq_query_matches_unrecorded(r->query) != r->matched) {
             return FALSE;
@@ -1336,8 +1321,6 @@ mq_serialize_node(GString *out, const mq_node *n, int depth)
                 g_string_append(out, n->kind == MQN_AND ? " and " : " or ");
             mq_serialize_node(out, g_ptr_array_index(n->kids, i), depth + 1);
         }
-        break;
-    case MQN_TYPE:
         break;
     }
 }

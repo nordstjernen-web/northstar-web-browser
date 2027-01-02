@@ -257,23 +257,7 @@ ns_wc_throw(JSContext *ctx, const char *name, const char *message)
 {
     if (!strcmp(name, "TypeError"))
         return JS_ThrowTypeError(ctx, "%s", message);
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue ctor = JS_GetPropertyStr(ctx, global, "DOMException");
-    JS_FreeValue(ctx, global);
-    JSValue err;
-    if (JS_IsFunction(ctx, ctor)) {
-        JSValue args[2] = { JS_NewString(ctx, message), JS_NewString(ctx, name) };
-        err = JS_CallConstructor(ctx, ctor, 2, args);
-        JS_FreeValue(ctx, args[0]);
-        JS_FreeValue(ctx, args[1]);
-    } else {
-        err = JS_NewError(ctx);
-        JS_SetPropertyStr(ctx, err, "name", JS_NewString(ctx, name));
-        JS_SetPropertyStr(ctx, err, "message", JS_NewString(ctx, message));
-    }
-    JS_FreeValue(ctx, ctor);
-    if (JS_IsException(err)) return err;
-    return JS_Throw(ctx, err);
+    return JS_Throw(ctx, JS_NewDOMException(ctx, name, message));
 }
 
 /* Throws from an "XxxError: msg" string, using the prefix as DOMException name; frees err. */

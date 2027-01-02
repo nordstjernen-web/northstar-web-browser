@@ -704,6 +704,9 @@ ns_css_append_unescaped(GString *out, const char **pp)
                 if (cr && *p == '\n') p++;
             }
             g_string_append_unichar(out, css_unescape_cp(cp));
+        } else if (*p == '\n' || *p == '\r' || *p == '\f') {
+            /* An escaped newline continues the string and adds nothing. */
+            p += *p == '\r' && p[1] == '\n' ? 2 : 1;
         } else {
             g_string_append_c(out, *p++);
         }
@@ -1074,8 +1077,8 @@ ns_css_clamped_dimension_px(const ns_style *s, ns_css_prop value_prop,
     double out = ns_css_dimension_px(s->values[value_prop], font_size, basis);
     double mn = ns_css_dimension_px(s->values[min_prop], font_size, basis);
     double mx = ns_css_dimension_px(s->values[max_prop], font_size, basis);
-    if (mn > 0 && out > 0 && out < mn) out = mn;
     if (mx > 0 && out > mx) out = mx;
+    if (mn > 0 && out > 0 && out < mn) out = mn;
     return out;
 }
 
@@ -3991,11 +3994,18 @@ parse_anb(const char *arg, gsize alen, int *out_a, int *out_b)
     char *trimmed = g_strstrip(raw);
     char *s = g_malloc(strlen(trimmed) + 1);
     char *w = s;
-    for (const char *r = trimmed; *r; r++)
-        if (!ns_is_ascii_ws(*r)) *w++ = *r;
+    gboolean ok = TRUE, seen_n = FALSE;
+    for (const char *r = trimmed; *r; r++) {
+        if (ns_is_ascii_ws(*r)) {
+            /* Whitespace may only stand around the sign after "n". */
+            if (!seen_n || !strchr("nN+-", w[-1])) ok = FALSE;
+            continue;
+        }
+        if (*r == 'n' || *r == 'N') seen_n = TRUE;
+        *w++ = *r;
+    }
     *w = '\0';
     int a = 0, b = 0;
-    gboolean ok = TRUE;
     if (g_ascii_strcasecmp(s, "odd") == 0) {
         a = 2;
         b = 1;
@@ -4010,7 +4020,7 @@ parse_anb(const char *arg, gsize alen, int *out_a, int *out_b)
             const char *a_str = s;
             if (!*a_str || strcmp(a_str, "+") == 0) a = 1;
             else if (strcmp(a_str, "-") == 0) a = -1;
-            else ok = anb_int_strict(a_str, &a);
+            else ok = ok && anb_int_strict(a_str, &a);
             const char *b_str = n_pos + 1;
             if (*b_str) {
                 if (*b_str != '+' && *b_str != '-') ok = FALSE;
@@ -4018,7 +4028,7 @@ parse_anb(const char *arg, gsize alen, int *out_a, int *out_b)
             }
         } else {
             a = 0;
-            ok = anb_int_strict(s, &b);
+            ok = ok && anb_int_strict(s, &b);
         }
     }
     g_free(s);
@@ -9675,8 +9685,7 @@ static ns_css_value *
 parse_transform_origin(const char *text)
 {
     if (!text || !*text) return NULL;
-    char *edge_canon = css_ws_token_count(text) >= 3 &&
-                       position_canonical_ex(text, TRUE, FALSE)
+    char *edge_canon = css_ws_token_count(text) >= 3
         ? position_canonical_ex(text, TRUE, FALSE) : NULL;
     if (edge_canon) {
         char *xs = NULL, *ys = NULL;
@@ -9710,25 +9719,14 @@ parse_transform_origin(const char *text)
     op->kind = NS_CSS_TFN_TRANSLATE;
     op->a = 50; op->b = 50; op->c = 0;
     op->a_is_percent = TRUE; op->b_is_percent = TRUE;
-    gboolean swap = FALSE;
-    if (a) {
-        char *alc = ascii_lower(a, strlen(a));
-        if (strcmp(alc, "top") == 0 || strcmp(alc, "bottom") == 0) swap = TRUE;
-        g_free(alc);
-    }
+    gboolean swap = (a && position_is_v_edge(a)) ||
+                    (b && position_is_h_edge(b));
     if (swap) {
         if (a) parse_origin_axis(a, TRUE,  &op->b, &op->b_is_percent);
         if (b) parse_origin_axis(b, FALSE, &op->a, &op->a_is_percent);
     } else {
         if (a) parse_origin_axis(a, FALSE, &op->a, &op->a_is_percent);
         if (b) parse_origin_axis(b, TRUE,  &op->b, &op->b_is_percent);
-        else if (a) {
-            char *alc = ascii_lower(a, strlen(a));
-            if (strcmp(alc, "left") == 0 || strcmp(alc, "right") == 0) {
-                op->b = 50; op->b_is_percent = TRUE;
-            }
-            g_free(alc);
-        }
     }
     if (zc) {
         gboolean zpct = FALSE;
@@ -19871,15 +19869,6 @@ ns_css_set_color_scheme(ns_css_color_scheme scheme)
     ns_css_stylesheet_cache_drop();
 }
 
-static gboolean
-sizes_is_length_fn(const char *p)
-{
-    return g_ascii_strncasecmp(p, "calc(", 5) == 0 ||
-           g_ascii_strncasecmp(p, "min(", 4) == 0 ||
-           g_ascii_strncasecmp(p, "max(", 4) == 0 ||
-           g_ascii_strncasecmp(p, "clamp(", 6) == 0;
-}
-
 /* Resolves a sizes length to px with percentages against viewport width; -1 if invalid. */
 static double
 sizes_length_px(const char *len, gsize len_n)
@@ -19914,7 +19903,7 @@ ns_css_sizes_resolve(const char *sizes)
         while (q < entry_end) {
             while (q < entry_end && ns_is_ascii_ws(*q)) q++;
             if (q >= entry_end) break;
-            if (sizes_is_length_fn(q) || g_ascii_isdigit(*q) ||
+            if (token_is_math_fn(q) || g_ascii_isdigit(*q) ||
                 *q == '.' || *q == '+' || *q == '-') {
                 len_start = q;
                 break;
@@ -23559,19 +23548,19 @@ ns_el_is_submit_button(const ns_node *el)
 
 /* Returns the first enabled submit button in tree order whose form owner is owner. */
 static const ns_node *
-ns_css_first_submit_button_for(const ns_node *scan, const ns_node *doc,
-                               const ns_node *owner, int depth)
+ns_css_first_submit_button_for(const ns_node *scan, const ns_node *owner,
+                               int depth)
 {
     if (!scan || depth >= 512) return NULL;
     if (scan->kind == NS_NODE_ELEMENT &&
         ns_el_is_submit_button(scan) &&
         !ns_element_effectively_disabled(scan) &&
-        ns_form_owner(scan, doc) == owner)
+        ns_form_owner(scan) == owner)
         return scan;
     if (ns_node_is_html_tag(scan, NS_TAG_TEMPLATE)) return NULL;
     for (const ns_node *c = scan->first_child; c; c = c->next_sibling) {
         const ns_node *hit =
-            ns_css_first_submit_button_for(c, doc, owner, depth + 1);
+            ns_css_first_submit_button_for(c, owner, depth + 1);
         if (hit) return hit;
     }
     return NULL;
@@ -23591,16 +23580,15 @@ ns_el_is_default(const ns_node *el)
     }
     if (!ns_el_is_submit_button(el)) return FALSE;
     const ns_node *doc = ns_node_root(el);
-    const ns_node *owner = ns_form_owner(el, doc);
+    const ns_node *owner = ns_form_owner(el);
     if (!owner) return FALSE;
-    return ns_css_first_submit_button_for(doc ? doc : owner, doc, owner, 0) == el;
+    return ns_css_first_submit_button_for(doc ? doc : owner, owner, 0) == el;
 }
 
 /* True if any radio under scan with the same name and form owner is checked. */
 static gboolean
-ns_css_radio_group_has_checked(const ns_node *scan, const ns_node *doc,
-                               const ns_node *owner, const char *name,
-                               int depth)
+ns_css_radio_group_has_checked(const ns_node *scan, const ns_node *owner,
+                               const char *name, int depth)
 {
     if (!scan || depth >= 512) return FALSE;
     if (ns_node_is_tag(scan, NS_TAG_INPUT)) {
@@ -23609,14 +23597,14 @@ ns_css_radio_group_has_checked(const ns_node *scan, const ns_node *doc,
             const char *scan_name = ns_element_get_attr(scan, "name");
             if (!scan_name) scan_name = "";
             if (strcmp(scan_name, name) == 0 &&
-                ns_form_owner(scan, doc) == owner &&
+                ns_form_owner(scan) == owner &&
                 ns_input_is_checked(scan))
                 return TRUE;
         }
     }
     if (ns_node_is_html_tag(scan, NS_TAG_TEMPLATE)) return FALSE;
     for (const ns_node *c = scan->first_child; c; c = c->next_sibling)
-        if (ns_css_radio_group_has_checked(c, doc, owner, name, depth + 1))
+        if (ns_css_radio_group_has_checked(c, owner, name, depth + 1))
             return TRUE;
     return FALSE;
 }
@@ -23633,8 +23621,8 @@ ns_el_is_indeterminate(const ns_node *el)
     const char *name = ns_element_get_attr(el, "name");
     if (!name) name = "";
     const ns_node *doc = ns_node_root(el);
-    const ns_node *owner = ns_form_owner(el, doc);
-    return !ns_css_radio_group_has_checked(doc ? doc : el, doc, owner, name, 0);
+    const ns_node *owner = ns_form_owner(el);
+    return !ns_css_radio_group_has_checked(doc ? doc : el, owner, name, 0);
 }
 
 /* Reports underflow/overflow for numeric inputs with min/max and a value; FALSE if N/A. */
@@ -24221,14 +24209,10 @@ ns_css_control_is_valid(const ns_node *el)
         ns_input_type_supports_text_constraints(type) &&
         !ns_css_value_matches_pattern(value, ns_element_get_attr(el, "pattern")))
         valid = FALSE;
-    if (valid && *value && ns_form_control_length_limits_apply(el)) {
-        glong vlen = (glong)g_utf8_strlen(value, -1);
-        const char *minlen = ns_element_get_attr(el, "minlength");
-        const char *maxlen = ns_element_get_attr(el, "maxlength");
-        if (minlen && vlen < (glong)ns_parse_int(minlen, 0, 0, 1000000))
-            valid = FALSE;
-        if (maxlen && vlen > (glong)ns_parse_int(maxlen, 0, 0, 1000000))
-            valid = FALSE;
+    if (valid && *value) {
+        gboolean too_short = FALSE, too_long = FALSE;
+        ns_form_control_length_state(el, value, &too_short, &too_long);
+        if (too_short || too_long) valid = FALSE;
     }
     g_free(owned);
     return valid;
@@ -27553,6 +27537,20 @@ lerp_channel(guint8 a, guint8 b, double t)
     return (guint8)(v + 0.5);
 }
 
+/* Mixes two colors with premultiplied alpha, as CSS Color 4 interpolates sRGB. */
+static void
+lerp_color(const guint8 a[4], const guint8 b[4], double t, guint8 out[4])
+{
+    double alpha = a[3] + ((double)b[3] - a[3]) * t;
+    for (int i = 0; i < 3; i++) {
+        double v = alpha > 0
+            ? (a[i] * (double)a[3] * (1 - t) + b[i] * (double)b[3] * t) / alpha
+            : 0;
+        out[i] = (guint8)(CLAMP(v, 0, 255) + 0.5);
+    }
+    out[3] = lerp_channel(a[3], b[3], t);
+}
+
 /* Parses a keyword as a number (bold 700, normal 400) and reports whether it is integral. */
 static gboolean
 keyword_number(const char *kw, double *out, gboolean *is_int)
@@ -27709,6 +27707,7 @@ ns_css_value_interpolate(const ns_css_value *a, const ns_css_value *b, double t)
         ns_css_value_free(idb);
         return r;
     }
+    guint8 mixed[4];
     ns_css_value *out = g_new0(ns_css_value, 1);
     if (value_lerp_lengths(a, b, t, out)) return out;
     if (a->kind != b->kind) { g_free(out); return NULL; }
@@ -27736,10 +27735,15 @@ ns_css_value_interpolate(const ns_css_value *a, const ns_css_value *b, double t)
     }
     case NS_CSS_V_COLOR:
         out->kind = NS_CSS_V_COLOR;
-        out->u.color.r = lerp_channel(a->u.color.r, b->u.color.r, t);
-        out->u.color.g = lerp_channel(a->u.color.g, b->u.color.g, t);
-        out->u.color.b = lerp_channel(a->u.color.b, b->u.color.b, t);
-        out->u.color.a = lerp_channel(a->u.color.a, b->u.color.a, t);
+        lerp_color((const guint8[4]){ a->u.color.r, a->u.color.g,
+                                      a->u.color.b, a->u.color.a },
+                   (const guint8[4]){ b->u.color.r, b->u.color.g,
+                                      b->u.color.b, b->u.color.a },
+                   t, mixed);
+        out->u.color.r = mixed[0];
+        out->u.color.g = mixed[1];
+        out->u.color.b = mixed[2];
+        out->u.color.a = mixed[3];
         return out;
     case NS_CSS_V_SHADOW: {
         const ns_css_shadow_list *sa = &a->u.shadow, *sb = &b->u.shadow;
@@ -27756,10 +27760,12 @@ ns_css_value_interpolate(const ns_css_value *a, const ns_css_value *b, double t)
             o->y = x->y + (y->y - x->y) * t;
             o->blur = x->blur + (y->blur - x->blur) * t;
             o->spread = x->spread + (y->spread - x->spread) * t;
-            o->r = lerp_channel(x->r, y->r, t);
-            o->g = lerp_channel(x->g, y->g, t);
-            o->b = lerp_channel(x->b, y->b, t);
-            o->a = lerp_channel(x->a, y->a, t);
+            lerp_color((const guint8[4]){ x->r, x->g, x->b, x->a },
+                       (const guint8[4]){ y->r, y->g, y->b, y->a }, t, mixed);
+            o->r = mixed[0];
+            o->g = mixed[1];
+            o->b = mixed[2];
+            o->a = mixed[3];
             o->inset = x->inset;
         }
         return out;
@@ -29028,31 +29034,6 @@ var_resolved_match(GArray *matches, guint index)
     return match;
 }
 
-/* Cascade order comparator for pending var()-dependent declarations. */
-static int
-pending_match_cmp(gconstpointer a_, gconstpointer b_)
-{
-    const pending_match *a = a_;
-    const pending_match *b = b_;
-    gboolean ai = a->pd && a->pd->important;
-    gboolean bi = b->pd && b->pd->important;
-    if (ai != bi) return ai ? 1 : -1;
-    if (a->origin    != b->origin)
-        return ai ? (a->origin > b->origin ? -1 : 1)
-                  : (a->origin < b->origin ? -1 : 1);
-    if (a->inline_style != b->inline_style) return a->inline_style ? 1 : -1;
-    int layer_cmp = css_layer_cmp(a->layer_order, b->layer_order, ai);
-    if (layer_cmp != 0) return layer_cmp;
-    if (a->spec_a    != b->spec_a)    return a->spec_a < b->spec_a ? -1 : 1;
-    if (a->spec_b    != b->spec_b)    return a->spec_b < b->spec_b ? -1 : 1;
-    if (a->spec_c    != b->spec_c)    return a->spec_c < b->spec_c ? -1 : 1;
-    if (a->scope_order != b->scope_order)
-        return a->scope_order < b->scope_order ? -1 : 1;
-    if (a->sheet_index  != b->sheet_index)
-        return a->sheet_index < b->sheet_index ? -1 : 1;
-    return a->source_order < b->source_order ? -1 : 1;
-}
-
 /* Registers a sheet's @property rules by name; later sheets override earlier ones. */
 static void
 css_collect_property_rules(GHashTable *reg, const ns_css_stylesheet *sh)
@@ -29945,7 +29926,6 @@ resolve_pending_into_matches(GArray *pending_matches,
 {
     if (!pending_matches || pending_matches->len == 0) return;
     g_calc_rem_px = root_px;
-    g_array_sort(pending_matches, pending_match_cmp);
     for (guint pmi = 0; pmi < pending_matches->len; pmi++) {
         pending_match *pm = &g_array_index(pending_matches, pending_match, pmi);
         if (!pm->pd || !pm->pd->pname || !pm->pd->raw_vtext) continue;
@@ -31418,32 +31398,10 @@ presentational_hints_css(const ns_node *el)
         }
         const char *face = ns_element_get_attr(el, "face");
         if (face && *face) {
-            static const char *const generics[] = {
-                "serif", "sans-serif", "monospace", "cursive", "fantasy",
-                "system-ui", "ui-serif", "ui-sans-serif", "ui-monospace",
-                "ui-rounded", "math", "emoji", "fangsong",
-            };
-            gboolean is_generic = FALSE;
-            for (gsize i = 0; i < G_N_ELEMENTS(generics); i++)
-                if (g_ascii_strcasecmp(face, generics[i]) == 0) {
-                    is_generic = TRUE;
-                    break;
-                }
-            if (is_generic) {
-                g_string_append_printf(out, "font-family: %s;", face);
-            } else {
-                g_string_append(out, "font-family: \"");
-                for (const unsigned char *p = (const unsigned char *)face; *p; p++) {
-                    unsigned char c = *p;
-                    if (c == '\\' || c == '"')
-                        g_string_append_printf(out, "\\%c", c);
-                    else if (c < 0x20 || c == 0x7f)
-                        g_string_append_printf(out, "\\%X ", c);
-                    else
-                        g_string_append_c(out, (char)c);
-                }
-                g_string_append(out, "\";");
-            }
+            char *family = ns_css_font_family_canonical(face);
+            if (family)
+                g_string_append_printf(out, "font-family: %s;", family);
+            g_free(family);
         }
         const char *size = legacy_font_size_keyword(
             ns_element_get_attr(el, "size"));
@@ -31516,8 +31474,7 @@ presentational_hints_css(const ns_node *el)
         if (spacing >= 0)
             g_string_append_printf(out, "border-spacing: %dpx;", spacing);
     }
-    const ns_node *part_table = is_table_part || strcmp(tag, "colgroup") == 0
-        ? table_of_part(el) : NULL;
+    const ns_node *part_table = is_table_part ? table_of_part(el) : NULL;
     int part_rules = part_table
         ? table_rules_kind(ns_element_get_attr(part_table, "rules")) : 0;
     if (is_cell) {
@@ -31581,8 +31538,7 @@ presentational_hints_css(const ns_node *el)
             char *lo = g_ascii_strdown(valign, -1);
             if (strcmp(lo, "top") == 0 || strcmp(lo, "middle") == 0 ||
                 strcmp(lo, "bottom") == 0 || strcmp(lo, "baseline") == 0) {
-                const char *css = strcmp(lo, "middle") == 0 ? "middle" : lo;
-                g_string_append_printf(out, "vertical-align: %s;", css);
+                g_string_append_printf(out, "vertical-align: %s;", lo);
             }
             g_free(lo);
         }

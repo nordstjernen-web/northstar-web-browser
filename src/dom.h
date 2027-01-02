@@ -293,9 +293,8 @@ const ns_node *ns_select_chosen_option(const ns_node *select);
 char       *ns_option_value_dup(const ns_node *option);
 char       *ns_option_text_dup(const ns_node *option);
 char       *ns_option_label_dup(const ns_node *option);
-const ns_node *ns_form_owner(const ns_node *control, const ns_node *doc);
-void        ns_form_reset_owned_controls(ns_node *form, ns_node *root,
-                                         const ns_node *doc);
+const ns_node *ns_form_owner(const ns_node *control);
+void        ns_form_reset_owned_controls(ns_node *form, ns_node *root);
 gboolean    ns_element_effectively_disabled(const ns_node *el);
 gboolean    ns_element_supports_disabled(const ns_node *el);
 gboolean    ns_element_effectively_inert(const ns_node *el);
@@ -345,6 +344,8 @@ gboolean ns_form_control_value_missing(const ns_node *control,
                                        const ns_node *doc);
 gboolean ns_form_control_readonly_bars_validation(const ns_node *control);
 gboolean ns_form_control_length_limits_apply(const ns_node *control);
+void     ns_form_control_length_state(const ns_node *control, const char *value,
+                                      gboolean *too_short, gboolean *too_long);
 gboolean ns_form_control_supports_required(const ns_node *control);
 gboolean ns_input_email_value_valid(const ns_node *input, const char *value);
 gboolean ns_node_is_numeric_input(const ns_node *control);

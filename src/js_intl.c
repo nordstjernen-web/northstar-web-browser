@@ -16,6 +16,7 @@
 #endif
 
 #include "i18n.h"
+#include "js_internal.h"
 
 static gboolean
 intl_gmtime(const time_t *t, struct tm *out)
@@ -232,32 +233,7 @@ intl_supportedLocalesOf(JSContext *ctx, JSValueConst this_val,
     return out;
 }
 
-static void
-intl_bind(JSContext *ctx, JSValueConst obj, const char *name,
-          JSCFunction *fn, int argc)
-{
-    JS_SetPropertyStr(ctx, obj, name, JS_NewCFunction(ctx, fn, name, argc));
-}
-
 typedef struct { const char *name; JSCFunction *fn; int argc; } intl_method;
-
-/* Defines a configurable Symbol.toStringTag on obj. */
-static void
-intl_set_to_string_tag(JSContext *ctx, JSValueConst obj, const char *tag)
-{
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue symbol = JS_GetPropertyStr(ctx, global, "Symbol");
-    JSValue key = JS_GetPropertyStr(ctx, symbol, "toStringTag");
-    JSAtom atom = JS_ValueToAtom(ctx, key);
-    if (atom != JS_ATOM_NULL) {
-        JS_DefinePropertyValue(ctx, obj, atom, JS_NewString(ctx, tag),
-                               JS_PROP_CONFIGURABLE);
-        JS_FreeAtom(ctx, atom);
-    }
-    JS_FreeValue(ctx, key);
-    JS_FreeValue(ctx, symbol);
-    JS_FreeValue(ctx, global);
-}
 
 /* Creates an Intl.<name> constructor with methods, toStringTag and supportedLocalesOf. */
 static JSValue
@@ -269,13 +245,13 @@ intl_register(JSContext *ctx, JSValueConst intl, const char *name,
                                     JS_CFUNC_constructor_or_func, 0);
     JSValue proto = JS_NewObject(ctx);
     for (int i = 0; i < n_methods; i++)
-        intl_bind(ctx, proto, methods[i].name, methods[i].fn, methods[i].argc);
+        ns_bind_fn(ctx, proto, methods[i].name, methods[i].fn, methods[i].argc);
     char *tag = g_strdup_printf("Intl.%s", name);
-    intl_set_to_string_tag(ctx, proto, tag);
+    ns_set_tostring_tag(ctx, proto, tag);
     g_free(tag);
     JS_SetConstructor(ctx, func, proto);
     JS_FreeValue(ctx, proto);
-    intl_bind(ctx, func, "supportedLocalesOf", intl_supportedLocalesOf, 1);
+    ns_bind_fn(ctx, func, "supportedLocalesOf", intl_supportedLocalesOf, 1);
     JS_SetPropertyStr(ctx, intl, name, JS_DupValue(ctx, func));
     return func;
 }
@@ -287,11 +263,14 @@ intl_canonicalize(const char *tag)
     if (!tag || !*tag) return g_strdup("");
     char **parts = g_strsplit(tag, "-", -1);
     GString *out = g_string_new(NULL);
+    gboolean extension = FALSE;
     for (int i = 0; parts[i]; i++) {
         char *p = parts[i];
         size_t len = strlen(p);
         if (out->len) g_string_append_c(out, '-');
-        if (i == 0) {
+        /* A single character starts an extension, all of it in lower case. */
+        if (len == 1) extension = TRUE;
+        if (i == 0 || extension) {
             for (size_t j = 0; j < len; j++)
                 g_string_append_c(out, g_ascii_tolower(p[j]));
         } else if (len == 4 && g_ascii_isalpha(p[0])) {
@@ -692,12 +671,43 @@ intl_currency_symbol(const char *code)
         {"USD","$"},{"CAD","CA$"},{"AUD","A$"},{"NZD","NZ$"},{"EUR","\xe2\x82\xac"},
         {"GBP","\xc2\xa3"},{"JPY","\xc2\xa5"},{"CNY","CN\xc2\xa5"},
         {"INR","\xe2\x82\xb9"},{"KRW","\xe2\x82\xa9"},{"RUB","\xe2\x82\xbd"},
-        {"BRL","R$"},{"ZAR","R"},{"MXN","MX$"},{"CHF","CHF\xc2\xa0"},
+        {"BRL","R$"},{"ZAR","R"},{"MXN","MX$"},
         {"SEK","kr"},{"NOK","kr"},{"DKK","kr"},{"HKD","HK$"},
     };
     for (gsize i = 0; i < G_N_ELEMENTS(tab); i++)
         if (!g_ascii_strcasecmp(code, tab[i].c)) return tab[i].s;
     return code;
+}
+
+/* Decimal digits of a currency's minor unit, per ISO 4217. */
+static int
+intl_currency_digits(const char *code)
+{
+    static const char none[] = "BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI "
+                               "VND VUV XAF XOF XPF";
+    static const char three[] = "BHD IQD JOD KWD LYD OMR TND";
+    if (!code || strlen(code) != 3) return 2;
+    char *up = g_ascii_strup(code, -1);
+    int digits = strstr(none, up) ? 0 : strstr(three, up) ? 3 : 2;
+    g_free(up);
+    return digits;
+}
+
+/* Fills in the fraction digits that were not given (-1): the style's defaults,
+ * moved to agree with the one that was. */
+static void
+intl_fraction_digits(const char *style, const char *notation,
+                     const char *currency, int *minfd, int *maxfd)
+{
+    int dmin = 0, dmax = 3;
+    if (style && !strcmp(style, "currency"))
+        dmin = dmax = intl_currency_digits(currency);
+    else if (style && !strcmp(style, "percent"))
+        dmax = 0;
+    else if (notation && !strcmp(notation, "compact"))
+        dmax = 1;
+    if (*minfd < 0) *minfd = *maxfd >= 0 ? MIN(dmin, *maxfd) : dmin;
+    if (*maxfd < 0) *maxfd = MAX(dmax, *minfd);
 }
 
 /* Intl.NumberFormat constructor: stores style/digit options; RangeError on bad digit counts. */
@@ -740,6 +750,7 @@ intl_nf_ctor(JSContext *ctx, JSValueConst this_val,
         if (!(d >= 0 && d <= 100)) range_err = TRUE;
         maxfd = (int)d;
     }
+    if (minfd >= 0 && maxfd >= 0 && minfd > maxfd) range_err = TRUE;
     if (intl_opt_num(ctx, o, "minimumIntegerDigits", &d)) {
         if (!(d >= 1 && d <= 21)) range_err = TRUE;
         minid = (int)d;
@@ -788,6 +799,8 @@ intl_nf_parts(JSContext *ctx, JSValueConst this_val, double num)
     int minid = ns_js_get_int_prop(ctx, this_val, "_minid", 1);
     int grouping = ns_js_get_int_prop(ctx, this_val, "_grouping", 1);
     gboolean is_currency = style && !strcmp(style, "currency");
+    char *currency = is_currency
+        ? ns_js_get_string_prop(ctx, this_val, "_currency") : NULL;
     gboolean is_percent = style && !strcmp(style, "percent");
     gboolean is_unit = style && !strcmp(style, "unit");
     gboolean compact = notation && !strcmp(notation, "compact");
@@ -815,11 +828,7 @@ intl_nf_parts(JSContext *ctx, JSValueConst this_val, double num)
             if (a >= u[i].v) { a /= u[i].v; suffix = u[i].s; break; }
     }
 
-    if (minfd < 0) minfd = is_currency ? 2 : 0;
-    if (maxfd < 0) maxfd = is_currency ? 2
-                        : is_percent ? 0
-                        : compact ? (minfd > 1 ? minfd : 1) : 3;
-    if (maxfd < minfd) maxfd = minfd;
+    intl_fraction_digits(style, notation, currency, &minfd, &maxfd);
 
     char buf[64];
     double scale = pow(10.0, maxfd);
@@ -856,12 +865,15 @@ intl_nf_parts(JSContext *ctx, JSValueConst this_val, double num)
         JS_SetPropertyUint32(ctx, arr, n++, intl_part(ctx, "plusSign", "+"));
 
     if (is_currency) {
-        char *cur = ns_js_get_string_prop(ctx, this_val, "_currency");
         char *disp = ns_js_get_string_prop(ctx, this_val, "_currencyDisplay");
-        const char *sym = (disp && !strcmp(disp, "code")) ? (cur ? cur : "")
-                        : intl_currency_symbol(cur ? cur : "USD");
+        const char *sym = (disp && !strcmp(disp, "code")) ? (currency ? currency : "")
+                        : intl_currency_symbol(currency ? currency : "USD");
         JS_SetPropertyUint32(ctx, arr, n++, intl_part(ctx, "currency", sym));
-        g_free(cur); g_free(disp);
+        /* Letters would run into the number: "CHF 5", but "$5". */
+        if (*sym && g_ascii_isalpha(sym[strlen(sym) - 1]))
+            JS_SetPropertyUint32(ctx, arr, n++,
+                                 intl_part(ctx, "literal", "\xc2\xa0"));
+        g_free(disp);
     }
 
     GString *ig = g_string_new(NULL);
@@ -974,9 +986,7 @@ intl_nf_resolved(JSContext *ctx, JSValueConst this_val,
                       JS_NewBool(ctx, ns_js_get_int_prop(ctx, this_val, "_grouping", 1)));
     int minfd = ns_js_get_int_prop(ctx, this_val, "_minfd", -1);
     int maxfd = ns_js_get_int_prop(ctx, this_val, "_maxfd", -1);
-    gboolean is_currency = style && !strcmp(style, "currency");
-    if (minfd < 0) minfd = is_currency ? 2 : 0;
-    if (maxfd < 0) maxfd = is_currency ? 2 : (style && !strcmp(style, "percent") ? 0 : 3);
+    intl_fraction_digits(style, notation, cur, &minfd, &maxfd);
     JS_SetPropertyStr(ctx, o, "minimumIntegerDigits",
                       JS_NewInt32(ctx, ns_js_get_int_prop(ctx, this_val, "_minid", 1)));
     JS_SetPropertyStr(ctx, o, "minimumFractionDigits", JS_NewInt32(ctx, minfd));
@@ -1032,6 +1042,10 @@ intl_dtf_ctor(JSContext *ctx, JSValueConst this_val,
         JS_SetPropertyStr(ctx, opts, "minute", intl_str(ctx, "2-digit"));
         if (strcmp(timeStyle, "short"))
             JS_SetPropertyStr(ctx, opts, "second", intl_str(ctx, "2-digit"));
+        /* "July 4, 2026 at 3:04 PM", but "Jul 4, 2026, 3:04 PM" */
+        if (dateStyle && !g_ascii_strncasecmp(locale, "en", 2) &&
+            (!strcmp(dateStyle, "full") || !strcmp(dateStyle, "long")))
+            JS_SetPropertyStr(ctx, opts, "_at", JS_TRUE);
     }
     static const char *const keys[] = {
         "weekday","era","year","month","day","hour","minute","second",
@@ -1097,7 +1111,6 @@ intl_dtf_parts_core(JSContext *ctx, JSValueConst opts, const char *locale,
     char *tz_name = ns_js_get_string_prop(ctx, opts, "timeZoneName");
     int hour12 = intl_opt_bool(ctx, opts, "hour12", -1);
 
-    char buf[32];
     GPtrArray *dp = g_ptr_array_new_with_free_func(g_free);
     GPtrArray *dpt = g_ptr_array_new_with_free_func(g_free);
 
@@ -1144,12 +1157,12 @@ intl_dtf_parts_core(JSContext *ctx, JSValueConst opts, const char *locale,
             g_ptr_array_add(dpt, g_strconcat("hour\x01", v, NULL)); g_free(v);
         }
         if (minute) {
-            char *v = !strcmp(minute, "2-digit") ? g_strdup_printf("%02d", Mi)
+            char *v = hour || second || !strcmp(minute, "2-digit") ? g_strdup_printf("%02d", Mi)
                                                  : g_strdup_printf("%d", Mi);
             g_ptr_array_add(dpt, g_strconcat("minute\x01", v, NULL)); g_free(v);
         }
         if (second) {
-            char *v = !strcmp(second, "2-digit") ? g_strdup_printf("%02d", S)
+            char *v = minute || !strcmp(second, "2-digit") ? g_strdup_printf("%02d", S)
                                                  : g_strdup_printf("%d", S);
             g_ptr_array_add(dpt, g_strconcat("second\x01", v, NULL)); g_free(v);
         }
@@ -1187,9 +1200,8 @@ intl_dtf_parts_core(JSContext *ctx, JSValueConst opts, const char *locale,
         g_free(v);
     }
 
-    gboolean numericDate = month && day && !weekday &&
-        (!strcmp(month, "numeric") || !strcmp(month, "2-digit")) &&
-        (!strcmp(day, "numeric") || !strcmp(day, "2-digit"));
+    gboolean numericDate = month && (day || year) && !weekday &&
+        (!strcmp(month, "numeric") || !strcmp(month, "2-digit"));
 
     char lang[16]; intl_lang_subtag(locale, lang, sizeof lang);
     static const char *const dmy[] = {
@@ -1221,8 +1233,9 @@ intl_dtf_parts_core(JSContext *ctx, JSValueConst opts, const char *locale,
             char *entry = g_ptr_array_index(dp, j);
             if (ordered->len) {
                 char *prev = g_ptr_array_index(ordered, ordered->len - 1);
-                const char *lit = g_str_has_prefix(prev, "weekday") ? ", "
-                                : g_str_has_prefix(entry, "year") ? ", " : " ";
+                const char *lit = g_str_has_prefix(prev, "weekday") ||
+                                  (day && g_str_has_prefix(entry, "year"))
+                                      ? ", " : " ";
                 g_ptr_array_add(ordered, g_strconcat("literal\x01", lit, NULL));
             }
             g_ptr_array_add(ordered, g_strdup(entry));
@@ -1230,7 +1243,8 @@ intl_dtf_parts_core(JSContext *ctx, JSValueConst opts, const char *locale,
     }
     if (dpt->len) {
         if (ordered->len)
-            g_ptr_array_add(ordered, g_strconcat("literal\x01", ", ", NULL));
+            g_ptr_array_add(ordered, g_strconcat("literal\x01",
+                intl_opt_bool(ctx, opts, "_at", 0) ? " at " : ", ", NULL));
         for (guint j = 0; j < dpt->len; j++) {
             char *entry = g_ptr_array_index(dpt, j);
             if (j > 0) {
@@ -1260,7 +1274,6 @@ intl_dtf_parts_core(JSContext *ctx, JSValueConst opts, const char *locale,
     g_free(weekday); g_free(month); g_free(day); g_free(year);
     g_free(hour); g_free(minute); g_free(second); g_free(hourCycle);
     g_free(tz_name);
-    (void)buf;
     return arr;
 }
 
@@ -1461,7 +1474,7 @@ intl_plural_category(const char *locale, double n)
 {
     char lang[16]; intl_lang_subtag(locale, lang, sizeof lang);
     double i = floor(fabs(n));
-    int v = 0;
+    int v = fabs(n) != i;   /* has visible fraction digits */
     long mod10 = (long)i % 10, mod100 = (long)i % 100;
 
     static const char *const french[] = { "fr","ff","kab", NULL };
@@ -2077,7 +2090,7 @@ intl_seg_segment(JSContext *ctx, JSValueConst this_val,
         }
         g_free(attrs);
     }
-    intl_bind(ctx, arr, "containing", intl_seg_containing, 1);
+    ns_bind_fn(ctx, arr, "containing", intl_seg_containing, 1);
     JS_FreeCString(ctx, input);
     g_free(gran);
     g_free(locale);
@@ -2117,7 +2130,8 @@ intl_date_format_with(JSContext *ctx, JSValueConst this_val,
     JSValue ctor = JS_GetPropertyStr(ctx, intl, "DateTimeFormat");
     JSValueConst args[2] = { locales, options };
     JSValue fmt = JS_CallConstructor(ctx, ctor, 2, args);
-    JSValue r = intl_join_parts(ctx, intl_dtf_parts(ctx, fmt, ms));
+    JSValue r = JS_IsException(fmt) ? JS_EXCEPTION
+        : intl_join_parts(ctx, intl_dtf_parts(ctx, fmt, ms));
     JS_FreeValue(ctx, fmt); JS_FreeValue(ctx, ctor);
     JS_FreeValue(ctx, intl); JS_FreeValue(ctx, glob);
     return r;
@@ -2275,7 +2289,7 @@ intl_install_proto_hook(JSContext *ctx, JSValueConst global, const char *ctor,
     JSValue c = JS_GetPropertyStr(ctx, global, ctor);
     JSValue proto = JS_GetPropertyStr(ctx, c, "prototype");
     if (JS_IsObject(proto))
-        intl_bind(ctx, proto, method, fn, argc);
+        ns_bind_fn(ctx, proto, method, fn, argc);
     JS_FreeValue(ctx, proto);
     JS_FreeValue(ctx, c);
 }
@@ -2364,9 +2378,9 @@ ns_js_intl_install(JSContext *ctx, JSValueConst global)
     c = intl_register(ctx, intl, "Locale", intl_locale_ctor, 1,
                       locale_m, G_N_ELEMENTS(locale_m)); JS_FreeValue(ctx, c);
 
-    intl_bind(ctx, intl, "getCanonicalLocales", intl_getCanonicalLocales, 1);
-    intl_bind(ctx, intl, "supportedValuesOf", intl_supportedValuesOf, 1);
-    intl_set_to_string_tag(ctx, intl, "Intl");
+    ns_bind_fn(ctx, intl, "getCanonicalLocales", intl_getCanonicalLocales, 1);
+    ns_bind_fn(ctx, intl, "supportedValuesOf", intl_supportedValuesOf, 1);
+    ns_set_tostring_tag(ctx, intl, "Intl");
 
     JS_SetPropertyStr(ctx, global, "Intl", intl);
 

@@ -237,27 +237,6 @@ media_queue_task(ns_media_player *p, const char *type)
         js->media_task_source = ns_engine_idle_add(media_tasks_flush, js);
 }
 
-/* Creates an Error object with DOMException prototype, name and message. */
-static JSValue
-media_dom_error(JSContext *ctx, const char *name, const char *message)
-{
-    JSValue err = JS_NewError(ctx);
-    JS_DefinePropertyValueStr(ctx, err, "name", JS_NewString(ctx, name),
-        JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
-    JS_DefinePropertyValueStr(ctx, err, "message", JS_NewString(ctx, message),
-        JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue dx = JS_GetPropertyStr(ctx, global, "DOMException");
-    if (JS_IsObject(dx)) {
-        JSValue proto = JS_GetPropertyStr(ctx, dx, "prototype");
-        if (JS_IsObject(proto)) JS_SetPrototype(ctx, err, proto);
-        JS_FreeValue(ctx, proto);
-    }
-    JS_FreeValue(ctx, dx);
-    JS_FreeValue(ctx, global);
-    return err;
-}
-
 /* Frees resolve/reject function pairs held for pending play() promises. */
 static void
 media_free_promises(JSContext *ctx, GPtrArray *promises)
@@ -279,7 +258,7 @@ media_settle_promises(ns_js *js, GPtrArray *promises,
     for (guint i = 0; js->ctx && i < promises->len; i++) {
         ns_media_promise *pr = g_ptr_array_index(promises, i);
         JSContext *ctx = ns_js_live_realm(js, pr->realm);
-        JSValue arg = error_name ? media_dom_error(ctx, error_name, message)
+        JSValue arg = error_name ? JS_NewDOMException(ctx, error_name, message)
                                  : JS_UNDEFINED;
         JSValue r = JS_Call(ctx, pr->fns[error_name ? 1 : 0], JS_UNDEFINED, 1,
                             &arg);

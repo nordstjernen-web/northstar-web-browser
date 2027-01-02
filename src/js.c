@@ -52912,15 +52912,14 @@ ns_ce_whenDefined(JSContext *ctx, JSValueConst this_val,
     return promise;
 }
 
-/* Builds a CustomElementRegistry object whose methods are bound to window
+/* Puts the methods of a CustomElementRegistry on registry, bound to window
  * win and, for a frame's window, to the document that window has now.  The
  * frame bootstrap makes the registry before any script of the frame runs,
  * so this is the frame's real document; what script later stores in
  * window.document does not move the registry to another document. */
-static JSValue
-ns_ce_make_registry(JSContext *ctx, JSValueConst win)
+static void
+ns_ce_bind_registry(JSContext *ctx, JSValueConst registry, JSValueConst win)
 {
-    JSValue registry = JS_NewObject(ctx);
     JSValue doc = JS_UNDEFINED;
     if (JS_IsObject(win) && !ns_ce_window_is_main(js_from_ctx(ctx), win)) {
         doc = JS_GetPropertyStr(ctx, win, "document");
@@ -52940,6 +52939,14 @@ ns_ce_make_registry(JSContext *ctx, JSValueConst win)
     JS_FreeValue(ctx, doc);
     ns_bind_fn(ctx, registry, "upgrade", ns_ce_upgrade, 1);
     ns_bind_fn(ctx, registry, "getName", ns_ce_getName, 1);
+}
+
+/* Builds a CustomElementRegistry object for window win. */
+static JSValue
+ns_ce_make_registry(JSContext *ctx, JSValueConst win)
+{
+    JSValue registry = JS_NewObject(ctx);
+    ns_ce_bind_registry(ctx, registry, win);
     return registry;
 }
 
@@ -63572,17 +63579,7 @@ ns_js_iframe_restore_custom_elements(JSContext *ctx)
 {
     JSValue g = JS_GetGlobalObject(ctx);
     JSValue ce = JS_GetPropertyStr(ctx, g, "customElements");
-    if (JS_IsObject(ce)) {
-        JSValueConst data[1] = { g };
-        JS_SetPropertyStr(ctx, ce, "define",
-            JS_NewCFunctionData(ctx, ns_ce_define, 3, 0, 1, data));
-        JS_SetPropertyStr(ctx, ce, "get",
-            JS_NewCFunctionData(ctx, ns_ce_get, 1, 0, 1, data));
-        JS_SetPropertyStr(ctx, ce, "whenDefined",
-            JS_NewCFunctionData(ctx, ns_ce_whenDefined, 1, 0, 1, data));
-        ns_bind_fn(ctx, ce, "upgrade",     ns_ce_upgrade,     1);
-        ns_bind_fn(ctx, ce, "getName",     ns_ce_getName,     1);
-    }
+    if (JS_IsObject(ce)) ns_ce_bind_registry(ctx, ce, g);
     JS_FreeValue(ctx, ce);
     JS_FreeValue(ctx, g);
 }

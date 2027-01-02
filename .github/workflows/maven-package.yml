@@ -10,9 +10,6 @@ name: maven-package
 # Run manually with a release tag. A published version cannot be replaced.
 
 on:
-  # Temporary: publishes 1.0.35 from this branch.
-  push:
-    branches: [claude/awesome-maxwell-msq6tv]
   workflow_dispatch:
     inputs:
       tag:
@@ -34,7 +31,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ inputs.tag || '1.0.35' }}
+      TAG: ${{ inputs.tag }}
 
     steps:
       - name: Download and check the release

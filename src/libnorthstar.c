@@ -3690,7 +3690,7 @@ browser_submit_form(ns_browser *b, const ns_node *clicked)
     gboolean from_form = ns_node_is_tag(clicked, NS_TAG_FORM);
     if (!from_text && !from_form && !ns_form_is_submit_trigger(clicked))
         return;
-    const ns_node *form = from_form ? clicked : ns_form_owner(clicked, b->doc);
+    const ns_node *form = from_form ? clicked : ns_form_owner(clicked);
     if (!form) return;
 
     if (b->js) {
@@ -4034,7 +4034,7 @@ browser_release(ns_browser *browser, gboolean have_pos, int rx, int ry,
         browser_submit_form(browser, node);
     } else if (!prevented && node && browser->js && browser->doc &&
                ns_form_is_reset_trigger(node)) {
-        ns_node *form = (ns_node *)ns_form_owner(node, browser->doc);
+        ns_node *form = (ns_node *)ns_form_owner(node);
         if (form) {
             ns_js_form_reset(browser->js, form);
             browser_absorb_js_mutation(browser);

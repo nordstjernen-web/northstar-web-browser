@@ -379,25 +379,32 @@ ns_net_data_path(char **slot, const char *basename)
     return *slot;
 }
 
+/* Deletes all entries inside a directory, without following symlinked
+ * directories; keeps the directory itself. */
+static void
+ns_net_empty_dir(const char *path)
+{
+    GDir *dir = path ? g_dir_open(path, 0, NULL) : NULL;
+    if (!dir) return;
+    const char *name;
+    while ((name = g_dir_read_name(dir))) {
+        char *child = g_build_filename(path, name, NULL);
+        if (g_file_test(child, G_FILE_TEST_IS_DIR) &&
+            !g_file_test(child, G_FILE_TEST_IS_SYMLINK))
+            ns_rmrf(child);
+        else
+            g_unlink(child);
+        g_free(child);
+    }
+    g_dir_close(dir);
+}
+
 /* Recursively deletes a directory tree without following symlinked directories. */
 void
 ns_rmrf(const char *path)
 {
     if (!path) return;
-    GDir *dir = g_dir_open(path, 0, NULL);
-    if (dir) {
-        const char *name;
-        while ((name = g_dir_read_name(dir))) {
-            char *child = g_build_filename(path, name, NULL);
-            if (g_file_test(child, G_FILE_TEST_IS_DIR) &&
-                !g_file_test(child, G_FILE_TEST_IS_SYMLINK))
-                ns_rmrf(child);
-            else
-                g_unlink(child);
-            g_free(child);
-        }
-        g_dir_close(dir);
-    }
+    ns_net_empty_dir(path);
     g_rmdir(path);
 }
 
@@ -1481,26 +1488,6 @@ ns_net_cookie_dir(void)
     return g_cookie_dir;
 }
 
-/* Deletes all entries inside a directory, keeping the directory itself. */
-static void
-ns_net_empty_dir(const char *dir)
-{
-    if (!dir) return;
-    GDir *d = g_dir_open(dir, 0, NULL);
-    if (!d) return;
-    const char *name;
-    while ((name = g_dir_read_name(d))) {
-        char *child = g_build_filename(dir, name, NULL);
-        if (g_file_test(child, G_FILE_TEST_IS_DIR) &&
-            !g_file_test(child, G_FILE_TEST_IS_SYMLINK))
-            ns_rmrf(child);
-        else
-            g_unlink(child);
-        g_free(child);
-    }
-    g_dir_close(d);
-}
-
 /* Clears all in-memory cookie partitions and deletes the jar files. */
 static void
 ns_net_cookies_clear(void)
@@ -1906,7 +1893,8 @@ ns_net_cookie_store_from_js(const char *url, const char *top_url,
             if (end != tmp) {
                 has_expiry = TRUE;
                 expired = ma <= 0;
-                if (ma > 0) expiry = now + ma;
+                /* RFC 6265bis caps a cookie's life at 400 days. */
+                if (ma > 0) expiry = now + MIN(ma, 400LL * 86400);
             }
         } else if (klen == 7 && g_ascii_strncasecmp(p, "expires", 7) == 0 && aeq &&
                    !has_expiry) {
@@ -1953,8 +1941,16 @@ ns_net_cookie_store_from_js(const char *url, const char *top_url,
         g_autofree char *d_lower = g_ascii_strdown(d, -1);
         const psl_ctx_t *psl = psl_builtin();
         if (psl && psl_is_public_suffix(psl, d_lower)) {
-            g_free(domain_attr); g_free(path_attr); return;
+            if (g_ascii_strcasecmp(d, host) != 0) {
+                g_free(domain_attr); g_free(path_attr); return;
+            }
+            /* RFC 6265 5.3 step 5: a host that is itself a public suffix,
+             * such as localhost, gets a host-only cookie. */
+            g_clear_pointer(&domain_attr, g_free);
         }
+    }
+    if (domain_attr && *domain_attr) {
+        const char *d = domain_attr[0] == '.' ? domain_attr + 1 : domain_attr;
         file_domain = g_strconcat(".", d, NULL);
         tail = "TRUE";
     } else {
@@ -2143,7 +2139,7 @@ ns_share_unlock(CURL *handle, curl_lock_data data, void *user_data)
         g_mutex_unlock(&g_share_locks[data]);
 }
 
-/* Creates a locked curl share for DNS, TLS sessions, connections and optionally cookies. */
+/* Creates a locked curl share for DNS, TLS sessions and optionally cookies. */
 static CURLSH *
 ns_net_share_new(gboolean with_cookies)
 {
@@ -2151,15 +2147,6 @@ ns_net_share_new(gboolean with_cookies)
     if (!share) return NULL;
     curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_DNS);
     curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_SSL_SESSION);
-#ifdef CURL_LOCK_DATA_CONNECT
-    curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_CONNECT);
-#endif
-#ifdef CURL_LOCK_DATA_PSL
-    curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_PSL);
-#endif
-#ifdef CURL_LOCK_DATA_HSTS
-    curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_HSTS);
-#endif
     if (with_cookies)
         curl_share_setopt(share, CURLSHOPT_SHARE, CURL_LOCK_DATA_COOKIE);
     curl_share_setopt(share, CURLSHOPT_LOCKFUNC,   ns_share_lock);
@@ -2409,9 +2396,7 @@ ns_net_http_version_name(long v)
     case CURL_HTTP_VERSION_1_0: return "http/1.0";
     case CURL_HTTP_VERSION_1_1: return "http/1.1";
     case CURL_HTTP_VERSION_2_0: return "h2";
-#ifdef CURL_HTTP_VERSION_3
     case CURL_HTTP_VERSION_3:   return "h3";
-#endif
     default:                    return "http/?";
     }
 }
@@ -2532,11 +2517,9 @@ ns_net_apply_curl_tls(void *curl_handle)
         "ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:"
         "ECDHE-RSA-AES128-SHA:ECDHE-RSA-AES256-SHA:"
         "AES128-GCM-SHA256:AES256-GCM-SHA384:AES128-SHA:AES256-SHA");
-#ifdef CURLOPT_TLS13_CIPHERS
     curl_easy_setopt(curl, CURLOPT_TLS13_CIPHERS,
         "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:"
         "TLS_CHACHA20_POLY1305_SHA256");
-#endif
     curl_easy_setopt(curl, CURLOPT_SSL_EC_CURVES, g_ec_curves);
 #if LIBCURL_VERSION_NUM >= 0x080800
     {
@@ -3023,8 +3006,8 @@ ns_header_cb(char *buffer, size_t size, size_t nitems, void *userdata)
     if      (header_capture(buffer, bytes, "Content-Type:",    hc->content_type_out))         {}
     else if (header_capture(buffer, bytes, "ETag:",            &hc->etag))                    {}
     else if (header_capture(buffer, bytes, "Last-Modified:",   &hc->last_modified))           {}
-    else if (header_capture(buffer, bytes, "Cache-Control:",   &hc->cache_control))           {}
-    else if (header_capture(buffer, bytes, "Vary:",            &hc->vary))                    {}
+    else if (header_append(buffer, bytes, "Cache-Control:",    &hc->cache_control))           {}
+    else if (header_append(buffer, bytes, "Vary:",             &hc->vary))                    {}
     else if (header_capture(buffer, bytes, "Expires:",         &hc->expires))                 {}
     else if (header_append(buffer, bytes, "Content-Security-Policy:",
                             hc->csp_out))                                                     {}
@@ -3960,7 +3943,7 @@ decode_data_base64_budgeted(const char *data,
     return TRUE;
 }
 
-/* Percent-decodes a non-base64 data: URL body within the budget; FALSE if malformed. */
+/* Percent-decodes a non-base64 data: URL body within the budget; a stray % stays as it is. */
 static gboolean
 decode_data_uri_budgeted(const char *data,
                          GByteArray *body,
@@ -3973,10 +3956,8 @@ decode_data_uri_budgeted(const char *data,
     if (too_large) *too_large = FALSE;
     for (const char *p = data; *p; p++) {
         guint8 b;
-        if (*p == '%') {
-            if (!g_ascii_isxdigit((guchar)p[1]) ||
-                !g_ascii_isxdigit((guchar)p[2]))
-                return FALSE;
+        if (*p == '%' && g_ascii_isxdigit((guchar)p[1]) &&
+            g_ascii_isxdigit((guchar)p[2])) {
             b = (guint8)((g_ascii_xdigit_value(p[1]) << 4) |
                          g_ascii_xdigit_value(p[2]));
             p += 2;
@@ -4023,8 +4004,9 @@ ns_data_url_decode(const char *url,
         base64 = TRUE;
     }
     if (out_content_type)
-        *out_content_type = (*meta) ? g_strdup(meta)
-                                    : g_strdup("text/plain;charset=UTF-8");
+        *out_content_type = !*meta ? g_strdup("text/plain;charset=UTF-8")
+                          : *meta == ';' ? g_strconcat("text/plain", meta, NULL)
+                                         : g_strdup(meta);
     g_free(meta);
     const char *data = comma + 1;
     return base64
@@ -5384,7 +5366,7 @@ synthesize_view_source_response(const char *url, const char *top_url,
                                               NULL, NULL,
                                               NS_FETCH_DEST_DOCUMENT, NULL,
                                               cancellable, &err);
-    if (!in || in->error || (in->status != 0 && in->status >= 400 &&
+    if (!in || in->error || (in->status >= 400 &&
                              (!in->body || in->body->len == 0))) {
         const char *msg = in && in->error ? in->error
                         : err ? err->message : "request failed";
@@ -5788,6 +5770,7 @@ ns_fetch_sync_hop(const char *url, const char *top_url, const char *method,
         g_free(top_origin);
         g_free(top_site);
         g_free(hsts_upgraded);
+        ns_cache_entry_free(cached);
         ns_response_free(resp);
         return NULL;
     }
@@ -5803,14 +5786,7 @@ ns_fetch_sync_hop(const char *url, const char *top_url, const char *method,
         fprintf(stderr, "NS_NET %s %s\n", method ? method : "GET", url);
     if (getenv("NS_NET_TRACE"))
         curl_easy_setopt(curl, CURLOPT_VERBOSE, 1L);
-    {
-        const char *proxy = ns_net_pick_configured_proxy(url);
-        if (proxy && *proxy)
-            curl_easy_setopt(curl, CURLOPT_PROXY, proxy);
-        const char *no_proxy = ns_net_configured_no_proxy();
-        if (no_proxy && *no_proxy)
-            curl_easy_setopt(curl, CURLOPT_NOPROXY, no_proxy);
-    }
+    ns_net_apply_curl_proxy(curl, url);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, follow_redirects ? 1L : 0L);
     curl_easy_setopt(curl, CURLOPT_UNRESTRICTED_AUTH, 0L);
     long max_redirs = cfg ? (long)cfg->max_redirects : (long)NS_MAX_REDIRECTS;
@@ -5955,15 +5931,21 @@ ns_fetch_sync_hop(const char *url, const char *top_url, const char *method,
     gboolean method_is_post = method && g_ascii_strcasecmp(method, "POST") == 0;
     gboolean method_is_get  = !method || !*method ||
                               g_ascii_strcasecmp(method, "GET") == 0;
-    gboolean has_body = body && body_len > 0;
+    gboolean method_is_head = method && g_ascii_strcasecmp(method, "HEAD") == 0;
+    gboolean has_body = body && body_len > 0 && !method_is_head;
 
     if (method_is_post)
         curl_easy_setopt(curl, CURLOPT_POST, 1L);
-    if (has_body) {
-        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body);
-        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, (long)body_len);
+    /* A POST without POSTFIELDS would send what curl reads from stdin. */
+    if (has_body || method_is_post) {
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, has_body ? body : "");
+        curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE,
+                         has_body ? (long)body_len : 0L);
     }
-    if (!method_is_post && !method_is_get && !strpbrk(method, "\r\n"))
+    /* Without NOBODY, curl waits for the body that Content-Length names. */
+    if (method_is_head)
+        curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
+    else if (!method_is_post && !method_is_get && !strpbrk(method, "\r\n"))
         curl_easy_setopt(curl, CURLOPT_CUSTOMREQUEST, method);
 
     if (has_body && (method_is_post || (!method_is_get && method))) {
@@ -6239,11 +6221,15 @@ ns_fetch_sync_hop(const char *url, const char *top_url, const char *method,
         cookie_partition_flush(cookie_partition);
 
     if (rc == CURLE_OK && request_http && is_simple_get(method) &&
-        !range_request && !header_ctx.set_cookie_seen &&
-        !resp->tls_warning) {
+        !range_request) {
+        /* A 304 has no body of its own, so it always needs the stored one. */
+        gboolean storable = !header_ctx.set_cookie_seen && !resp->tls_warning;
         if (resp->status == 304 && cached && cached->body) {
-            ns_cache_promote_304(url, cache_partition, cache_request_headers,
-                                 header_ctx.cache_control, header_ctx.expires);
+            if (storable)
+                ns_cache_promote_304(url, cache_partition,
+                                     cache_request_headers,
+                                     header_ctx.cache_control,
+                                     header_ctx.expires);
             g_byte_array_set_size(resp->body, 0);
             g_byte_array_append(resp->body, cached->body->data, cached->body->len);
             resp->status = cached->status;
@@ -6260,7 +6246,7 @@ ns_fetch_sync_hop(const char *url, const char *top_url, const char *method,
             NS_KEEP_CACHED(refresh);
             NS_KEEP_CACHED(content_language);
 #undef NS_KEEP_CACHED
-        } else if (resp->status > 0 && resp->status < 300 &&
+        } else if (storable && resp->status > 0 && resp->status < 300 &&
                    resp->body && resp->body->len > 0) {
             ns_cache_put(url, cache_partition,
                          resp->final_url, resp->status,
@@ -6442,17 +6428,8 @@ ns_cors_unsafe_header_name(const char *line)
 }
 
 /* Comma-joins all values of a header in raw response headers; NULL if absent. */
-static char *
-ns_cors_raw_header(const char *raw, const char *name);
-
 char *
-ns_net_raw_header(const char *raw_headers, const char *name)
-{
-    return ns_cors_raw_header(raw_headers, name);
-}
-
-static char *
-ns_cors_raw_header(const char *raw, const char *name)
+ns_net_raw_header(const char *raw, const char *name)
 {
     if (!raw) return NULL;
     gsize nlen = strlen(name);
@@ -6510,7 +6487,7 @@ ns_fetch_credentials_of(GPtrArray *extra_headers)
 static gboolean
 ns_cors_credentials_allowed(const char *raw_headers)
 {
-    g_autofree char *v = ns_cors_raw_header(raw_headers,
+    g_autofree char *v = ns_net_raw_header(raw_headers,
                                             "access-control-allow-credentials");
     return v && strcmp(g_strstrip(v), "true") == 0;
 }
@@ -6576,13 +6553,13 @@ ns_cors_preflight(const char *url, const char *top_url, const char *method,
             ok = ns_cors_credentials_allowed(pre->raw_headers);
     }
     if (ok && !ns_cors_method_is_simple(method)) {
-        char *methods = ns_cors_raw_header(pre->raw_headers,
+        char *methods = ns_net_raw_header(pre->raw_headers,
                                            "access-control-allow-methods");
         ok = ns_cors_list_allows(methods, method, !credentialed);
         g_free(methods);
     }
     if (ok && unsafe->len > 0) {
-        char *allowed = ns_cors_raw_header(pre->raw_headers,
+        char *allowed = ns_net_raw_header(pre->raw_headers,
                                            "access-control-allow-headers");
         for (guint i = 0; ok && i < unsafe->len; i++) {
             const char *h = g_ptr_array_index(unsafe, i);
@@ -6756,9 +6733,12 @@ ns_fetch_sync(const char *url, const char *top_url, const char *method,
                 next = upgraded;
             }
         }
-        if (resp->status == 303 ||
-            ((resp->status == 301 || resp->status == 302) &&
-             g_ascii_strcasecmp(cur_method, "GET") != 0)) {
+        /* Fetch: 301 and 302 turn only POST into GET; 303 turns everything
+         * but GET and HEAD into it. */
+        if (((resp->status == 301 || resp->status == 302) &&
+             g_ascii_strcasecmp(cur_method, "POST") == 0) ||
+            (resp->status == 303 &&
+             g_ascii_strcasecmp(cur_method, "HEAD") != 0)) {
             g_free(cur_method);
             cur_method = g_strdup("GET");
             cur_body = NULL;

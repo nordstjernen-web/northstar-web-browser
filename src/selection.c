@@ -32,14 +32,14 @@ ns_selection_has_range(const ns_selection *sel)
     return TRUE;
 }
 
-/* False if the nearest ancestor box with user-select set has user-select: none. */
+/* False if the nearest box with user-select other than auto has user-select: none. */
 static gboolean
 box_user_selectable(const ns_box *b)
 {
     for (const ns_box *p = b; p; p = p->parent) {
         if (!p->style) continue;
         const ns_css_value *v = p->style->values[NS_CSS_USER_SELECT];
-        if (!v) continue;
+        if (!v || ns_css_keyword_is(v, "auto")) continue;
         return !ns_css_keyword_is(v, "none");
     }
     return TRUE;

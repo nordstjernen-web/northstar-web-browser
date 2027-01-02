@@ -385,6 +385,7 @@ js_from_ctx(JSContext *ctx)
 
 double ns_arg_d(JSContext *ctx, JSValueConst v);
 void ns_bind_fn(JSContext *ctx, JSValueConst obj, const char *name, JSCFunction *fn, int argc);
+void ns_set_tostring_tag(JSContext *ctx, JSValueConst obj, const char *tag);
 struct ns_mse_source;
 struct ns_mse_source *ns_js_mse_source_for_url(ns_js *js, const char *url);
 void ns_js_mse_teardown(ns_js *js);

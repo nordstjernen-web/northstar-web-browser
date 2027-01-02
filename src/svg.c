@@ -1120,7 +1120,9 @@ svg_by_id(svg_ctx *ctx, const char *id)
                                              (gpointer)ctx->root);
         svg_index_ids(ctx, ctx->root, 0);
     }
-    return g_hash_table_lookup(ctx->ids, id);
+    const ns_node *hit = g_hash_table_lookup(ctx->ids, id);
+    /* An icon sprite is its own <svg>, used from others in the document. */
+    return hit ? hit : ns_node_find_by_id(ns_node_document_root(ctx->root), id);
 }
 
 static const char *
@@ -1180,7 +1182,6 @@ svg_add_stops(svg_ctx *ctx, cairo_pattern_t *pat, const ns_node *owner,
             continue;
         const char *os = svg_prop(ctx, c, "offset");
         double off = os ? svg_length_str(os, 1.0, st->font_size, 0.0) : 0.0;
-        if (os && strchr(os, '%') == NULL && off > 1.0) off = 1.0;
         off = CLAMP(off, 0.0, 1.0);
         if (off < last) off = last;
         last = off;
@@ -1568,18 +1569,35 @@ svg_apply_clip(svg_ctx *ctx, const ns_node *n, const svg_state *st)
     ctx->depth--;
 }
 
+/* Parses a viewBox; FALSE when it is missing, malformed or empty. */
+static gboolean
+svg_view_box(const char *p, double *x, double *y, double *w, double *h)
+{
+    return p && svg_num(&p, x) && svg_num(&p, y) && svg_num(&p, w) &&
+           svg_num(&p, h) && *w > 0 && *h > 0;
+}
+
+/* Makes percentages inside n resolve against its viewBox, or else against
+ * its w x h viewport. */
+static void
+svg_enter_viewport(svg_ctx *ctx, const ns_node *n, double w, double h)
+{
+    double x, y, bw, bh;
+    gboolean has_box = svg_view_box(svg_attr(n, "viewBox"),
+                                    &x, &y, &bw, &bh);
+    ctx->vw = has_box ? bw : w;
+    ctx->vh = has_box ? bh : h;
+}
+
 /* Computes the viewBox to viewport matrix per preserveAspectRatio (align, meet/slice). */
 static void
 svg_viewbox_matrix(const ns_node *n, double vw, double vh, cairo_matrix_t *out)
 {
     cairo_matrix_init_identity(out);
-    const char *vb = svg_attr(n, "viewBox");
-    if (!vb) return;
-    const char *p = vb;
     double x, y, w, h;
-    if (!svg_num(&p, &x) || !svg_num(&p, &y) ||
-        !svg_num(&p, &w) || !svg_num(&p, &h)) return;
-    if (w <= 0 || h <= 0 || vw <= 0 || vh <= 0) return;
+    if (!svg_view_box(svg_attr(n, "viewBox"), &x, &y, &w, &h) ||
+        vw <= 0 || vh <= 0)
+        return;
 
     const char *par = svg_attr(n, "preserveAspectRatio");
     gboolean slice = FALSE;
@@ -1795,8 +1813,8 @@ svg_draw_marker(svg_ctx *ctx, const ns_node *marker, const svg_state *st,
     cairo_save(cr);
     cairo_translate(cr, x, y);
     const char *orient = svg_attr(marker, "orient");
-    if (!orient || g_ascii_strcasecmp(orient, "auto") == 0 ||
-        g_ascii_strcasecmp(orient, "auto-start-reverse") == 0)
+    if (orient && (g_ascii_strcasecmp(orient, "auto") == 0 ||
+                   g_ascii_strcasecmp(orient, "auto-start-reverse") == 0))
         cairo_rotate(cr, angle);
     else
         cairo_rotate(cr, svg_length_str(orient, 0, fs, 0) * G_PI / 180.0);
@@ -1823,21 +1841,14 @@ svg_draw_marker(svg_ctx *ctx, const ns_node *marker, const svg_state *st,
     cairo_transform(cr, &vm);
 
     double ow = ctx->vw, oh = ctx->vh;
-    const char *vb = svg_attr(marker, "viewBox");
-    if (vb) {
-        const char *q = vb;
-        double a, b, c, dd;
-        if (svg_num(&q, &a) && svg_num(&q, &b) &&
-            svg_num(&q, &c) && svg_num(&q, &dd) && c > 0 && dd > 0) {
-            ctx->vw = c; ctx->vh = dd;
-        }
-    }
+    svg_enter_viewport(ctx, marker, mw, mh);
 
     svg_state ms;
     svg_state_init(&ms);
     ms.color_r = st->color_r; ms.color_g = st->color_g;
     ms.color_b = st->color_b; ms.color_a = st->color_a;
     ms.font_size = st->font_size;
+    svg_state_apply_node(ctx, &ms, marker);
     ctx->depth++;
     for (const ns_node *c = marker->first_child; c; c = c->next_sibling)
         if (c->kind == NS_NODE_ELEMENT) svg_render_node(ctx, c, &ms);
@@ -2001,17 +2012,7 @@ svg_render_element(svg_ctx *ctx, const ns_node *n, const svg_state *parent)
         svg_viewbox_matrix(n, w, h, &vm);
         cairo_transform(cr, &vm);
         double ow = ctx->vw, oh = ctx->vh;
-        const char *vb = svg_attr(n, "viewBox");
-        if (vb) {
-            const char *p = vb;
-            double a, b, c, d;
-            if (svg_num(&p, &a) && svg_num(&p, &b) &&
-                svg_num(&p, &c) && svg_num(&p, &d) && c > 0 && d > 0) {
-                ctx->vw = c; ctx->vh = d;
-            }
-        } else {
-            ctx->vw = w; ctx->vh = h;
-        }
+        svg_enter_viewport(ctx, n, w, h);
         svg_render_children(ctx, n, &st);
         ctx->vw = ow; ctx->vh = oh;
     } else if (strcmp(tag, "use") == 0) {
@@ -2032,7 +2033,14 @@ svg_render_element(svg_ctx *ctx, const ns_node *n, const svg_state *parent)
                 cairo_matrix_t vm;
                 svg_viewbox_matrix(t, w, h, &vm);
                 cairo_transform(cr, &vm);
-                svg_render_children(ctx, t, &st);
+                double ow = ctx->vw, oh = ctx->vh;
+                svg_state symbol_st;
+                svg_state_copy(&symbol_st, &st);
+                svg_state_apply_node(ctx, &symbol_st, t);
+                svg_enter_viewport(ctx, t, w, h);
+                svg_render_children(ctx, t, &symbol_st);
+                svg_state_clear(&symbol_st);
+                ctx->vw = ow; ctx->vh = oh;
             } else {
                 svg_render_node(ctx, t, &st);
             }
@@ -2110,15 +2118,11 @@ ns_svg_intrinsic_size(const ns_node *svg, ns_svg_size *out)
         if (h > 0) { out->height = h; out->has_height = TRUE; }
     }
 
-    const char *vb = ns_element_get_attr(svg, "viewBox");
-    if (vb) {
-        const char *p = vb;
-        double x, y, w, h;
-        if (svg_num(&p, &x) && svg_num(&p, &y) &&
-            svg_num(&p, &w) && svg_num(&p, &h) && w > 0 && h > 0) {
-            out->ratio = w / h;
-            out->has_ratio = TRUE;
-        }
+    double x, y, w, h;
+    if (svg_view_box(ns_element_get_attr(svg, "viewBox"),
+                     &x, &y, &w, &h)) {
+        out->ratio = w / h;
+        out->has_ratio = TRUE;
     }
     if (out->has_width && out->has_height && !out->has_ratio && out->height > 0) {
         out->ratio = out->width / out->height;
@@ -2176,16 +2180,7 @@ svg_render_root(cairo_t *cr, const ns_node *svg, double width, double height,
     svg_viewbox_matrix(svg, width, height, &vm);
     cairo_transform(cr, &vm);
 
-    const char *vb = svg_attr(svg, "viewBox");
-    if (vb) {
-        const char *p = vb;
-        double a, b, c, d;
-        if (svg_num(&p, &a) && svg_num(&p, &b) &&
-            svg_num(&p, &c) && svg_num(&p, &d) && c > 0 && d > 0) {
-            ctx.vw = c;
-            ctx.vh = d;
-        }
-    }
+    svg_enter_viewport(&ctx, svg, width, height);
 
     svg_state_apply_node(&ctx, &st, svg);
     svg_render_children(&ctx, svg, &st);

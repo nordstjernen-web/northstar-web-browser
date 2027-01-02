@@ -477,12 +477,12 @@ calc_simplify_product(calc_node *n)
     return n;
 }
 
-/* Returns TRUE if children from index on are numerics sharing one non-% unit. */
+/* Returns TRUE if all children are numerics sharing one non-% unit. */
 static gboolean
-calc_same_unit_numerics(const calc_node *n, guint from)
+calc_same_unit_numerics(const calc_node *n)
 {
     const char *unit = NULL;
-    for (guint i = from; i < n->children->len; i++) {
+    for (guint i = 0; i < n->children->len; i++) {
         const calc_node *a = calc_child(n, i);
         if (a->kind != CALC_NODE_NUMERIC) return FALSE;
         if (unit && strcmp(unit, a->unit) != 0) return FALSE;
@@ -509,7 +509,7 @@ calc_simplify_function(calc_node *n)
         n->children->len == 1)
         return calc_single_child(n);
     if ((strcmp(name, "min") == 0 || strcmp(name, "max") == 0) &&
-        calc_same_unit_numerics(n, 0)) {
+        calc_same_unit_numerics(n)) {
         gboolean is_min = name[1] == 'i';
         guint best = 0;
         for (guint i = 1; i < n->children->len; i++) {

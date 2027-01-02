@@ -37,6 +37,46 @@ Significant changes in each release:
   that end in the same two numbers, such as `192.168.1.1` and
   `203.0.1.1`, counted as one site, and could share cookies. You may have
   to sign in again to devices that you reach by their IP address.
+* Cleanup: code that nothing could reach is gone, among it about 700 lines of
+  fallbacks for functions that the JavaScript engine has itself, and many
+  copies of the same code are merged into one.
+* Security: a cookie with a `Domain` that is a public suffix is refused.
+* Security: `customElements` no longer reads outside its memory in a page that
+  has a frame.
+* Network: a `HEAD` request no longer hangs, an empty `POST` sends an empty
+  body, a 303 redirect of a `POST` becomes a `GET`, repeated `Cache-Control`
+  and `Vary` headers all count, and an answer confirmed with 304 is shown also
+  when it sets a cookie.
+* IndexedDB keeps `Date`, `Map`, `Set` and `RegExp` values, and objects nested
+  more than eight deep; they were stored as empty objects or `null`. Cursors
+  can skip to a key, `getAll()` takes its count, errors reach the transaction,
+  and a handler that throws aborts it.
+* `fetch()` reports errors by rejecting its promise, and `Request` and
+  `Response` objects track whether their body was used.
+* `document.querySelector()` and its relatives no longer find elements inside
+  shadow trees, and `getElementById()` finds the next element when one of two
+  with the same id leaves.
+* Forms: a button with `type=""` submits, `step` counts from `min`, radio
+  buttons are grouped within their own shadow tree, and the table methods
+  follow the standard.
+* Canvas: drawing a rectangle, text or a picture no longer destroys the path
+  being built, a full circle drawn counterclockwise appears, `arcTo()` bends
+  the right way, a numeric font weight is no longer taken for the font size,
+  `isPointInPath()` works under a transform, and `getContext()` returns the
+  same object each time.
+* Pictures: gradients with a `from` angle, repeating conic gradients, rounded
+  and inset shadows, `clip-path` circles, outlines with a border image and
+  masks with an opacity are drawn right. An SVG can use symbols and gradients
+  from another SVG in the page, as icon sets do.
+* CSS: `min()`, `max()` and `clamp()` work in registered custom properties,
+  `content` can mix quotes with text, colors with different opacity blend
+  without a gray middle, and `min-width` wins over `max-width`.
+* Dates and numbers: currencies show their own number of decimals, "July 2026"
+  has no comma, minutes have two digits, and plurals of fractions are right.
+  `Temporal` reads fractional durations and refuses times that do not exist.
+* Web Audio: `lowshelf` and `highshelf` filters work, the `Q` of `lowpass` and
+  `highpass` is in decibels, and an `OfflineAudioContext` keeps samples louder
+  than 1.
 
 1.0.35:
 =======

@@ -917,7 +917,7 @@ headless_submit_form_from(headless_flush_ctx *fc, headless_nav_capture *nav,
     if (!nav || !trigger) return;
     if (ns_element_effectively_disabled(trigger)) return;
     const ns_node *doc = fc->doc ? fc->doc : ns_node_root(trigger);
-    const ns_node *form = ns_form_owner(trigger, doc);
+    const ns_node *form = ns_form_owner(trigger);
     if (!form) return;
     const ns_node *root = doc ? doc : form;
     if (fc->js) {

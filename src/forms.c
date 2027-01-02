@@ -15,20 +15,26 @@
 #define NS_PATTERN_MAX_LEN 2048
 #define NS_PATTERN_VALUE_MAX_LEN 10000
 
-/* True for elements that submit their form when activated (submit buttons, image inputs). */
+/* True for elements that submit their form when activated: submit and image
+ * inputs, and buttons of type submit. A missing or unknown button type also
+ * means submit, unless the button runs a command or opens a select. */
 gboolean
 ns_form_is_submit_trigger(const ns_node *n)
 {
     if (!n || n->kind != NS_NODE_ELEMENT || !n->name) return FALSE;
+    const char *type = ns_element_get_attr(n, "type");
     if (ns_node_is_tag(n, NS_TAG_BUTTON)) {
-        const char *type = ns_element_get_attr(n, "type");
-        return !type || g_ascii_strcasecmp(type, "submit") == 0;
+        if (type && g_ascii_strcasecmp(type, "submit") == 0) return TRUE;
+        if (type && (g_ascii_strcasecmp(type, "reset") == 0 ||
+                     g_ascii_strcasecmp(type, "button") == 0))
+            return FALSE;
+        return !ns_element_get_attr(n, "command") &&
+               !ns_element_get_attr(n, "commandfor") &&
+               !ns_node_is_tag(n->parent, NS_TAG_SELECT);
     }
-    if (ns_node_is_tag(n, NS_TAG_INPUT)) {
-        const char *type = ns_element_get_attr(n, "type");
+    if (ns_node_is_tag(n, NS_TAG_INPUT))
         return type && (g_ascii_strcasecmp(type, "submit") == 0 ||
                         g_ascii_strcasecmp(type, "image") == 0);
-    }
     return FALSE;
 }
 
@@ -41,14 +47,6 @@ ns_form_is_reset_trigger(const ns_node *n)
     if (!type || g_ascii_strcasecmp(type, "reset") != 0) return FALSE;
     return ns_node_is_tag(n, NS_TAG_BUTTON) ||
            ns_node_is_tag(n, NS_TAG_INPUT);
-}
-
-/* True if control's form owner is form. */
-static gboolean
-form_control_belongs_to(const ns_node *form, const ns_node *control,
-                        const ns_node *doc)
-{
-    return form && control && ns_form_owner(control, doc) == form;
 }
 
 /* True if an option is disabled itself or by an ancestor optgroup within its select. */
@@ -102,7 +100,7 @@ ns_form_collect_inputs_depth(const ns_node *form, const ns_node *n,
         gboolean is_select   = ns_node_is_tag(n, NS_TAG_SELECT);
         gboolean is_button   = ns_node_is_tag(n, NS_TAG_BUTTON);
         if (is_input || is_textarea || is_select || is_button) {
-            if (!form_control_belongs_to(form, n, doc)) goto recurse;
+            if (ns_form_owner(n) != form) goto recurse;
             const char *name = ns_element_get_attr(n, "name");
             if (!name || !*name) goto recurse;
             if (ns_element_effectively_disabled(n)) goto recurse;
@@ -154,9 +152,7 @@ ns_form_collect_inputs_depth(const ns_node *form, const ns_node *n,
                 g_ptr_array_free(opts, TRUE);
                 goto recurse;
             } else if (is_button) {
-                const char *type = ns_element_get_attr(n, "type");
-                gboolean acts_as_submit = !type || g_ascii_strcasecmp(type, "submit") == 0;
-                if (acts_as_submit && n == submitter) {
+                if (n == submitter) {
                     const char *v = ns_element_get_attr(n, "value");
                     ns_form_urlencoded_append_pair(query, first, name, v ? v : "");
                 }
@@ -234,7 +230,7 @@ ns_form_first_invalid_depth(const ns_node *form, const ns_node *n,
         gboolean is_textarea = ns_node_is_tag(n, NS_TAG_TEXTAREA);
         gboolean is_select   = ns_node_is_tag(n, NS_TAG_SELECT);
         if (is_input || is_textarea || is_select) {
-            if (form_control_belongs_to(form, n, doc) &&
+            if (ns_form_owner(n) == form &&
                 !ns_element_effectively_disabled(n) &&
                 !ns_form_control_readonly_bars_validation(n)) {
                 const char *type = is_input ? ns_element_get_attr(n, "type") : NULL;
@@ -287,19 +283,12 @@ ns_form_first_invalid_depth(const ns_node *form, const ns_node *n,
                             g_free(collected);
                             return n;
                         }
-                        if (ns_form_control_length_limits_apply(n) &&
-                            ns_element_get_attr(n, "data-nd-user-edited")) {
-                            const char *minlen = ns_element_get_attr(n, "minlength");
-                            const char *maxlen = ns_element_get_attr(n, "maxlength");
-                            glong vlen = (glong)g_utf8_strlen(value, -1);
-                            if (minlen) {
-                                glong mn = (glong)ns_parse_int(minlen, 0, 0, 1000000);
-                                if (vlen < mn) { g_free(collected); return n; }
-                            }
-                            if (maxlen) {
-                                glong mx = (glong)ns_parse_int(maxlen, 0, 0, 1000000);
-                                if (vlen > mx) { g_free(collected); return n; }
-                            }
+                        gboolean too_short = FALSE, too_long = FALSE;
+                        ns_form_control_length_state(n, value, &too_short,
+                                                     &too_long);
+                        if (too_short || too_long) {
+                            g_free(collected);
+                            return n;
                         }
                     }
                     g_free(collected);

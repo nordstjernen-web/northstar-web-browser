@@ -763,17 +763,24 @@ ns_perf_clear(ns_js *js, const char *type, const char *name)
     }
 }
 
+/* Body of clearMarks() and clearMeasures(): all entries, or those with a name. */
+static JSValue
+ns_perf_clear_method(JSContext *ctx, int argc, JSValueConst *argv,
+                     const char *type)
+{
+    const char *name = argc > 0 && JS_IsString(argv[0])
+                         ? JS_ToCString(ctx, argv[0]) : NULL;
+    ns_perf_clear(js_from_ctx(ctx), type, name);
+    if (name) JS_FreeCString(ctx, name);
+    return JS_UNDEFINED;
+}
+
 JSValue
 ns_window_performance_clearMarks(JSContext *ctx, JSValueConst this_val,
                                  int argc, JSValueConst *argv)
 {
     (void)this_val;
-    ns_js *js = js_from_ctx(ctx);
-    const char *name = argc > 0 && JS_IsString(argv[0])
-                         ? JS_ToCString(ctx, argv[0]) : NULL;
-    ns_perf_clear(js, "mark", name);
-    if (name) JS_FreeCString(ctx, name);
-    return JS_UNDEFINED;
+    return ns_perf_clear_method(ctx, argc, argv, "mark");
 }
 
 JSValue
@@ -781,12 +788,7 @@ ns_window_performance_clearMeasures(JSContext *ctx, JSValueConst this_val,
                                     int argc, JSValueConst *argv)
 {
     (void)this_val;
-    ns_js *js = js_from_ctx(ctx);
-    const char *name = argc > 0 && JS_IsString(argv[0])
-                         ? JS_ToCString(ctx, argv[0]) : NULL;
-    ns_perf_clear(js, "measure", name);
-    if (name) JS_FreeCString(ctx, name);
-    return JS_UNDEFINED;
+    return ns_perf_clear_method(ctx, argc, argv, "measure");
 }
 
 /* performance.getEntries(): navigation, synthetic paint and buffered entries. */

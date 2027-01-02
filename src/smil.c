@@ -1740,7 +1740,7 @@ ns_smil_set_current_time(const ns_node *svg, double seconds)
     if (!s || !outer || !isfinite(seconds)) return;
     smil_clock *c = smil_clock_for(s, outer);
     gint64 at = c->paused ? c->paused_at_us : g_get_monotonic_time();
-    c->offset_us = at - s->origin_us - (gint64)(MAX(seconds, 0.0) * 1e6);
+    c->offset_us = at - s->origin_us - (gint64)(CLAMP(seconds, 0.0, 1e9) * 1e6);
     s->dirty = TRUE;
 }
 

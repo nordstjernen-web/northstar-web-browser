@@ -890,29 +890,11 @@ css_bytes_have_viewport_media(GBytes *bytes)
     return seen;
 }
 
-/* Frame viewport from inline style, layout, then attributes; defaults to 300x150. */
-static void
-frame_viewport_px(const ns_node *frame, double *w, double *h)
+/* Frame content size in CSS px from inline style, last layout or attributes.
+ * Returns FALSE when a dimension is unknown, leaving that one unset. */
+static gboolean
+frame_viewport_known(const ns_node *frame, double *w, double *h)
 {
-    gboolean have_w = frame_dimension_from_style_attr(frame, "width", w);
-    gboolean have_h = frame_dimension_from_style_attr(frame, "height", h);
-    if (!have_w || !have_h) {
-        double lw = 0, lh = 0;
-        if (ns_layout_frame_viewport(frame, &lw, &lh)) {
-            if (!have_w) { *w = lw; have_w = TRUE; }
-            if (!have_h) { *h = lh; have_h = TRUE; }
-        }
-    }
-    if (!have_w && !frame_dimension_from_attr(frame, "width", w)) *w = 300;
-    if (!have_h && !frame_dimension_from_attr(frame, "height", h)) *h = 150;
-}
-
-/* Like frame_viewport_px but yields 0x0 when either dimension is unknown. */
-static void
-frame_viewport_measured(const ns_node *frame, double *w, double *h)
-{
-    *w = 0;
-    *h = 0;
     gboolean have_w = frame_dimension_from_style_attr(frame, "width", w);
     gboolean have_h = frame_dimension_from_style_attr(frame, "height", h);
     if (!have_w || !have_h) {
@@ -924,7 +906,24 @@ frame_viewport_measured(const ns_node *frame, double *w, double *h)
     }
     if (!have_w) have_w = frame_dimension_from_attr(frame, "width", w);
     if (!have_h) have_h = frame_dimension_from_attr(frame, "height", h);
-    if (!have_w || !have_h) { *w = 0; *h = 0; }
+    return have_w && have_h;
+}
+
+/* The frame's viewport, with the default 300x150 for what is unknown. */
+static void
+frame_viewport_px(const ns_node *frame, double *w, double *h)
+{
+    *w = 300;
+    *h = 150;
+    frame_viewport_known(frame, w, h);
+}
+
+/* The frame's viewport, or 0x0 when either dimension is unknown. */
+static void
+frame_viewport_measured(const ns_node *frame, double *w, double *h)
+{
+    *w = *h = 0;
+    if (!frame_viewport_known(frame, w, h)) *w = *h = 0;
 }
 
 /* Records the viewport size used to evaluate a frame's media queries. */
@@ -1746,16 +1745,14 @@ ns_engine_write_png(const ns_box *root, const char *path)
     int w = (int)cw;
     double max_bottom = ns_box_max_bottom(root, root->content_height);
     if (!(max_bottom > 0)) max_bottom = 0;
-    if (max_bottom > (double)kCairoMax) max_bottom = kCairoMax;
-    int h = (int)max_bottom + 32;
-    if (h <= 0) h = 768;
-    if (w > kCairoMax) w = kCairoMax;
-    if (h > kCairoMax) {
+    double page_h = max_bottom + 32;
+    if (page_h > kCairoMax) {
         fprintf(stderr,
-            "engine: page is %d px tall; PNG capped at %d (cairo limit)\n",
-            h, kCairoMax);
-        h = kCairoMax;
+            "engine: page is %.0f px tall; PNG capped at %d (cairo limit)\n",
+            page_h, kCairoMax);
+        page_h = kCairoMax;
     }
+    int h = (int)page_h;
     cairo_surface_t *surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, w, h);
     if (cairo_surface_status(surf) != CAIRO_STATUS_SUCCESS) {
         cairo_surface_destroy(surf);
@@ -1896,7 +1893,7 @@ ns_engine_write_pdf(const ns_box *root, const char *path,
     cairo_surface_finish(surf);
     int rc = cairo_surface_status(surf) == CAIRO_STATUS_SUCCESS ? 0 : 2;
     cairo_surface_destroy(surf);
-    if (f) fclose(f);
+    if (f && fclose(f) != 0) rc = 2;
     g_array_free(anchors, TRUE);
     g_array_free(offsets, TRUE);
     return rc;

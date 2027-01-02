@@ -447,12 +447,19 @@ render_mfenced(cairo_t *cr, const ns_node *n, double fpx, int depth,
         if (a > maxa) maxa = a;
         if (d > maxd) maxd = d;
     }
-    gsize nsep = strlen(seps);
+    const char *sep = seps;
+    char sepbuf[8] = "";
     for (int i = 0; i < nk; i++) {
-        if (i > 0 && nsep > 0) {
-            gsize si = (gsize)(i - 1) < nsep ? (gsize)(i - 1) : nsep - 1;
-            char sepbuf[2] = { seps[si], 0 };
-            if (!g_ascii_isspace((guchar)sepbuf[0])) {
+        if (i > 0) {
+            while (g_ascii_isspace(*sep)) sep++;
+            if (*sep) {
+                g_strlcpy(sepbuf, sep,
+                          MIN((gsize)(g_utf8_next_char(sep) - sep) + 1,
+                              sizeof sepbuf));
+                sep += strlen(sepbuf);
+            }
+            /* The last separator is repeated when there are too few. */
+            if (*sepbuf) {
                 sp = mo_spacing(sepbuf, fpx);
                 cx += render_token(cr, sepbuf, fpx, FALSE, cx + sp, by, &a, &d)
                       + 2 * sp;
@@ -491,7 +498,6 @@ mrender(cairo_t *cr, const ns_node *n, double fpx, int depth,
         return w;
     }
 
-    const char *tag = tag_of(n);
     if (tag_is(n, "mi")) {
         char *t = g_strstrip(ns_node_collect_text(n));
         gboolean italic = FALSE;
@@ -554,7 +560,6 @@ mrender(cairo_t *cr, const ns_node *n, double fpx, int depth,
             return mrender(cr, first, fpx, depth + 1, x, by, asc, desc);
         return 0;
     }
-    (void)tag;
     return render_seq(cr, n, fpx, depth, x, by, asc, desc);
 }
 

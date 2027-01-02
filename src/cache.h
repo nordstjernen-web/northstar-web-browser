@@ -31,7 +31,6 @@ typedef struct ns_cache_entry {
     char       *last_modified;
     ns_cache_policy_headers policy;
     gint64      expires_at;
-    gint64      fetched_at;
     GByteArray *body;
 } ns_cache_entry;
 

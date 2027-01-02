@@ -155,6 +155,7 @@ ns_quickjs_write_object2(JSContext *ctx, size_t *psize, JSValueConst obj,
 const char *JS_GetVersion(void);
 bool JS_IsDataView(JSValueConst obj);
 uint8_t *JS_GetUint8Array(JSContext *ctx, size_t *psize, JSValueConst obj);
+JSValue JS_NewDOMException(JSContext *ctx, const char *name, const char *message);
 JSValue __js_printf_like(3, 4) JS_ThrowDOMException(JSContext *ctx,
                                                     const char *name,
                                                     const char *fmt, ...);

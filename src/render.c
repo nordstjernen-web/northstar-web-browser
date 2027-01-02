@@ -526,7 +526,6 @@ ns_render_relayout_profile(const ns_render_ctx *c, ns_box **out_layout,
         if ((!container_features_used && !seed && pass == 0) ||
             render_style_tables_equal(styles, styles2)) {
             g_hash_table_destroy(styles2);
-            settled = TRUE;
             break;
         }
         render_style_pass(c, styles2);

@@ -355,7 +355,9 @@ source_matches(const char *src, const char *resource_url, const char *doc_url)
     gsize host_len = (gsize)(host_end - src_host_start);
     if (host_len == 0) return FALSE;
     gboolean host_ok;
-    if (host_len >= 2 && strncmp(src_host_start, "*.", 2) == 0) {
+    if (host_len == 1 && *src_host_start == '*') {
+        host_ok = TRUE;
+    } else if (host_len >= 2 && strncmp(src_host_start, "*.", 2) == 0) {
         const char *suffix = src_host_start + 1;
         gsize sfx_len = host_len - 1;
         gsize rh_len  = strlen(res->hostname);

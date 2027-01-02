@@ -416,36 +416,41 @@ uint8_t *JS_GetUint8Array(JSContext *ctx, size_t *psize, JSValueConst obj)
 }
 
 
-/* Throws a DOMException with a printf-formatted message, falling back to an Error. */
+/* Makes a DOMException; an Error with the same name and message in a realm
+ * that has no DOMException. */
+JSValue JS_NewDOMException(JSContext *ctx, const char *name, const char *message)
+{
+    JSValue global = JS_GetGlobalObject(ctx);
+    JSValue ctor = JS_GetPropertyStr(ctx, global, "DOMException");
+    JS_FreeValue(ctx, global);
+    JSValue error = JS_UNDEFINED;
+    if (JS_IsConstructor(ctx, ctor)) {
+        JSValue args[2] = { JS_NewString(ctx, message), JS_NewString(ctx, name) };
+        error = JS_CallConstructor(ctx, ctor, 2, args);
+        JS_FreeValue(ctx, args[0]);
+        JS_FreeValue(ctx, args[1]);
+        if (JS_IsException(error)) JS_FreeValue(ctx, JS_GetException(ctx));
+    }
+    JS_FreeValue(ctx, ctor);
+    if (JS_IsObject(error)) return error;
+    JS_FreeValue(ctx, error);
+    error = JS_NewError(ctx);
+    JS_DefinePropertyValueStr(ctx, error, "name", JS_NewString(ctx, name),
+                              JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+    JS_DefinePropertyValueStr(ctx, error, "message", JS_NewString(ctx, message),
+                              JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
+    return error;
+}
+
+/* Throws a DOMException with a printf-formatted message. */
 JSValue JS_ThrowDOMException(JSContext *ctx, const char *name, const char *fmt, ...)
 {
     va_list ap;
     va_start(ap, fmt);
     char *message = g_strdup_vprintf(fmt, ap);
     va_end(ap);
-
-    JSValue global = JS_GetGlobalObject(ctx);
-    JSValue ctor = JS_GetPropertyStr(ctx, global, "DOMException");
-    JS_FreeValue(ctx, global);
-    JSValue error;
-    if (JS_IsConstructor(ctx, ctor)) {
-        JSValue args[2] = { JS_NewString(ctx, message), JS_NewString(ctx, name) };
-        error = JS_CallConstructor(ctx, ctor, 2, args);
-        JS_FreeValue(ctx, args[0]);
-        JS_FreeValue(ctx, args[1]);
-    } else {
-        error = JS_NewError(ctx);
-        if (!JS_IsException(error)) {
-            JS_DefinePropertyValueStr(ctx, error, "name", JS_NewString(ctx, name),
-                                      JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
-            JS_DefinePropertyValueStr(ctx, error, "message", JS_NewString(ctx, message),
-                                      JS_PROP_WRITABLE | JS_PROP_CONFIGURABLE);
-        }
-    }
-    JS_FreeValue(ctx, ctor);
+    JSValue error = JS_NewDOMException(ctx, name, message);
     g_free(message);
-    if (JS_IsException(error))
-        return JS_EXCEPTION;
     return JS_Throw(ctx, error);
 }
 
@@ -472,7 +477,7 @@ JSValue JS_EvalThis2(JSContext *ctx, JSValueConst this_obj, const char *input,
 }
 
 /* Sets data/len to [offset, offset+length) of an ArrayBuffer if in bounds; else leaves them. */
-static gboolean
+static void
 ns_view_bytes(JSContext *ctx, JSValueConst buffer, uint64_t offset,
               uint64_t length, const uint8_t **data, size_t *len)
 {
@@ -480,13 +485,12 @@ ns_view_bytes(JSContext *ctx, JSValueConst buffer, uint64_t offset,
     uint8_t *base = JS_GetArrayBuffer(ctx, &total, buffer);
     if (!base) {
         JS_FreeValue(ctx, JS_GetException(ctx));
-        return TRUE;
+        return;
     }
     if (offset <= total && length <= total - offset) {
         *data = base + offset;
         *len = (size_t)length;
     }
-    return TRUE;
 }
 
 /* Resolves a BufferSource (ArrayBuffer, typed array or DataView) to its

@@ -320,6 +320,20 @@ corner_radii_fit(corner_radii *c, double w, double h)
     }
 }
 
+/* Inner radii left after edges of the given widths are taken off a rounded box. */
+static corner_radii
+corner_radii_shrink(corner_radii c, double top, double right, double bottom,
+                    double left)
+{
+    for (int i = 0; i < 4; i++) {
+        gboolean at_left = i == NS_CORNER_TL || i == NS_CORNER_BL;
+        gboolean at_top = i == NS_CORNER_TL || i == NS_CORNER_TR;
+        c.x[i] = MAX(0, c.x[i] - (at_left ? left : right));
+        c.y[i] = MAX(0, c.y[i] - (at_top ? top : bottom));
+    }
+    return c;
+}
+
 static void
 corner_arc(cairo_t *cr, double cx, double cy, double rx, double ry,
            double from, double to)
@@ -365,16 +379,45 @@ rounded_rect_path(cairo_t *cr, double x, double y, double w, double h,
     cairo_close_path(cr);
 }
 
-/* Fills the even-odd ring between an outer and inner rounded rect. */
+/* Radii of a box-shadow shape grown by spread: square corners stay square,
+ * and a radius below the spread grows by less, as CSS Backgrounds asks. */
+static corner_radii
+shadow_spread_radii(corner_radii c, double spread)
+{
+    for (int i = 0; i < 4; i++) {
+        double *axis[2] = { &c.x[i], &c.y[i] };
+        for (int k = 0; k < 2; k++) {
+            double r = *axis[k];
+            if (r <= 0) continue;
+            double grow = spread;
+            if (spread > 0 && r < spread) {
+                double left = 1.0 - r / spread;
+                grow *= 1.0 - left * left * left;
+            }
+            *axis[k] = MAX(r + grow, 0);
+        }
+    }
+    return c;
+}
+
+/* Fills a shadow's rounded rect everywhere except under the box casting it. */
 static void
 fill_outer_shadow(cairo_t *cr, double ox, double oy, double ow, double oh,
+                  corner_radii shadow_radii,
                   double ix, double iy, double iw, double ih, corner_radii radii)
 {
-    rounded_rect_path(cr, ox, oy, ow, oh, radii);
+    if (ow <= 0 || oh <= 0) return;
+    double x0 = MIN(ox, ix), y0 = MIN(oy, iy);
+    double x1 = MAX(ox + ow, ix + iw), y1 = MAX(oy + oh, iy + ih);
+    cairo_save(cr);
+    cairo_rectangle(cr, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
     rounded_rect_path(cr, ix, iy, iw, ih, radii);
     cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
-    cairo_fill(cr);
+    cairo_clip(cr);
     cairo_set_fill_rule(cr, CAIRO_FILL_RULE_WINDING);
+    rounded_rect_path(cr, ox, oy, ow, oh, shadow_radii);
+    cairo_fill(cr);
+    cairo_restore(cr);
 }
 
 static void box_blur_argb(guchar *data, int stride, int w, int h, int radius);
@@ -510,13 +553,13 @@ shadow_surface_expand(cairo_surface_t *small, int full_w, int full_h,
     return full;
 }
 
-/* Paints a blurred outer box-shadow, clipped to exclude the box's own border area. */
-static void
-paint_blurred_box_shadow(cairo_t *cr, double sx, double sy, double sw, double sh_h,
-                         corner_radii radii, double blur,
-                         double br, double bg, double bb, double ba,
-                         double clip_x, double clip_y, double clip_w, double clip_h,
-                         corner_radii clip_radii)
+/* Renders a box blurred by a shadow's blur radius; *out_pad is the margin
+ * around it. NULL when it is too large (*out_pad left alone) or when it
+ * lies outside the clip of cr. */
+static cairo_surface_t *
+blurred_box_surface(cairo_t *cr, double sx, double sy, double sw, double sh_h,
+                    corner_radii radii, double blur,
+                    double br, double bg, double bb, double ba, int *out_pad)
 {
     int radius = (int)(blur * 0.5 + 0.5);
     if (radius < 1) radius = 1;
@@ -526,12 +569,13 @@ paint_blurred_box_shadow(cairo_t *cr, double sx, double sy, double sw, double sh
     if (isw < 1) isw = 1;
     if (ish < 1) ish = 1;
     int surf_w = isw + pad * 2, surf_h = ish + pad * 2;
-    if (surf_w > 8192 || surf_h > 8192) return;
+    if (surf_w > 8192 || surf_h > 8192) return NULL;
+    *out_pad = pad;
     double cx0, cy0, cx1, cy1;
     cairo_clip_extents(cr, &cx0, &cy0, &cx1, &cy1);
     if (sx - pad >= cx1 || sy - pad >= cy1 ||
         sx - pad + surf_w <= cx0 || sy - pad + surf_h <= cy0)
-        return;
+        return NULL;
     /* Away from its corners a blurred box is the same in every column, and
      * in every row: the three box blurs reach 3 * radius from an edge and
      * no further.  So blur a box with the repeated columns and rows taken
@@ -558,15 +602,34 @@ paint_blurred_box_shadow(cairo_t *cr, double sx, double sy, double sw, double sh
                                                    surf_w - cut_x,
                                                    surf_h - cut_y,
                                                    br, bg, bb, ba);
-    if (!surf) return;
+    if (!surf) return NULL;
     if (cut_x > 0 || cut_y > 0) {
         cairo_surface_t *full =
             shadow_surface_expand(surf, surf_w, surf_h, keep_x, cut_x,
                                   keep_y, cut_y);
         cairo_surface_destroy(surf);
         surf = full;
-        if (!surf) return;
+        if (!surf) return NULL;
     }
+
+    return surf;
+}
+
+/* Paints a blurred outer box-shadow, clipped to exclude the box's own border area. */
+static void
+paint_blurred_box_shadow(cairo_t *cr, double sx, double sy, double sw, double sh_h,
+                         corner_radii radii, double blur,
+                         double br, double bg, double bb, double ba,
+                         double clip_x, double clip_y, double clip_w, double clip_h,
+                         corner_radii clip_radii)
+{
+    if (sw <= 0 || sh_h <= 0) return;
+    int pad = 0;
+    cairo_surface_t *surf = blurred_box_surface(cr, sx, sy, sw, sh_h, radii,
+                                                blur, br, bg, bb, ba, &pad);
+    if (!surf) return;
+    int surf_w = cairo_image_surface_get_width(surf);
+    int surf_h = cairo_image_surface_get_height(surf);
 
     cairo_save(cr);
     cairo_new_path(cr);
@@ -579,6 +642,54 @@ paint_blurred_box_shadow(cairo_t *cr, double sx, double sy, double sw, double sh
     cairo_paint(cr);
     cairo_restore(cr);
     cairo_surface_destroy(surf);
+}
+
+/* Paints one inset box-shadow: the color fills the padding box except for a
+ * hole of its shape, moved by the offset, shrunk by spread and blurred. */
+static void
+paint_inset_box_shadow(cairo_t *cr, const ns_css_shadow *sh,
+                       double x, double y, double w, double h,
+                       corner_radii radii)
+{
+    if (w <= 0 || h <= 0) return;
+    double hx = x + sh->x + sh->spread, hy = y + sh->y + sh->spread;
+    double hw = w - sh->spread * 2, hh = h - sh->spread * 2;
+    gboolean hole = hw > 0 && hh > 0;
+    corner_radii hole_radii = shadow_spread_radii(radii, -sh->spread);
+    cairo_save(cr);
+    rounded_rect_path(cr, x, y, w, h, radii);
+    cairo_clip(cr);
+    cairo_set_source_rgba(cr, sh->r / 255.0, sh->g / 255.0, sh->b / 255.0,
+                          sh->a / 255.0);
+    if (!hole) {
+        cairo_paint(cr);
+    } else if (sh->blur <= 0) {
+        cairo_rectangle(cr, MIN(x, hx) - 1, MIN(y, hy) - 1,
+                        MAX(x + w, hx + hw) - MIN(x, hx) + 2,
+                        MAX(y + h, hy + hh) - MIN(y, hy) + 2);
+        rounded_rect_path(cr, hx, hy, hw, hh, hole_radii);
+        cairo_set_fill_rule(cr, CAIRO_FILL_RULE_EVEN_ODD);
+        cairo_fill(cr);
+        cairo_set_fill_rule(cr, CAIRO_FILL_RULE_WINDING);
+    } else {
+        int pad = 0;
+        cairo_surface_t *surf = blurred_box_surface(cr, hx, hy, hw, hh,
+                                                    hole_radii, sh->blur,
+                                                    0, 0, 0, 1, &pad);
+        if (surf) {
+            cairo_push_group(cr);
+            cairo_paint(cr);
+            cairo_set_operator(cr, CAIRO_OPERATOR_DEST_OUT);
+            cairo_set_source_surface(cr, surf, hx - pad, hy - pad);
+            cairo_paint(cr);
+            cairo_pop_group_to_source(cr);
+            cairo_paint(cr);
+            cairo_surface_destroy(surf);
+        } else if (pad > 0) {
+            cairo_paint(cr);
+        }
+    }
+    cairo_restore(cr);
 }
 
 static gboolean
@@ -682,13 +793,16 @@ paint_inline_box_shadow(cairo_t *cr, const ns_style *s, double x, double y,
                     sh->r / 255.0, sh->g / 255.0, sh->b / 255.0, alpha);
                 fill_outer_shadow(cr, sx - pad, sy - pad,
                                   sw + pad * 2, sh_h + pad * 2,
+                                  shadow_spread_radii(radii, sh->spread + pad),
                                   x, y, w, h, radii);
             }
         } else {
             cairo_set_source_rgba(cr,
                 sh->r / 255.0, sh->g / 255.0, sh->b / 255.0,
                 sh->a / 255.0);
-            fill_outer_shadow(cr, sx, sy, sw, sh_h, x, y, w, h, radii);
+            fill_outer_shadow(cr, sx, sy, sw, sh_h,
+                              shadow_spread_radii(radii, sh->spread),
+                              x, y, w, h, radii);
         }
     }
 }
@@ -809,12 +923,14 @@ static void
 conic_color_at(const ns_css_gradient *gr, double frac,
                double *r, double *g, double *b, double *a)
 {
-    double pos = frac + gr->from_deg / 360.0;
+    double pos = frac - gr->from_deg / 360.0;
     pos -= floor(pos);
     if (!(pos >= 0.0 && pos < 1.0)) pos = 0.0;
     if (gr->repeating) {
-        double cper = gr->stops[gr->n_stops - 1].pos;
-        if (cper > 0) pos = fmod(pos, cper);
+        double first = gr->stops[0].pos;
+        double cper = gr->stops[gr->n_stops - 1].pos - first;
+        if (cper > 0)
+            pos = first + (pos - first) - floor((pos - first) / cper) * cper;
     }
     int lo = 0;
     while (lo + 1 < gr->n_stops && gr->stops[lo + 1].pos < pos) lo++;
@@ -914,17 +1030,23 @@ paint_bg_gradient_core(cairo_t *cr, const ns_css_gradient *gr,
     double cx = border_x + gr->center_x * border_w + gr->center_x_px;
     double cy = border_y + gr->center_y * border_h + gr->center_y_px;
     if (gr->conic && gr->n_stops > 0) {
-        enum { CONIC_BASE = 24, CONIC_CAP = 96 };
+        enum { CONIC_BASE = 24, CONIC_CAP = 512 };
         double bnd[CONIC_CAP];
         int nb = 0;
         for (int k = 0; k <= CONIC_BASE; k++)
             bnd[nb++] = k / (double)CONIC_BASE;
         double off = gr->from_deg / 360.0;
-        for (int s = 0; s < gr->n_stops && nb < CONIC_CAP; s++) {
-            double rel_pos = gr->stops[s].pos - off;
-            rel_pos -= floor(rel_pos);
-            bnd[nb++] = rel_pos;
-            if (nb < CONIC_CAP) bnd[nb++] = rel_pos;
+        double cper = gr->stops[gr->n_stops - 1].pos - gr->stops[0].pos;
+        gboolean repeats = gr->repeating && cper > 1e-3;
+        for (int s = 0; s < gr->n_stops; s++) {
+            double stop = gr->stops[s].pos;
+            if (repeats) stop -= floor(stop / cper) * cper;
+            do {
+                if (nb >= CONIC_CAP) break;
+                double rel_pos = stop + off;
+                bnd[nb++] = rel_pos - floor(rel_pos);
+                stop += cper;
+            } while (repeats && stop < 1.0);
         }
         for (int i = 1; i < nb; i++) {
             double key = bnd[i];
@@ -1292,7 +1414,7 @@ bg_layer_origin_area(const ns_box *b, int li,
 static void
 border_image_quad(const char *text, double font_px, double box_w, double box_h,
                   const double border_px[4], const double slice_px[4],
-                  gboolean number_is_multiple, double out[4])
+                  double out[4])
 {
     char **tokens = g_strsplit(text ? text : "", " ", 6);
     char *vals[4] = { NULL };
@@ -1321,7 +1443,7 @@ border_image_quad(const char *text, double font_px, double box_w, double box_h,
         else if (g_ascii_strcasecmp(end, "px") == 0) out[i] = num;
         else if (g_ascii_strcasecmp(end, "em") == 0 ||
                  g_ascii_strcasecmp(end, "rem") == 0) out[i] = num * font_px;
-        else if (!*end) out[i] = number_is_multiple ? num * border_px[i] : num;
+        else if (!*end) out[i] = num * border_px[i];
         else out[i] = border_px[i];
         if (out[i] < 0) out[i] = 0;
     }
@@ -1360,26 +1482,28 @@ border_image_slices(const char *text, double iw, double ih, double out[4],
     g_strfreev(tokens);
 }
 
-/* Draws one nine-slice piece into its destination with stretch/repeat/round tiling. */
+/* Draws one nine-slice piece into its destination with stretch/repeat/round
+ * tiling. The tile scales apply on an axis that is not stretched. */
 static void
 border_image_draw_piece(cairo_t *cr, cairo_surface_t *surf,
                         double sx, double sy, double sw, double sh,
                         double dx, double dy, double dw, double dh,
-                        const char *repeat_x, const char *repeat_y)
+                        const char *repeat_x, const char *repeat_y,
+                        double tile_scale_x, double tile_scale_y)
 {
     if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0) return;
     double scale_x = dw / sw, scale_y = dh / sh;
     gboolean tile_x = repeat_x && strcmp(repeat_x, "stretch") != 0;
     gboolean tile_y = repeat_y && strcmp(repeat_y, "stretch") != 0;
     if (tile_x) {
-        scale_x = scale_y;
+        scale_x = tile_scale_x;
         if (strcmp(repeat_x, "round") == 0) {
             double count = MAX(1, floor(dw / (sw * scale_x) + 0.5));
             scale_x = dw / (sw * count);
         }
     }
     if (tile_y) {
-        scale_y = tile_x ? scale_x : scale_x;
+        scale_y = tile_scale_y;
         if (strcmp(repeat_y, "round") == 0) {
             double count = MAX(1, floor(dh / (sh * scale_y) + 0.5));
             scale_y = dh / (sh * count);
@@ -1392,8 +1516,8 @@ border_image_draw_piece(cairo_t *cr, cairo_surface_t *surf,
     cairo_pattern_set_extend(pat, (tile_x || tile_y) ? CAIRO_EXTEND_REPEAT
                                                      : CAIRO_EXTEND_PAD);
     cairo_matrix_t m;
-    double off_x = tile_x ? (dw - floor(dw / (sw * scale_x)) * sw * scale_x) / 2.0 : 0;
-    double off_y = tile_y ? (dh - floor(dh / (sh * scale_y)) * sh * scale_y) / 2.0 : 0;
+    double off_x = tile_x ? (dw - sw * scale_x) / 2.0 : 0;
+    double off_y = tile_y ? (dh - sh * scale_y) / 2.0 : 0;
     if (tile_x && strcmp(repeat_x, "round") == 0) off_x = 0;
     if (tile_y && strcmp(repeat_y, "round") == 0) off_y = 0;
     if (tile_x || tile_y) {
@@ -1425,6 +1549,18 @@ border_image_draw_piece(cairo_t *cr, cairo_surface_t *surf,
     cairo_restore(cr);
 }
 
+/* How much a border edge scales its slice, and failing that the opposite
+ * edge; 1 when neither has both a slice and a width. */
+static double
+border_image_edge_scale(double width, double slice,
+                        double opposite_width, double opposite_slice)
+{
+    if (width > 0 && slice > 0) return width / slice;
+    if (opposite_width > 0 && opposite_slice > 0)
+        return opposite_width / opposite_slice;
+    return 1;
+}
+
 /* Paints border-image (url or gradient source) as nine slices; FALSE if not applicable. */
 static gboolean
 paint_border_image(cairo_t *cr, const ns_box *b,
@@ -1442,7 +1578,7 @@ paint_border_image(cairo_t *cr, const ns_box *b,
     double outset[4] = { 0, 0, 0, 0 };
     if (ov && ov->kind == NS_CSS_V_KEYWORD)
         border_image_quad(ov->u.keyword, font_px, bw, bh, border_px, NULL,
-                          TRUE, outset);
+                          outset);
     else
         for (int i = 0; i < 4; i++) outset[i] = 0;
     double ax = bx - outset[3], ay = by - outset[0];
@@ -1490,7 +1626,7 @@ paint_border_image(cairo_t *cr, const ns_box *b,
     const ns_css_value *wv = s->values[NS_CSS_BORDER_IMAGE_WIDTH];
     double width[4];
     border_image_quad(wv && wv->kind == NS_CSS_V_KEYWORD ? wv->u.keyword : "1",
-                      font_px, aw, ah, border_px, slice, TRUE, width);
+                      font_px, aw, ah, border_px, slice, width);
     double wsum = width[3] + width[1], hsum = width[0] + width[2];
     if (wsum > aw && wsum > 0) { width[3] *= aw / wsum; width[1] *= aw / wsum; }
     if (hsum > ah && hsum > 0) { width[0] *= ah / hsum; width[2] *= ah / hsum; }
@@ -1503,17 +1639,26 @@ paint_border_image(cairo_t *cr, const ns_box *b,
     double wt = width[0], wr = width[1], wb = width[2], wl = width[3];
     double mid_sw = iw - sl - sr, mid_sh = ih - st - sb;
     double mid_dw = aw - wl - wr, mid_dh = ah - wt - wb;
+    double scale_t = border_image_edge_scale(wt, st, wb, sb);
+    double scale_b = border_image_edge_scale(wb, sb, wt, st);
+    double scale_l = border_image_edge_scale(wl, sl, wr, sr);
+    double scale_r = border_image_edge_scale(wr, sr, wl, sl);
     cairo_save(cr);
-    border_image_draw_piece(cr, surf, 0, 0, sl, st, ax, ay, wl, wt, "stretch", "stretch");
-    border_image_draw_piece(cr, surf, iw - sr, 0, sr, st, ax + aw - wr, ay, wr, wt, "stretch", "stretch");
-    border_image_draw_piece(cr, surf, 0, ih - sb, sl, sb, ax, ay + ah - wb, wl, wb, "stretch", "stretch");
-    border_image_draw_piece(cr, surf, iw - sr, ih - sb, sr, sb, ax + aw - wr, ay + ah - wb, wr, wb, "stretch", "stretch");
-    border_image_draw_piece(cr, surf, sl, 0, mid_sw, st, ax + wl, ay, mid_dw, wt, rep_x, "stretch");
-    border_image_draw_piece(cr, surf, sl, ih - sb, mid_sw, sb, ax + wl, ay + ah - wb, mid_dw, wb, rep_x, "stretch");
-    border_image_draw_piece(cr, surf, 0, st, sl, mid_sh, ax, ay + wt, wl, mid_dh, "stretch", rep_y);
-    border_image_draw_piece(cr, surf, iw - sr, st, sr, mid_sh, ax + aw - wr, ay + wt, wr, mid_dh, "stretch", rep_y);
+    border_image_draw_piece(cr, surf, 0, 0, sl, st, ax, ay, wl, wt, "stretch", "stretch", 1, 1);
+    border_image_draw_piece(cr, surf, iw - sr, 0, sr, st, ax + aw - wr, ay, wr, wt, "stretch", "stretch", 1, 1);
+    border_image_draw_piece(cr, surf, 0, ih - sb, sl, sb, ax, ay + ah - wb, wl, wb, "stretch", "stretch", 1, 1);
+    border_image_draw_piece(cr, surf, iw - sr, ih - sb, sr, sb, ax + aw - wr, ay + ah - wb, wr, wb, "stretch", "stretch", 1, 1);
+    border_image_draw_piece(cr, surf, sl, 0, mid_sw, st, ax + wl, ay, mid_dw, wt, rep_x, "stretch",
+                            scale_t, 1);
+    border_image_draw_piece(cr, surf, sl, ih - sb, mid_sw, sb, ax + wl, ay + ah - wb, mid_dw, wb, rep_x, "stretch",
+                            scale_b, 1);
+    border_image_draw_piece(cr, surf, 0, st, sl, mid_sh, ax, ay + wt, wl, mid_dh, "stretch", rep_y,
+                            1, scale_l);
+    border_image_draw_piece(cr, surf, iw - sr, st, sr, mid_sh, ax + aw - wr, ay + wt, wr, mid_dh, "stretch", rep_y,
+                            1, scale_r);
     if (fill)
-        border_image_draw_piece(cr, surf, sl, st, mid_sw, mid_sh, ax + wl, ay + wt, mid_dw, mid_dh, rep_x, rep_y);
+        border_image_draw_piece(cr, surf, sl, st, mid_sw, mid_sh, ax + wl, ay + wt, mid_dw, mid_dh, rep_x, rep_y,
+                                scale_t, scale_l);
     cairo_restore(cr);
     g_strfreev(rep);
     if (own) cairo_surface_destroy(surf);
@@ -1567,6 +1712,39 @@ paint_block_gauge(cairo_t *cr, const ns_box *b, double x, double y, double w,
     cairo_restore(cr);
 }
 
+/* Strokes the outline around a border box at its outline-offset. */
+static void
+paint_outline(cairo_t *cr, const ns_style *s, double border_x, double border_y,
+              double border_w, double border_h)
+{
+    double ow = length_or(s->values[NS_CSS_OUTLINE_WIDTH], 0);
+    const ns_css_value *ostyle = s->values[NS_CSS_OUTLINE_STYLE];
+    gboolean ostyle_drawable = ostyle && ostyle->kind == NS_CSS_V_KEYWORD &&
+        ostyle->u.keyword && strcmp(ostyle->u.keyword, "none") != 0 &&
+        strcmp(ostyle->u.keyword, "hidden") != 0;
+    if (ow > 0 && ostyle_drawable) {
+        double off = length_or(s->values[NS_CSS_OUTLINE_OFFSET], 0);
+        rgba oc = rgba_of(s->values[NS_CSS_OUTLINE_COLOR], 0, 0, 0, 1);
+        cairo_save(cr);
+        set_source_rgba(cr, oc);
+        cairo_set_line_width(cr, ow);
+        if (strcmp(ostyle->u.keyword, "dashed") == 0) {
+            double dashes[] = { ow * 3, ow * 2 };
+            cairo_set_dash(cr, dashes, 2, 0);
+        } else if (strcmp(ostyle->u.keyword, "dotted") == 0) {
+            double dashes[] = { ow, ow };
+            cairo_set_dash(cr, dashes, 2, 0);
+        }
+        cairo_rectangle(cr,
+            border_x - off - ow / 2.0,
+            border_y - off - ow / 2.0,
+            border_w + (off + ow / 2.0) * 2,
+            border_h + (off + ow / 2.0) * 2);
+        cairo_stroke(cr);
+        cairo_restore(cr);
+    }
+}
+
 /* Paints a block's decorations: shadows, background layers, mask, borders and outline. */
 static void
 paint_block(cairo_t *cr, const ns_box *b)
@@ -1596,9 +1774,6 @@ paint_block(cairo_t *cr, const ns_box *b)
     double clip_x, clip_y, clip_w, clip_h;
     bg_layer_clip_area(b, last_bg_layer, border_x, border_y, border_w, border_h,
                        &clip_x, &clip_y, &clip_w, &clip_h);
-    double pos_x, pos_y, pos_w, pos_h;
-    bg_layer_origin_area(b, last_bg_layer, border_x, border_y, border_w, border_h,
-                         &pos_x, &pos_y, &pos_w, &pos_h);
 
     if (s && s->values[NS_CSS_BOX_SHADOW] &&
         s->values[NS_CSS_BOX_SHADOW]->kind == NS_CSS_V_SHADOW) {
@@ -1610,16 +1785,18 @@ paint_block(cairo_t *cr, const ns_box *b)
             double sy = border_y + sh->y - sh->spread;
             double sw = border_w + sh->spread * 2;
             double sh_h = border_h + sh->spread * 2;
+            corner_radii shadow_radii = shadow_spread_radii(radii, sh->spread);
             cairo_save(cr);
             if (sh->blur > 0) {
-                paint_blurred_box_shadow(cr, sx, sy, sw, sh_h, radii, sh->blur,
+                paint_blurred_box_shadow(cr, sx, sy, sw, sh_h, shadow_radii,
+                    sh->blur,
                     sh->r / 255.0, sh->g / 255.0, sh->b / 255.0, sh->a / 255.0,
                     border_x, border_y, border_w, border_h, radii);
             } else {
                 cairo_set_source_rgba(cr,
                     sh->r / 255.0, sh->g / 255.0, sh->b / 255.0,
                     sh->a / 255.0);
-                fill_outer_shadow(cr, sx, sy, sw, sh_h,
+                fill_outer_shadow(cr, sx, sy, sw, sh_h, shadow_radii,
                                   border_x, border_y, border_w, border_h,
                                   radii);
             }
@@ -1638,7 +1815,6 @@ paint_block(cairo_t *cr, const ns_box *b)
         cairo_fill(cr);
     }
 
-    gboolean masked_fill = FALSE;
     if (bg.a > 0 && has_mask && b->media && b->media->bg_image) {
         ns_image *mimg = b->media->bg_image;
         int iw = mimg->loaded && mimg->texture
@@ -1667,24 +1843,8 @@ paint_block(cairo_t *cr, const ns_box *b)
                 cairo_mask(cr, mp);
                 cairo_pattern_destroy(mp);
                 cairo_restore(cr);
-                masked_fill = TRUE;
             }
         }
-    }
-
-    gboolean bg_has_url = FALSE;
-    for (const ns_css_value *l = bg_head; l; l = l->next_layer)
-        if (l->kind == NS_CSS_V_URL) { bg_has_url = TRUE; break; }
-
-    if (b->media && b->media->bg_image && !bg_has_url && !masked_fill) {
-        paint_bg_image_core(cr, b->media->bg_image,
-            s ? s->values[NS_CSS_BACKGROUND_REPEAT] : NULL,
-            s ? s->values[NS_CSS_BACKGROUND_SIZE] : NULL,
-            s ? s->values[NS_CSS_BACKGROUND_POSITION_X] : NULL,
-            s ? s->values[NS_CSS_BACKGROUND_POSITION_Y] : NULL,
-            style_pixelated(s),
-            pos_x, pos_y, pos_w, pos_h,
-            clip_x, clip_y, clip_w, clip_h, radii);
     }
 
     for (int li = n_bg_layers - 1; li >= 0; li--) {
@@ -1734,16 +1894,12 @@ paint_block(cairo_t *cr, const ns_box *b)
         for (int si = sl->n - 1; si >= 0; si--) {
             const ns_css_shadow *sh = &sl->s[si];
             if (!sh->inset) continue;
-            cairo_save(cr);
-            rounded_rect_path(cr, border_x, border_y, border_w, border_h, radii);
-            cairo_clip(cr);
-            cairo_set_source_rgba(cr,
-                sh->r / 255.0, sh->g / 255.0, sh->b / 255.0, sh->a / 255.0);
-            cairo_set_line_width(cr, sh->blur > 0 ? sh->blur : 4);
-            cairo_translate(cr, sh->x, sh->y);
-            rounded_rect_path(cr, border_x, border_y, border_w, border_h, radii);
-            cairo_stroke(cr);
-            cairo_restore(cr);
+            paint_inset_box_shadow(cr, sh,
+                border_x + b->border.left, border_y + b->border.top,
+                border_w - b->border.left - b->border.right,
+                border_h - b->border.top - b->border.bottom,
+                corner_radii_shrink(radii, b->border.top, b->border.right,
+                                    b->border.bottom, b->border.left));
         }
     }
 
@@ -1759,6 +1915,7 @@ paint_block(cairo_t *cr, const ns_box *b)
     }
     if (s && paint_border_image(cr, b, border_x, border_y, border_w, border_h)) {
         if (legend_gap) cairo_restore(cr);
+        paint_outline(cr, s, border_x, border_y, border_w, border_h);
         return;
     }
     if (s) {
@@ -1808,13 +1965,8 @@ paint_block(cairo_t *cr, const ns_box *b)
         if (!drew_uniform && !corner_radii_zero(radii)) {
             double bw[4] = { b->border.top, b->border.right,
                              b->border.bottom, b->border.left };
-            corner_radii inner = radii;
-            for (int c = 0; c < 4; c++) {
-                double hx = (c == NS_CORNER_TL || c == NS_CORNER_BL) ? bw[3] : bw[1];
-                double vy = (c == NS_CORNER_TL || c == NS_CORNER_TR) ? bw[0] : bw[2];
-                inner.x[c] = MAX(0, radii.x[c] - hx);
-                inner.y[c] = MAX(0, radii.y[c] - vy);
-            }
+            corner_radii inner = corner_radii_shrink(radii, bw[0], bw[1],
+                                                     bw[2], bw[3]);
             double x0 = border_x, y0 = border_y;
             double x1 = border_x + border_w, y1 = border_y + border_h;
             double depth = MIN(border_w, border_h) / 2.0;
@@ -1893,32 +2045,7 @@ paint_block(cairo_t *cr, const ns_box *b)
             cairo_restore(cr);
             legend_gap = FALSE;
         }
-        double ow = length_or(s->values[NS_CSS_OUTLINE_WIDTH], 0);
-        const ns_css_value *ostyle = s->values[NS_CSS_OUTLINE_STYLE];
-        gboolean ostyle_drawable = ostyle && ostyle->kind == NS_CSS_V_KEYWORD &&
-            ostyle->u.keyword && strcmp(ostyle->u.keyword, "none") != 0 &&
-            strcmp(ostyle->u.keyword, "hidden") != 0;
-        if (ow > 0 && ostyle_drawable) {
-            double off = length_or(s->values[NS_CSS_OUTLINE_OFFSET], 0);
-            rgba oc = rgba_of(s->values[NS_CSS_OUTLINE_COLOR], 0, 0, 0, 1);
-            cairo_save(cr);
-            set_source_rgba(cr, oc);
-            cairo_set_line_width(cr, ow);
-            if (strcmp(ostyle->u.keyword, "dashed") == 0) {
-                double dashes[] = { ow * 3, ow * 2 };
-                cairo_set_dash(cr, dashes, 2, 0);
-            } else if (strcmp(ostyle->u.keyword, "dotted") == 0) {
-                double dashes[] = { ow, ow };
-                cairo_set_dash(cr, dashes, 2, 0);
-            }
-            cairo_rectangle(cr,
-                border_x - off - ow / 2.0,
-                border_y - off - ow / 2.0,
-                border_w + (off + ow / 2.0) * 2,
-                border_h + (off + ow / 2.0) * 2);
-            cairo_stroke(cr);
-            cairo_restore(cr);
-        }
+        paint_outline(cr, s, border_x, border_y, border_w, border_h);
     }
     if (legend_gap) cairo_restore(cr);
 }
@@ -4888,32 +5015,21 @@ ns_paint_filter_blur_px(const ns_style *style)
     return filter_blur_sigma_px(v->u.keyword);
 }
 
-/* Clips to the content box radii and basic clip-path shapes; TRUE if clipped. */
+/* Clips to the border box's basic clip-path shape; TRUE if clipped. */
 static gboolean
-apply_box_content_clip(cairo_t *cr, const ns_box *b)
+apply_box_clip_path(cairo_t *cr, const ns_box *b)
 {
-    if (!b) return FALSE;
     gboolean clipped = FALSE;
-    if (isnan(b->x) || isnan(b->y) ||
-        isnan(b->content_width) || isnan(b->content_height))
-        return FALSE;
-    corner_radii radii = box_border_radii(b, b->content_width,
-                                          b->content_height);
-    if (!corner_radii_zero(radii)) {
-        rounded_rect_path(cr, b->x, b->y,
-                          b->content_width, b->content_height, radii);
-        cairo_clip(cr);
-        clipped = TRUE;
-    }
+    double x, y, w, h;
+    ns_box_border_rect(b, &x, &y, &w, &h);
+    if (isnan(x) || isnan(y) || isnan(w) || isnan(h)) return FALSE;
     const ns_style *st = b->style;
     if (!st || !st->values[NS_CSS_CLIP_PATH]) return clipped;
     if (st->values[NS_CSS_CLIP_PATH]->kind != NS_CSS_V_KEYWORD) return clipped;
     const char *cp = st->values[NS_CSS_CLIP_PATH]->u.keyword;
     if (!cp || !*cp || strcmp(cp, "none") == 0) return clipped;
-    double w = b->content_width;
-    double h = b->content_height;
-    double cx = b->x + w / 2.0;
-    double cy = b->y + h / 2.0;
+    double cx = x + w / 2.0;
+    double cy = y + h / 2.0;
     if (g_ascii_strncasecmp(cp, "circle", 6) == 0) {
         double r = (w < h ? w : h) / 2.0;
         const char *paren = strchr(cp, '(');
@@ -4924,7 +5040,7 @@ apply_box_content_clip(cairo_t *cr, const ns_box *b)
                 char *endp = NULL;
                 double rv = g_ascii_strtod(paren, &endp);
                 if (endp && endp != paren && rv > 0)
-                    r = (*endp == '%') ? rv / 100.0 * ((w < h ? w : h) / 2.0) : rv;
+                    r = (*endp == '%') ? rv / 100.0 * hypot(w, h) / G_SQRT2 : rv;
             }
         }
         cairo_new_sub_path(cr);
@@ -4962,8 +5078,8 @@ apply_box_content_clip(cairo_t *cr, const ns_box *b)
             double yv = g_ascii_strtod(endp1, &endp2);
             if (!endp2 || endp2 == endp1) continue;
             gboolean ypct = (*endp2 == '%');
-            double px = xpct ? b->x + xv / 100.0 * w : b->x + xv;
-            double py = ypct ? b->y + yv / 100.0 * h : b->y + yv;
+            double px = xpct ? x + xv / 100.0 * w : x + xv;
+            double py = ypct ? y + yv / 100.0 * h : y + yv;
             if (first) { cairo_move_to(cr, px, py); first = FALSE; }
             else       cairo_line_to(cr, px, py);
         }
@@ -4983,7 +5099,7 @@ apply_box_content_clip(cairo_t *cr, const ns_box *b)
             double pv = g_ascii_strtod(paren, &endp);
             if (endp && endp != paren) {
                 pad = (*endp == '%') ? pv / 100.0 * ((w < h ? w : h)) : pv;
-                cairo_rectangle(cr, b->x + pad, b->y + pad,
+                cairo_rectangle(cr, x + pad, y + pad,
                                 w - 2 * pad, h - 2 * pad);
                 cairo_clip(cr);
                 clipped = TRUE;
@@ -4991,6 +5107,27 @@ apply_box_content_clip(cairo_t *cr, const ns_box *b)
         }
     }
     return clipped;
+}
+
+/* Clips replaced content to the inner corner radii and the clip-path shape. */
+static void
+apply_box_content_clip(cairo_t *cr, const ns_box *b)
+{
+    double x, y, w, h;
+    ns_box_border_rect(b, &x, &y, &w, &h);
+    if (isnan(x) || isnan(y) || isnan(w) || isnan(h)) return;
+    double top = b->border.top + b->padding.top;
+    double right = b->border.right + b->padding.right;
+    double bottom = b->border.bottom + b->padding.bottom;
+    double left = b->border.left + b->padding.left;
+    corner_radii radii = corner_radii_shrink(box_border_radii(b, w, h),
+                                             top, right, bottom, left);
+    if (!corner_radii_zero(radii)) {
+        rounded_rect_path(cr, x + left, y + top, b->content_width,
+                          b->content_height, radii);
+        cairo_clip(cr);
+    }
+    apply_box_clip_path(cr, b);
 }
 
 typedef struct {
@@ -5531,7 +5668,7 @@ static void
 alpha_label(int n, gboolean upper, char *out, gsize sz)
 {
     if (sz == 0) return;
-    if (n < 1) { g_strlcpy(out, "?", sz); return; }
+    if (n < 1) { g_snprintf(out, sz, "%d", n); return; }
     char buf[16];
     int p = 0;
     while (n > 0 && p < (int)sizeof buf - 1) {
@@ -7842,8 +7979,8 @@ paint_walk(cairo_t *cr, const ns_box *b, const char *highlight)
             clip_after_filter = TRUE;
         } else {
             cairo_save(cr);
-            if (apply_box_content_clip(cr, b)) has_path_clip = TRUE;
-            else                                cairo_restore(cr);
+            if (apply_box_clip_path(cr, b)) has_path_clip = TRUE;
+            else                             cairo_restore(cr);
         }
     }
     if (!box_offscreen && !self_hidden) {
@@ -8243,7 +8380,7 @@ paint_walk(cairo_t *cr, const ns_box *b, const char *highlight)
             cairo_matrix_t outer_m;
             cairo_get_matrix(cr, &outer_m);
             if (have_box_cm) cairo_transform(cr, &box_cm);
-            apply_box_content_clip(cr, b);
+            apply_box_clip_path(cr, b);
             cairo_set_matrix(cr, &outer_m);
         }
         filter_layer_end(&fl);
@@ -8262,7 +8399,18 @@ paint_walk(cairo_t *cr, const ns_box *b, const char *highlight)
             mp = mask_gradient_pattern(&mask_v->u.gradient, bx, by, bw, bh);
         }
         if (mp) {
-            cairo_mask(cr, mp);
+            if (op < 0.999) {
+                cairo_pattern_t *group =
+                    cairo_pattern_reference(cairo_get_source(cr));
+                cairo_push_group(cr);
+                cairo_set_source(cr, group);
+                cairo_mask(cr, mp);
+                cairo_pop_group_to_source(cr);
+                cairo_paint_with_alpha(cr, op);
+                cairo_pattern_destroy(group);
+            } else {
+                cairo_mask(cr, mp);
+            }
             cairo_pattern_destroy(mp);
         } else {
             cairo_paint_with_alpha(cr, op);

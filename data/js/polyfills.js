@@ -1,21 +1,6 @@
 (function (global) {
     'use strict';
 
-    function nativeize(fn) {
-        return fn;
-    }
-
-    if (typeof global.PerformanceObserver === 'function' &&
-        !Array.isArray(global.PerformanceObserver.supportedEntryTypes)) {
-        try {
-            global.PerformanceObserver.supportedEntryTypes = [
-                'mark', 'measure', 'navigation', 'resource', 'paint'
-            ];
-        } catch (e) {}
-    }
-
-
-
     function defineCtor(name, ctor) {
         if (typeof global[name] === 'function' || typeof global[name] === 'object'
             && global[name] !== null) return;
@@ -51,7 +36,6 @@
             });
         } catch (e) { target[name] = value; }
     }
-
 
     var HTTP_WS = /^[\t\n\r ]+|[\t\n\r ]+$/g;
     var HDR_TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
@@ -156,7 +140,6 @@
     if (typeof Symbol !== 'undefined' && Symbol.iterator) {
         Headers.prototype[Symbol.iterator] = Headers.prototype.entries;
     }
-    nativeize(Headers, 'Headers');
     try { Object.defineProperty(Headers, 'length', { value: 0 }); } catch (e) {}
     defineCtor('Headers', Headers);
     defineMethod(Headers.prototype, 'getSetCookie', function () {
@@ -475,12 +458,6 @@
     });
     defineCtor('File', File);
 
-    if (typeof global.queueMicrotask !== 'function') {
-        defineCtor('queueMicrotask', function (cb) {
-            Promise.resolve().then(cb);
-        });
-    }
-
     function ndMediaTask(fn) {
         if (typeof queueMicrotask === 'function') queueMicrotask(fn);
         else setTimeout(fn, 0);
@@ -580,12 +557,6 @@
     ndTimeRanges.prototype.end = function (index) {
         return ndTimeRangeAt(this, arguments, 1, 'end');
     };
-    if (typeof global.TimeRanges === 'function' && global.TimeRanges.prototype) {
-        try {
-            Object.setPrototypeOf(ndTimeRanges.prototype,
-                                  global.TimeRanges.prototype);
-        } catch (e) {}
-    }
 
     function SourceBufferList() {
         if (!(this instanceof SourceBufferList)) return new SourceBufferList();
@@ -628,7 +599,6 @@
             (typeof global.__ndMediaSourceTypeSupported === 'function' &&
              !!global.__ndMediaSourceTypeSupported(String(type || '')));
     }
-
 
     function MediaSource() {
         if (!(this instanceof MediaSource)) return new MediaSource();
@@ -974,48 +944,6 @@
             });
         } catch (e) { global.URL.__ndMediaSourceObjectURL = true; }
     }
-
-    if (typeof global.URL === 'function' &&
-        typeof global.URL.canParse !== 'function') {
-        global.URL.canParse = function (url, base) {
-            try { new global.URL(url, base); return true; }
-            catch (e) { return false; }
-        };
-    }
-    if (typeof global.URL === 'function' &&
-        typeof global.URL.parse !== 'function') {
-        global.URL.parse = function (url, base) {
-            try { return new global.URL(url, base); }
-            catch (e) { return null; }
-        };
-    }
-
-
-
-    try {
-        var probe = global.document && global.document.createElement('div');
-        var eventTargetProto = probe && Object.getPrototypeOf(probe);
-        if (eventTargetProto) {
-            var origAEL = eventTargetProto.addEventListener;
-            if (typeof origAEL === 'function') {
-                eventTargetProto.addEventListener = function (type, cb, opts) {
-                    if (opts && typeof opts === 'object' && opts.signal) {
-                        var sig = opts.signal;
-                        if (sig && sig.aborted) return;
-                        var self = this;
-                        origAEL.call(self, type, cb, opts);
-                        if (sig && typeof sig.addEventListener === 'function') {
-                            sig.addEventListener('abort', function once() {
-                                self.removeEventListener(type, cb, opts);
-                            });
-                        }
-                        return;
-                    }
-                    return origAEL.call(this, type, cb, opts);
-                };
-            }
-        }
-    } catch (e) { /* ignore */ }
 
     if (!global.NodeFilter || typeof global.NodeFilter.SHOW_ALL !== 'number') {
         var NF = global.NodeFilter || {};
@@ -2483,7 +2411,6 @@
     TextDecoderStream.prototype.constructor = TextDecoderStream;
     defineCtor('TextDecoderStream', TextDecoderStream);
 
-
     var zlibCreate = global.__ns_zlib_create;
     var zlibPush   = global.__ns_zlib_push;
     var zlibFinish = global.__ns_zlib_finish;
@@ -2536,361 +2463,6 @@
     DecompressionStream.prototype = Object.create(TransformStream.prototype);
     DecompressionStream.prototype.constructor = DecompressionStream;
     defineCtor('DecompressionStream', DecompressionStream);
-
-    if (typeof Request === 'function' && typeof Response === 'function') {
-        var cacheStores = new Map();
-
-        function cacheKey(request, ignoreSearch) {
-            var url;
-            if (request && typeof request === 'object' && request.url)
-                url = request.url;
-            else { try { url = new Request(request).url; } catch (e) { url = String(request); } }
-            if (ignoreSearch) {
-                var q = url.indexOf('?');
-                if (q >= 0) url = url.slice(0, q);
-            }
-            return url;
-        }
-
-        function headerPairs(h) {
-            var out = [];
-            if (!h) return out;
-            try {
-                if (typeof h.forEach === 'function') {
-                    h.forEach(function (v, k) { out.push([k, v]); });
-                } else if (typeof h.entries === 'function') {
-                    var it = h.entries(), e;
-                    while (!(e = it.next()).done) out.push([e.value[0], e.value[1]]);
-                }
-            } catch (err) { /* tolerate */ }
-            return out;
-        }
-
-        function NSCache() { this._entries = new Map(); }
-
-        function requestMethod(request) {
-            if (request && typeof request === 'object' && request.method)
-                return String(request.method).toUpperCase();
-            return 'GET';
-        }
-
-        NSCache.prototype.put = function (request, response) {
-            if (requestMethod(request) !== 'GET')
-                return Promise.reject(new TypeError('Cache.put: only GET requests can be cached'));
-            if (response && response.bodyUsed)
-                return Promise.reject(new TypeError('Response body is already used'));
-            if (response && (response.status === 206))
-                return Promise.reject(new TypeError('Partial response (206) cannot be cached'));
-            var self = this, key = cacheKey(request);
-            var src = (response && typeof response.clone === 'function')
-                ? response.clone() : response;
-            return Promise.resolve(src.arrayBuffer()).then(function (ab) {
-                self._entries.set(key, {
-                    body: ab,
-                    status: response.status === undefined ? 200 : response.status,
-                    statusText: response.statusText || '',
-                    headers: headerPairs(response.headers),
-                    url: response.url || key
-                });
-            });
-        };
-
-        function entryToResponse(entry) {
-            var resp = new Response(new Uint8Array(entry.body), {
-                status: entry.status,
-                statusText: entry.statusText,
-                headers: entry.headers
-            });
-            try { resp.url = entry.url; } catch (e) { /* read-only? tolerate */ }
-            return resp;
-        }
-
-        NSCache.prototype.match = function (request, options) {
-            options = options || {};
-            var entry = this._entries.get(cacheKey(request, options.ignoreSearch));
-            if (!entry && options.ignoreSearch) {
-                var want = cacheKey(request, true), it = this._entries.entries(), e;
-                while (!(e = it.next()).done) {
-                    var k = e.value[0], q = k.indexOf('?');
-                    if ((q >= 0 ? k.slice(0, q) : k) === want) { entry = e.value[1]; break; }
-                }
-            }
-            return Promise.resolve(entry ? entryToResponse(entry) : undefined);
-        };
-
-        NSCache.prototype.matchAll = function (request, options) {
-            if (request === undefined) {
-                var all = [];
-                this._entries.forEach(function (entry) { all.push(entryToResponse(entry)); });
-                return Promise.resolve(all);
-            }
-            return this.match(request, options).then(function (m) {
-                return m ? [m] : [];
-            });
-        };
-
-        NSCache.prototype.add = function (request) {
-            var self = this;
-            return fetch(request).then(function (resp) {
-                if (!resp.ok)
-                    throw new TypeError('Request failed with status ' + resp.status);
-                return self.put(request, resp);
-            });
-        };
-
-        NSCache.prototype.addAll = function (requests) {
-            var self = this;
-            return Promise.all(Array.prototype.map.call(requests, function (r) {
-                return self.add(r);
-            })).then(function () { return undefined; });
-        };
-
-        NSCache.prototype.delete = function (request, options) {
-            var key = cacheKey(request, options && options.ignoreSearch);
-            return Promise.resolve(this._entries.delete(key));
-        };
-
-        NSCache.prototype.keys = function () {
-            var reqs = [];
-            this._entries.forEach(function (entry, key) { reqs.push(new Request(key)); });
-            return Promise.resolve(reqs);
-        };
-
-        var cacheStorage = {
-            open: function (name) {
-                name = String(name);
-                var c = cacheStores.get(name);
-                if (!c) { c = new NSCache(); cacheStores.set(name, c); }
-                return Promise.resolve(c);
-            },
-            has: function (name) {
-                return Promise.resolve(cacheStores.has(String(name)));
-            },
-            delete: function (name) {
-                return Promise.resolve(cacheStores.delete(String(name)));
-            },
-            keys: function () {
-                return Promise.resolve(Array.from(cacheStores.keys()));
-            },
-            match: function (request, options) {
-                var stores = Array.from(cacheStores.values());
-                return (function next(i) {
-                    if (i >= stores.length) return Promise.resolve(undefined);
-                    return stores[i].match(request, options).then(function (m) {
-                        return m || next(i + 1);
-                    });
-                })(0);
-            }
-        };
-
-        try { global.caches = cacheStorage; } catch (e) { /* tolerate */ }
-        try { global.Cache = NSCache; } catch (e) { /* tolerate */ }
-    }
-
-    if (typeof Object.hasOwn !== 'function') {
-        Object.hasOwn = function (obj, prop) {
-            if (obj == null) throw new TypeError('Object.hasOwn: null/undefined');
-            return Object.prototype.hasOwnProperty.call(Object(obj), prop);
-        };
-    }
-
-    if (typeof Object.fromEntries !== 'function') {
-        Object.fromEntries = function (iter) {
-            var out = {};
-            if (iter == null) throw new TypeError('Object.fromEntries: null/undefined');
-            var it = iter[Symbol.iterator] ? iter[Symbol.iterator]() : null;
-            if (it) {
-                for (var step = it.next(); !step.done; step = it.next()) {
-                    var pair = step.value;
-                    if (pair == null) throw new TypeError('Object.fromEntries: bad pair');
-                    out[String(pair[0])] = pair[1];
-                }
-            } else if (typeof iter.length === 'number') {
-                for (var i = 0; i < iter.length; i++) {
-                    var p = iter[i];
-                    if (p == null) continue;
-                    out[String(p[0])] = p[1];
-                }
-            } else {
-                var keys = Object.keys(iter);
-                for (var k = 0; k < keys.length; k++) out[keys[k]] = iter[keys[k]];
-            }
-            return out;
-        };
-    }
-
-    if (typeof Promise.withResolvers !== 'function') {
-        Promise.withResolvers = function () {
-            var resolve, reject;
-            var promise = new Promise(function (res, rej) {
-                resolve = res; reject = rej;
-            });
-            return { promise: promise, resolve: resolve, reject: reject };
-        };
-    }
-
-    if (typeof Promise.any !== 'function') {
-        Promise.any = function (iter) {
-            var arr = [];
-            var it = iter[Symbol.iterator] ? iter[Symbol.iterator]() : null;
-            if (it) {
-                for (var step = it.next(); !step.done; step = it.next()) arr.push(step.value);
-            } else {
-                for (var i = 0; i < iter.length; i++) arr.push(iter[i]);
-            }
-            return new Promise(function (resolve, reject) {
-                if (arr.length === 0) {
-                    var err = new Error('All promises were rejected');
-                    err.name = 'AggregateError';
-                    err.errors = [];
-                    reject(err);
-                    return;
-                }
-                var errors = new Array(arr.length);
-                var remaining = arr.length;
-                arr.forEach(function (p, idx) {
-                    Promise.resolve(p).then(resolve, function (e) {
-                        errors[idx] = e;
-                        if (--remaining === 0) {
-                            var aerr = new Error('All promises were rejected');
-                            aerr.name = 'AggregateError';
-                            aerr.errors = errors;
-                            reject(aerr);
-                        }
-                    });
-                });
-            });
-        };
-    }
-
-    if (typeof Promise.allSettled !== 'function') {
-        Promise.allSettled = function (iter) {
-            var arr = [];
-            var it = iter[Symbol.iterator] ? iter[Symbol.iterator]() : null;
-            if (it) {
-                for (var step = it.next(); !step.done; step = it.next()) arr.push(step.value);
-            } else {
-                for (var i = 0; i < iter.length; i++) arr.push(iter[i]);
-            }
-            return Promise.all(arr.map(function (p) {
-                return Promise.resolve(p).then(
-                    function (v) { return { status: 'fulfilled', value: v }; },
-                    function (e) { return { status: 'rejected',  reason: e }; }
-                );
-            }));
-        };
-    }
-
-    if (typeof Array.prototype.findLast !== 'function') {
-        defineMethod(Array.prototype, 'findLast', function (pred, thisArg) {
-            for (var i = this.length - 1; i >= 0; i--)
-                if (pred.call(thisArg, this[i], i, this)) return this[i];
-            return undefined;
-        });
-    }
-    if (typeof Array.prototype.findLastIndex !== 'function') {
-        defineMethod(Array.prototype, 'findLastIndex', function (pred, thisArg) {
-            for (var i = this.length - 1; i >= 0; i--)
-                if (pred.call(thisArg, this[i], i, this)) return i;
-            return -1;
-        });
-    }
-    if (typeof Array.prototype.toSorted !== 'function') {
-        defineMethod(Array.prototype, 'toSorted', function (cmp) {
-            return this.slice().sort(cmp);
-        });
-    }
-    if (typeof Array.prototype.toReversed !== 'function') {
-        defineMethod(Array.prototype, 'toReversed', function () {
-            return this.slice().reverse();
-        });
-    }
-    if (typeof Array.prototype.toSpliced !== 'function') {
-        defineMethod(Array.prototype, 'toSpliced', function (start, count) {
-            var copy = this.slice();
-            var args = Array.prototype.slice.call(arguments);
-            copy.splice.apply(copy, args);
-            return copy;
-        });
-    }
-    if (typeof Array.prototype.with !== 'function') {
-        defineMethod(Array.prototype, 'with', function (idx, value) {
-            var len = this.length;
-            if (idx < 0) idx += len;
-            if (idx < 0 || idx >= len) throw new RangeError('with: index out of range');
-            var copy = this.slice();
-            copy[idx] = value;
-            return copy;
-        });
-    }
-
-    if (typeof Object.groupBy !== 'function') {
-        Object.groupBy = function (iter, keyFn) {
-            var out = Object.create(null);
-            var idx = 0;
-            var arr = iter && typeof iter.length === 'number' && typeof iter !== 'string'
-                ? iter : Array.from(iter);
-            for (var i = 0; i < arr.length; i++) {
-                var key = keyFn(arr[i], idx++);
-                if (!Object.prototype.hasOwnProperty.call(out, key)) out[key] = [];
-                out[key].push(arr[i]);
-            }
-            return out;
-        };
-    }
-    if (typeof Map !== 'undefined' && typeof Map.groupBy !== 'function') {
-        Map.groupBy = function (iter, keyFn) {
-            var m = new Map();
-            var idx = 0;
-            var arr = iter && typeof iter.length === 'number' && typeof iter !== 'string'
-                ? iter : Array.from(iter);
-            for (var i = 0; i < arr.length; i++) {
-                var key = keyFn(arr[i], idx++);
-                if (!m.has(key)) m.set(key, []);
-                m.get(key).push(arr[i]);
-            }
-            return m;
-        };
-    }
-
-    if (typeof String.prototype.replaceAll !== 'function') {
-        defineMethod(String.prototype, 'replaceAll', function (search, replacement) {
-            if (search instanceof RegExp) {
-                if (!search.global)
-                    throw new TypeError('replaceAll called with a non-global RegExp');
-                return this.replace(search, replacement);
-            }
-            var s = String(this);
-            var needle = String(search);
-            if (needle === '') {
-                if (typeof replacement === 'function') {
-                    var out = '';
-                    for (var i = 0; i <= s.length; i++) {
-                        out += String(replacement('', i, s));
-                        if (i < s.length) out += s.charAt(i);
-                    }
-                    return out;
-                }
-                return Array.prototype.join.call(s, replacement) + replacement;
-            }
-            var parts = s.split(needle);
-            if (typeof replacement === 'function') {
-                var pos = 0, idx = 0;
-                var result = '';
-                for (var j = 0; j < parts.length; j++) {
-                    result += parts[j];
-                    if (j < parts.length - 1) {
-                        pos += parts[j].length;
-                        result += String(replacement(needle, pos, s));
-                        pos += needle.length;
-                    }
-                }
-                return result;
-            }
-            return parts.join(String(replacement));
-        });
-    }
-
 
     (function () {
         var backend = global.__nd_idb;
@@ -2955,8 +2527,9 @@
 
         function canonKey(v, seen) {
             if (typeof v === 'number') {
-                if (!isFinite(v)) throw ex('DataError', 'Invalid IndexedDB key');
-                return { t: 'n', v: v };
+                if (v !== v) throw ex('DataError', 'Invalid IndexedDB key');
+                /* JSON has no infinities, so they are stored by name. */
+                return { t: 'n', v: isFinite(v) ? v : String(v) };
             }
             if (typeof v === 'string') return { t: 's', v: v };
             if (v instanceof Date) {
@@ -2981,7 +2554,7 @@
 
         function decodeCanon(c) {
             if (!c) return undefined;
-            if (c.t === 'n') return c.v;
+            if (c.t === 'n') return Number(c.v);
             if (c.t === 's') return c.v;
             if (c.t === 'd') return new Date(c.v);
             if (c.t === 'b') {
@@ -3013,7 +2586,10 @@
         function cmpCanon(a, b) {
             var ra = typeRank(a.t), rb = typeRank(b.t);
             if (ra !== rb) return ra < rb ? -1 : 1;
-            if (a.t === 'n' || a.t === 'd') return a.v === b.v ? 0 : (a.v < b.v ? -1 : 1);
+            if (a.t === 'n' || a.t === 'd') {
+                var na = Number(a.v), nb = Number(b.v);
+                return na === nb ? 0 : (na < nb ? -1 : 1);
+            }
             if (a.t === 's') return a.v === b.v ? 0 : (a.v < b.v ? -1 : 1);
             if (a.t === 'b') {
                 var n = Math.min(a.v.length, b.v.length);
@@ -3118,16 +2694,19 @@
         }
 
         function IDBEventTarget() { this._idbListeners = {}; }
-        IDBEventTarget.prototype.addEventListener = function (type, cb) {
+        IDBEventTarget.prototype.addEventListener = function (type, cb, options) {
             if (!cb) return;
             type = String(type);
-            (this._idbListeners[type] || (this._idbListeners[type] = [])).push(cb);
+            var list = this._idbListeners[type] || (this._idbListeners[type] = []);
+            for (var i = 0; i < list.length; i++)
+                if (list[i].cb === cb) return;
+            list.push({ cb: cb, once: !!(options && options.once) });
         };
         IDBEventTarget.prototype.removeEventListener = function (type, cb) {
             var list = this._idbListeners[String(type)];
             if (!list) return;
             for (var i = list.length - 1; i >= 0; i--)
-                if (list[i] === cb) list.splice(i, 1);
+                if (list[i].cb === cb) list.splice(i, 1);
         };
         IDBEventTarget.prototype.dispatchEvent = function (ev) {
             if (!ev || !ev.type) return true;
@@ -3145,18 +2724,19 @@
             return ev;
         }
 
-        function fire(target, type, fields) {
+        function fire(target, type, fields, source) {
             var ev = fields && fields.type ? fields : makeEvent(type, fields);
-            try { ev.target = target; ev.currentTarget = target; } catch (e) {}
+            try { ev.target = source || target; ev.currentTarget = target; } catch (e) {}
             var handler = target['on' + type];
             if (typeof handler === 'function') handler.call(target, ev);
             var list = target._idbListeners && target._idbListeners[type];
             if (list) {
                 list = list.slice();
                 for (var i = 0; i < list.length; i++) {
-                    if (typeof list[i] === 'function') list[i].call(target, ev);
-                    else if (list[i] && typeof list[i].handleEvent === 'function')
-                        list[i].handleEvent(ev);
+                    var cb = list[i].cb;
+                    if (list[i].once) target.removeEventListener(type, cb);
+                    if (typeof cb === 'function') cb.call(target, ev);
+                    else if (typeof cb.handleEvent === 'function') cb.handleEvent(ev);
                 }
             }
             return ev;
@@ -3194,7 +2774,7 @@
             req.result = undefined;
             req.error = err && err.name ? err : ex('UnknownError', String(err || 'IndexedDB error'));
             req.readyState = 'done';
-            fire(req, 'error');
+            return fire(req, 'error');
         }
 
         function IDBKeyRange(lower, upper, lowerOpen, upperOpen) {
@@ -3267,7 +2847,7 @@
             this.objectStoreNames = names(list);
         };
         IDBDatabase.prototype._refresh = function () {
-            var info = backend.info(this.name);
+            var info = backend.open(this.name);
             this.version = info.version;
             this._load(info);
         };
@@ -3337,11 +2917,21 @@
                     tx._maybeComplete();
                     return;
                 }
+                var result, error = null;
+                try { result = op(); } catch (e) { error = e || ex('UnknownError', 'IndexedDB error'); }
                 try {
-                    succeed(req, op());
+                    if (error) {
+                        var ev = fail(req, error);
+                        fire(tx, 'error', ev, req);
+                        fire(tx.db, 'error', ev, req);
+                        if (!ev.defaultPrevented) tx._abort(error);
+                    } else {
+                        succeed(req, result);
+                    }
                 } catch (e) {
-                    fail(req, e);
-                    tx._abort(e);
+                    /* A handler that throws aborts the transaction. */
+                    setTimeout(function () { throw e; }, 0);
+                    tx._abort(ex('AbortError', 'An event handler threw'));
                 }
                 tx._pending--;
                 tx._maybeComplete();
@@ -3352,6 +2942,7 @@
             if (tx._pending !== 0 || tx._done || tx._aborted || tx._completeQueued) return;
             tx._completeQueued = true;
             task(function () {
+                tx._completeQueued = false;
                 if (tx._pending || tx._done || tx._aborted) return;
                 tx._done = true;
                 fire(tx, 'complete');
@@ -3369,6 +2960,12 @@
             this._abort(ex('AbortError', 'Transaction aborted'));
         };
         IDBTransaction.prototype.commit = function () { this._maybeComplete(); };
+
+        /* The first count rows; no count and 0 both mean all of them. */
+        function limited(rows, count) {
+            var n = count === undefined ? 0 : Number(count) >>> 0;
+            return n ? rows.slice(0, n) : rows;
+        }
 
         function requestFrom(source, tx, op) {
             var req = new IDBRequest();
@@ -3449,6 +3046,9 @@
         IDBObjectStore.prototype.add = function (value, key) { return this._store(value, key, true); };
         IDBObjectStore.prototype._store = function (value, key, addOnly) {
             this._writeable();
+            /* Stored as it is now: later changes by the page are not. */
+            if (typeof global.structuredClone === 'function')
+                value = global.structuredClone(value);
             var os = this;
             return requestFrom(os, os.transaction, function () {
                 var k = os._keyFor(value, key);
@@ -3478,16 +3078,14 @@
             var os = this;
             return requestFrom(os, os.transaction, function () {
                 var r = os._records(query, 'next');
-                if (count !== undefined) r = r.slice(0, Number(count) >>> 0);
-                return r.map(function (x) { return x.value; });
+                return limited(r, count).map(function (x) { return x.value; });
             });
         };
         IDBObjectStore.prototype.getAllKeys = function (query, count) {
             var os = this;
             return requestFrom(os, os.transaction, function () {
                 var r = os._records(query, 'next');
-                if (count !== undefined) r = r.slice(0, Number(count) >>> 0);
-                return r.map(function (x) { return decodeKey(x.key); });
+                return limited(r, count).map(function (x) { return decodeKey(x.key); });
             });
         };
         IDBObjectStore.prototype.getAllRecords = function (options) {
@@ -3495,8 +3093,7 @@
             options = options || {};
             return requestFrom(os, os.transaction, function () {
                 var r = os._records(options.query, options.direction || 'next');
-                if (options.count !== undefined) r = r.slice(0, Number(options.count) >>> 0);
-                return r.map(function (x) {
+                return limited(r, options.count).map(function (x) {
                     var k = decodeKey(x.key);
                     return new IDBRecord(k, k, x.value);
                 });
@@ -3561,10 +3158,10 @@
             this.indexNames = this._meta.indexNames;
         };
         IDBObjectStore.prototype.openCursor = function (query, direction) {
-            return cursorRequest(this, this._records(query, direction || 'next'), false, direction || 'next');
+            return cursorRequest(this, query, false, direction || 'next');
         };
         IDBObjectStore.prototype.openKeyCursor = function (query, direction) {
-            return cursorRequest(this, this._records(query, direction || 'next'), true, direction || 'next');
+            return cursorRequest(this, query, true, direction || 'next');
         };
 
         function IDBIndex(store, meta) {
@@ -3606,16 +3203,14 @@
             var ix = this;
             return requestFrom(ix, ix.objectStore.transaction, function () {
                 var r = ix._records(query, 'next');
-                if (count !== undefined) r = r.slice(0, Number(count) >>> 0);
-                return r.map(function (x) { return x.value; });
+                return limited(r, count).map(function (x) { return x.value; });
             });
         };
         IDBIndex.prototype.getAllKeys = function (query, count) {
             var ix = this;
             return requestFrom(ix, ix.objectStore.transaction, function () {
                 var r = ix._records(query, 'next');
-                if (count !== undefined) r = r.slice(0, Number(count) >>> 0);
-                return r.map(function (x) { return decodeKey(x.primaryKey); });
+                return limited(r, count).map(function (x) { return decodeKey(x.primaryKey); });
             });
         };
         IDBIndex.prototype.getAllRecords = function (options) {
@@ -3623,8 +3218,7 @@
             options = options || {};
             return requestFrom(ix, ix.objectStore.transaction, function () {
                 var r = ix._records(options.query, options.direction || 'next');
-                if (options.count !== undefined) r = r.slice(0, Number(options.count) >>> 0);
-                return r.map(function (x) {
+                return limited(r, options.count).map(function (x) {
                     return new IDBRecord(decodeKey(x.key), decodeKey(x.primaryKey), x.value);
                 });
             });
@@ -3636,10 +3230,10 @@
             });
         };
         IDBIndex.prototype.openCursor = function (query, direction) {
-            return cursorRequest(this, this._records(query, direction || 'next'), false, direction || 'next');
+            return cursorRequest(this, query, false, direction || 'next');
         };
         IDBIndex.prototype.openKeyCursor = function (query, direction) {
-            return cursorRequest(this, this._records(query, direction || 'next'), true, direction || 'next');
+            return cursorRequest(this, query, true, direction || 'next');
         };
 
         function IDBCursor(source, records, keyOnly, direction, request) {
@@ -3683,29 +3277,31 @@
                 }
             });
         };
-        IDBCursor.prototype.continue = function (key) {
-            var cur = this;
-            if (key !== undefined) {
-                var target = encodeKey(key);
-                while (cur._pos < cur._records.length &&
-                       compareEncoded(cur._records[cur._pos].key, target) <= 0)
-                    cur._pos++;
-            } else {
-                cur._pos++;
+        /* Moves past the current record to the first one at or after key (and
+         * primaryKey) in the cursor's direction. */
+        IDBCursor.prototype._seek = function (key, primaryKey) {
+            var dir = this.direction.indexOf('prev') === 0 ? -1 : 1;
+            var target = encodeKey(key);
+            var primary = primaryKey === undefined ? null : encodeKey(primaryKey);
+            function offset(r) {
+                var c = compareEncoded(r.key, target);
+                if (!c && primary !== null)
+                    c = compareEncoded(r.primaryKey || r.key, primary);
+                return dir * c;
             }
-            cur._schedule();
+            var records = this._records;
+            if (this._pos < records.length && offset(records[this._pos]) >= 0)
+                throw ex('DataError', 'The cursor is already at or past this key');
+            while (this._pos < records.length && offset(records[this._pos]) < 0)
+                this._pos++;
+        };
+        IDBCursor.prototype.continue = function (key) {
+            if (key !== undefined) this._seek(key);
+            else this._pos++;
+            this._schedule();
         };
         IDBCursor.prototype.continuePrimaryKey = function (key, primaryKey) {
-            var target = encodeKey(key);
-            var primary = encodeKey(primaryKey);
-            while (this._pos < this._records.length) {
-                this._pos++;
-                var r = this._records[this._pos];
-                if (!r) break;
-                if (compareEncoded(r.key, target) > 0 ||
-                    (r.key === target && compareEncoded(r.primaryKey || r.key, primary) > 0))
-                    break;
-            }
+            this._seek(key, primaryKey);
             this._schedule();
         };
         IDBCursor.prototype.advance = function (count) {
@@ -3716,7 +3312,12 @@
         };
         IDBCursor.prototype.update = function (value) {
             var store = this.source instanceof IDBIndex ? this.source.objectStore : this.source;
-            return store.put(value, this.primaryKey);
+            if (store.keyPath === null || store.keyPath === undefined)
+                return store.put(value, this.primaryKey);
+            var key = keyPathGet(value, store.keyPath);
+            if (!validKey(key) || encodeKey(key) !== encodeKey(this.primaryKey))
+                throw ex('DataError', 'The value does not have the key of this record');
+            return store.put(value);
         };
         IDBCursor.prototype.delete = function () {
             var store = this.source instanceof IDBIndex ? this.source.objectStore : this.source;
@@ -3729,12 +3330,14 @@
         IDBCursorWithValue.prototype = Object.create(IDBCursor.prototype);
         IDBCursorWithValue.prototype.constructor = IDBCursorWithValue;
 
-        function cursorRequest(source, records, keyOnly, direction) {
+        function cursorRequest(source, query, keyOnly, direction) {
+            query = asRange(query);
             var tx = source instanceof IDBIndex ? source.objectStore.transaction : source.transaction;
             var req = new IDBRequest();
             req.source = source;
             req.transaction = tx;
             tx._request(req, function () {
+                var records = source._records(query, direction);
                 if (!records.length) return null;
                 return keyOnly ? new IDBCursor(source, records, true, direction, req)
                                : new IDBCursorWithValue(source, records, direction, req);
@@ -4120,17 +3723,6 @@
         replaceCtor('CacheStorage', CacheStorage);
     })();
 
-    if (ndWorkerScope) return;
-
-    if (typeof Symbol !== 'undefined') {
-        if (typeof Symbol.dispose === 'undefined') {
-            try { Symbol.dispose = Symbol('Symbol.dispose'); } catch (e) {}
-        }
-        if (typeof Symbol.asyncDispose === 'undefined') {
-            try { Symbol.asyncDispose = Symbol('Symbol.asyncDispose'); } catch (e) {}
-        }
-    }
-
     if (typeof DOMException !== 'function') {
         var DOM_EXCEPTION_CODES = {
             IndexSizeError:               1,
@@ -4165,16 +3757,22 @@
         };
         DomException.prototype = Object.create(Error.prototype);
         DomException.prototype.constructor = DomException;
-        for (var domExName in DOM_EXCEPTION_CODES) {
-            if (Object.prototype.hasOwnProperty.call(DOM_EXCEPTION_CODES, domExName)) {
-                try {
-                    Object.defineProperty(DomException, domExName + '_CODE', {
-                        value: DOM_EXCEPTION_CODES[domExName],
-                        writable: false, enumerable: true, configurable: false
-                    });
-                } catch (e) {}
-            }
-        }
+        /* IndexSizeError gives INDEX_SIZE_ERR, and so on. */
+        var domExConstant = function (name) {
+            var irregular = { NoModificationAllowedError: 'NO_MODIFICATION_ALLOWED_ERR',
+                              InUseAttributeError: 'INUSE_ATTRIBUTE_ERR',
+                              URLMismatchError: 'URL_MISMATCH_ERR' };
+            return irregular[name] || name.replace(/Error$/, 'Err')
+                .replace(/([a-z])([A-Z])/g, '$1_$2').toUpperCase();
+        };
+        Object.keys(DOM_EXCEPTION_CODES).forEach(function (name) {
+            [DomException, DomException.prototype].forEach(function (holder) {
+                Object.defineProperty(holder, domExConstant(name), {
+                    value: DOM_EXCEPTION_CODES[name],
+                    writable: false, enumerable: true, configurable: false
+                });
+            });
+        });
         defineCtor('DOMException', DomException);
     }
 
@@ -4195,19 +3793,7 @@
         defineCtor('QuotaExceededError', QuotaErr);
     }
 
-
-    if (typeof Event !== 'undefined' && Event.prototype &&
-        typeof Event.prototype.composedPath !== 'function') {
-        defineMethod(Event.prototype, 'composedPath', function () {
-            var path = [];
-            var node = this.target || this.currentTarget;
-            while (node) {
-                path.push(node);
-                node = node.parentNode || null;
-            }
-            return path;
-        });
-    }
+    if (ndWorkerScope) return;
 
     var navigator = global.navigator;
     if (navigator && !navigator.locks) {
@@ -4253,54 +3839,37 @@
         } catch (e) {}
     }
 
-    if (navigator && typeof navigator.share !== 'function') {
-        try {
-            Object.defineProperty(navigator, 'share', {
-                configurable: true, enumerable: true,
-                value: nativeize(function share() {
-                    var err = new Error('Web Share API not supported');
-                    err.name = 'NotSupportedError';
-                    return Promise.reject(err);
-                })
-            });
-            Object.defineProperty(navigator, 'canShare', {
-                configurable: true, enumerable: true,
-                value: nativeize(function canShare() { return false; })
-            });
-        } catch (e) {}
-    }
-
     if (navigator) {
         try {
             Object.defineProperty(navigator, 'canShare', {
                 configurable: true, enumerable: true,
-                value: nativeize(function canShare() { return false; })
+                value: function canShare() { return false; }
             });
         } catch (e) {}
         try {
             Object.defineProperty(navigator, 'vibrate', {
                 configurable: true, enumerable: true,
-                value: nativeize(function vibrate(pattern) {
+                value: function vibrate(pattern) {
                     var list = Array.isArray(pattern) ? pattern : [pattern];
                     for (var i = 0; i < list.length; i++) {
                         var v = Number(list[i]);
                         if (!isFinite(v) || v < 0) return false;
                     }
                     return true;
-                })
+                }
             });
         } catch (e) {}
         try {
             Object.defineProperty(navigator, 'getAutoplayPolicy', {
                 configurable: true, enumerable: true,
-                value: nativeize(function getAutoplayPolicy() { return 'allowed'; })
+                value: function getAutoplayPolicy() { return 'allowed'; }
             });
         } catch (e) {}
         if (navigator.mediaDevices) {
             try {
                 Object.defineProperty(navigator.mediaDevices, 'getSupportedConstraints', {
                     configurable: true, enumerable: true,
-                    value: nativeize(function getSupportedConstraints() {
+                    value: function getSupportedConstraints() {
                         return {
                             width: true, height: true, aspectRatio: true,
                             frameRate: true, facingMode: true, resizeMode: true,
@@ -4308,7 +3877,7 @@
                             echoCancellation: true, noiseSuppression: true,
                             autoGainControl: true, deviceId: true, groupId: true
                         };
-                    })
+                    }
                 });
             } catch (e) {}
 
@@ -4421,7 +3990,7 @@
                     return makeStream(tracks);
                 }
 
-                md.getUserMedia = nativeize(function getUserMedia(constraints) {
+                md.getUserMedia = function getUserMedia(constraints) {
                     constraints = constraints || {};
                     var wantVideo = !!constraints.video;
                     var wantAudio = !!constraints.audio;
@@ -4440,9 +4009,9 @@
                             pending.push({ wantVideo: wantVideo, wantAudio: wantAudio,
                                            resolve: resolve, reject: reject });
                     });
-                });
+                };
 
-                md.enumerateDevices = nativeize(function enumerateDevices() {
+                md.enumerateDevices = function enumerateDevices() {
                     return new Promise(function (resolve) {
                         var list = typeof globalThis.__nd_camera_enumerate === 'function'
                             ? globalThis.__nd_camera_enumerate() : [];
@@ -4454,7 +4023,7 @@
                             };
                         }));
                     });
-                });
+                };
 
                 globalThis.__nd_camera_resolve_pending = function (allow) {
                     var q = pending; pending = [];
@@ -4677,10 +4246,10 @@
             });
             Object.defineProperty(global.Notification, 'requestPermission', {
                 configurable: true, enumerable: true,
-                value: nativeize(function requestPermission(callback) {
+                value: function requestPermission(callback) {
                     if (typeof callback === 'function') callback('default');
                     return Promise.resolve('default');
-                })
+                }
             });
         } catch (e) {}
     }
@@ -4846,73 +4415,24 @@
         } catch (e) {}
     }
 
-    if (!global.navigation) {
-        try {
-            var makeNavEntry = function () {
-                return {
-                    id: '0',
-                    key: '0',
-                    index: 0,
-                    url: String(global.location && global.location.href || ''),
-                    sameDocument: true,
-                    getState: function () { return null; }
-                };
-            };
-            var makeNavResult = function () {
-                var done = Promise.resolve(makeNavEntry());
-                return { committed: done, finished: done };
-            };
-            Object.defineProperty(global, 'navigation', {
-                configurable: true, enumerable: true,
-                value: {
-                    currentEntry: makeNavEntry(),
-                    transition: null,
-                    activation: null,
-                    canGoBack: false,
-                    canGoForward: false,
-                    onnavigate: null,
-                    onnavigatesuccess: null,
-                    onnavigateerror: null,
-                    oncurrententrychange: null,
-                    entries: function () { return [this.currentEntry]; },
-                    updateCurrentEntry: function (options) {
-                        if (options && 'state' in options) this._state = options.state;
-                    },
-                    navigate: function (url) {
-                        if (url != null) this.currentEntry.url = String(url);
-                        return makeNavResult();
-                    },
-                    reload: function () { return makeNavResult(); },
-                    traverseTo: function () { return makeNavResult(); },
-                    back: function () { return makeNavResult(); },
-                    forward: function () { return makeNavResult(); },
-                    addEventListener: function () {},
-                    removeEventListener: function () {},
-                    dispatchEvent: function () { return true; }
-                }
-            });
-        } catch (e) {}
-    }
-
     if (typeof global.trustedTypes === 'undefined') {
         var trustedValue = new WeakMap();
         function makeTrustedCtor(name) {
             var ctor = function () { throw new TypeError('Illegal constructor'); };
-            nativeize(ctor, name);
             var proto = {};
             Object.defineProperty(proto, 'toString', {
                 configurable: true, writable: true,
-                value: nativeize(function toString() {
+                value: function toString() {
                     if (!trustedValue.has(this)) throw new TypeError('Illegal invocation');
                     return trustedValue.get(this);
-                }, 'toString')
+                }
             });
             Object.defineProperty(proto, 'toJSON', {
                 configurable: true, writable: true,
-                value: nativeize(function toJSON() {
+                value: function toJSON() {
                     if (!trustedValue.has(this)) throw new TypeError('Illegal invocation');
                     return trustedValue.get(this);
-                }, 'toJSON')
+                }
             });
             Object.defineProperty(proto, Symbol.toStringTag,
                 { value: name, configurable: true });
@@ -4932,14 +4452,13 @@
         }
         var policyRules = new WeakMap();
         function TrustedTypePolicy() { throw new TypeError('Illegal constructor'); }
-        nativeize(TrustedTypePolicy, 'TrustedTypePolicy');
         ['HTML', 'Script', 'ScriptURL'].forEach(function (kind) {
             var method = 'create' + kind;
             var Ctor = kind === 'HTML' ? TrustedHTMLCtor
                 : kind === 'Script' ? TrustedScriptCtor : TrustedScriptURLCtor;
             Object.defineProperty(TrustedTypePolicy.prototype, method, {
                 configurable: true, writable: true,
-                value: nativeize(function (input) {
+                value: function (input) {
                     var record = policyRules.get(this);
                     if (!record) throw new TypeError('Illegal invocation');
                     var rule = record.rules[method];
@@ -4947,16 +4466,16 @@
                     var args = Array.prototype.slice.call(arguments, 1);
                     var value = rule.apply(undefined, [input].concat(args));
                     return trusted(Ctor, value);
-                }, method)
+                }
             });
         });
         Object.defineProperty(TrustedTypePolicy.prototype, 'name', {
             configurable: true, enumerable: true,
-            get: nativeize(function name() {
+            get: function name() {
                 var record = policyRules.get(this);
                 if (!record) throw new TypeError('Illegal invocation');
                 return record.name;
-            }, 'get name')
+            }
         });
         Object.defineProperty(TrustedTypePolicy.prototype, Symbol.toStringTag,
             { value: 'TrustedTypePolicy', configurable: true });
@@ -4968,9 +4487,8 @@
             if (!factoryBrand.has(value)) throw new TypeError('Illegal invocation');
         }
         function TrustedTypePolicyFactory() { throw new TypeError('Illegal constructor'); }
-        nativeize(TrustedTypePolicyFactory, 'TrustedTypePolicyFactory');
         var factoryProto = TrustedTypePolicyFactory.prototype;
-        defineMethod(factoryProto, 'createPolicy', nativeize(function createPolicy(name, rules) {
+        defineMethod(factoryProto, 'createPolicy', function createPolicy(name, rules) {
             requireFactory(this);
             name = String(name);
             if (name === 'default' && defaultPolicy) throw new TypeError('Policy already exists');
@@ -4986,47 +4504,47 @@
             policyRules.set(policy, { name: name, rules: savedRules });
             if (name === 'default') defaultPolicy = policy;
             return policy;
-        }, 'createPolicy'));
-        defineMethod(factoryProto, 'isHTML', nativeize(function isHTML(value) {
+        });
+        defineMethod(factoryProto, 'isHTML', function isHTML(value) {
             requireFactory(this);
             return trustedValue.has(value) && value instanceof TrustedHTMLCtor;
-        }, 'isHTML'));
-        defineMethod(factoryProto, 'isScript', nativeize(function isScript(value) {
+        });
+        defineMethod(factoryProto, 'isScript', function isScript(value) {
             requireFactory(this);
             return trustedValue.has(value) && value instanceof TrustedScriptCtor;
-        }, 'isScript'));
-        defineMethod(factoryProto, 'isScriptURL', nativeize(function isScriptURL(value) {
+        });
+        defineMethod(factoryProto, 'isScriptURL', function isScriptURL(value) {
             requireFactory(this);
             return trustedValue.has(value) && value instanceof TrustedScriptURLCtor;
-        }, 'isScriptURL'));
-        defineMethod(factoryProto, 'getAttributeType', nativeize(function getAttributeType() {
+        });
+        defineMethod(factoryProto, 'getAttributeType', function getAttributeType() {
             requireFactory(this);
             return null;
-        }, 'getAttributeType'));
-        defineMethod(factoryProto, 'getPropertyType', nativeize(function getPropertyType() {
+        });
+        defineMethod(factoryProto, 'getPropertyType', function getPropertyType() {
             requireFactory(this);
             return null;
-        }, 'getPropertyType'));
+        });
         Object.defineProperty(factoryProto, 'emptyHTML', {
             configurable: true, enumerable: true,
-            get: nativeize(function emptyHTML() {
+            get: function emptyHTML() {
                 requireFactory(this);
                 return trusted(TrustedHTMLCtor, '');
-            }, 'get emptyHTML')
+            }
         });
         Object.defineProperty(factoryProto, 'emptyScript', {
             configurable: true, enumerable: true,
-            get: nativeize(function emptyScript() {
+            get: function emptyScript() {
                 requireFactory(this);
                 return trusted(TrustedScriptCtor, '');
-            }, 'get emptyScript')
+            }
         });
         Object.defineProperty(factoryProto, 'defaultPolicy', {
             configurable: true, enumerable: true,
-            get: nativeize(function defaultPolicyGetter() {
+            get: function defaultPolicyGetter() {
                 requireFactory(this);
                 return defaultPolicy;
-            }, 'get defaultPolicy')
+            }
         });
         Object.defineProperty(factoryProto, Symbol.toStringTag,
             { value: 'TrustedTypePolicyFactory', configurable: true });
@@ -5169,23 +4687,28 @@
         defineMethod(OP, 'flatMap', function (mapper) {
             var source = this;
             return new Observable(function (observer) {
-                var inners = [], outerDone = false, index = 0;
-                function finish() { if (outerDone && inners.length === 0) observer.complete(); }
-                var outer = source.subscribe({
-                    next: function (value) {
-                        var inner;
-                        try { inner = observableFrom(mapper(value, index++)); }
-                        catch (error) { observer.error(error); return; }
-                        var sub = inner.subscribe({
+                var inner = null, active = false, outerDone = false, index = 0, queue = [];
+                /* One inner observable at a time; later values wait their turn. */
+                function next(value) {
+                    active = true;
+                    try {
+                        inner = observableFrom(mapper(value, index++)).subscribe({
                             next: function (item) { observer.next(item); },
                             error: function (error) { observer.error(error); },
-                            complete: function () { inners.splice(inners.indexOf(sub), 1); finish(); }
+                            complete: function () {
+                                active = false;
+                                if (queue.length) next(queue.shift());
+                                else if (outerDone) observer.complete();
+                            }
                         });
-                        inners.push(sub);
-                    }, error: function (error) { observer.error(error); },
-                    complete: function () { outerDone = true; finish(); }
+                    } catch (error) { observer.error(error); }
+                }
+                var outer = source.subscribe({
+                    next: function (value) { if (active) queue.push(value); else next(value); },
+                    error: function (error) { observer.error(error); },
+                    complete: function () { outerDone = true; if (!active) observer.complete(); }
                 });
-                return function () { outer.unsubscribe(); inners.forEach(function (sub) { sub.unsubscribe(); }); };
+                return function () { queue = []; outer.unsubscribe(); if (inner) inner.unsubscribe(); };
             });
         });
         defineMethod(OP, 'forEach', function (callback) {
@@ -5298,19 +4821,20 @@
         defineMethod(OP, 'switchMap', function (mapper) {
             var source = this;
             return new Observable(function (observer) {
-                var inner, outerDone = false, index = 0;
+                var inner = null, active = false, outerDone = false, index = 0;
                 var outer = source.subscribe({
                     next: function (value) {
                         if (inner) inner.unsubscribe();
+                        active = true;
                         try {
                             inner = observableFrom(mapper(value, index++)).subscribe({
                                 next: function (item) { observer.next(item); },
                                 error: function (error) { observer.error(error); },
-                                complete: function () { inner = null; if (outerDone) observer.complete(); }
+                                complete: function () { active = false; if (outerDone) observer.complete(); }
                             });
                         } catch (error) { observer.error(error); }
                     }, error: function (error) { observer.error(error); },
-                    complete: function () { outerDone = true; if (!inner) observer.complete(); }
+                    complete: function () { outerDone = true; if (!active) observer.complete(); }
                 });
                 return function () { outer.unsubscribe(); if (inner) inner.unsubscribe(); };
             });
@@ -5355,55 +4879,9 @@
             { value: Observable, configurable: true, writable: true });
         Object.defineProperty(Observable, 'prototype', { value: OP });
         Object.defineProperty(Observable, 'from', {
-            value: nativeize(observableFrom, 'from'), configurable: true, writable: true
-        });
-        nativeize(Observable, 'Observable');
-        Object.getOwnPropertyNames(OP).forEach(function (name) {
-            if (name !== 'constructor' && typeof OP[name] === 'function')
-                nativeize(OP[name], name);
+            value: observableFrom, configurable: true, writable: true
         });
         replaceCtor('Observable', Observable);
-    }
-
-    if (typeof global.scheduler === 'undefined') {
-        defineCtor('scheduler', {
-            postTask: function (callback, options) {
-                var priority = options && options.priority;
-                var delay = (options && options.delay) || 0;
-                var signal = options && options.signal;
-                return new Promise(function (resolve, reject) {
-                    if (signal && signal.aborted) {
-                        reject(signal.reason || new Error('AbortError'));
-                        return;
-                    }
-                    var fire = function () {
-                        if (signal && signal.aborted) {
-                            reject(signal.reason || new Error('AbortError'));
-                            return;
-                        }
-                        try { resolve(callback()); } catch (e) { reject(e); }
-                    };
-                    if (priority === 'background' || delay > 0) {
-                        setTimeout(fire, delay);
-                    } else {
-                        Promise.resolve().then(fire);
-                    }
-                    if (signal && typeof signal.addEventListener === 'function') {
-                        signal.addEventListener('abort', function () {
-                            reject(signal.reason || new Error('AbortError'));
-                        });
-                    }
-                });
-            },
-            yield: function () {
-                if (typeof setTimeout === 'function') {
-                    return new Promise(function (resolve) {
-                        setTimeout(resolve, 0);
-                    });
-                }
-                return Promise.resolve();
-            }
-        });
     }
 
     if (navigator) {
@@ -5618,215 +5096,6 @@
         replaceCtor('DOMRectReadOnly', DOMRectReadOnly);
         replaceCtor('DOMRect', DOMRect);
     })();
-
-    if (typeof TextEncoder === 'function' && TextEncoder.prototype &&
-        typeof TextEncoder.prototype.encodeInto !== 'function') {
-        defineMethod(TextEncoder.prototype, 'encodeInto', function (source, destination) {
-            var enc = this.encode(String(source));
-            var dest = destination;
-            var written = Math.min(enc.length, dest.length);
-            for (var i = 0; i < written; i++) dest[i] = enc[i];
-            var read = source.length;
-            if (written < enc.length) {
-                read = 0;
-                for (var b = 0; b < written;) {
-                    var c = source.charCodeAt(read++);
-                    if (c < 0x80) b += 1;
-                    else if (c < 0x800) b += 2;
-                    else if (c >= 0xd800 && c <= 0xdbff) b += 4;
-                    else b += 3;
-                }
-            }
-            return { read: read, written: written };
-        });
-    }
-
-    var doc = global.document;
-    if (doc && doc.implementation) {
-        var liveImpl = doc.implementation;
-        var realCreate = liveImpl && liveImpl.createHTMLDocument;
-        var realCreateBroken = true;
-        try {
-            var probe = realCreate && realCreate.call(liveImpl, '');
-            if (probe && probe.body) realCreateBroken = false;
-        } catch (e) { realCreateBroken = true; }
-
-        if (realCreateBroken) {
-            var stubElement = function (tag) {
-                var children = [];
-                var attrs = {};
-                var innerHtml = '';
-                var textContent = '';
-                var el = {
-                    nodeType: 1,
-                    tagName: String(tag).toUpperCase(),
-                    nodeName: String(tag).toUpperCase(),
-                    nodeValue: null,
-                    childNodes: children,
-                    children: children,
-                    parentNode: null,
-                    parentElement: null,
-                    ownerDocument: null,
-                    style: {},
-                    href: '',
-                    src: '',
-                    appendChild: function (n) {
-                        if (n) { children.push(n); if (n && typeof n === 'object') { try { n.parentNode = el; n.parentElement = el; } catch (e) {} } }
-                        return n;
-                    },
-                    removeChild: function (n) {
-                        var i = children.indexOf(n);
-                        if (i >= 0) children.splice(i, 1);
-                        if (n && typeof n === 'object') { try { n.parentNode = null; n.parentElement = null; } catch (e) {} }
-                        return n;
-                    },
-                    insertBefore: function (n, ref) {
-                        var i = ref ? children.indexOf(ref) : -1;
-                        if (i < 0) children.push(n); else children.splice(i, 0, n);
-                        if (n && typeof n === 'object') { try { n.parentNode = el; n.parentElement = el; } catch (e) {} }
-                        return n;
-                    },
-                    replaceChild: function (n, ref) {
-                        var i = children.indexOf(ref);
-                        if (i >= 0) { children.splice(i, 1, n); if (n && typeof n === 'object') { try { n.parentNode = el; n.parentElement = el; } catch (e) {} } }
-                        return ref;
-                    },
-                    contains: function (n) { return children.indexOf(n) >= 0; },
-                    cloneNode: function () { var c = stubElement(tag); c.innerHTML = innerHtml; return c; },
-                    setAttribute: function (k, v) { attrs[String(k)] = String(v == null ? '' : v); },
-                    getAttribute: function (k) { var v = attrs[String(k)]; return v === undefined ? null : v; },
-                    hasAttribute: function (k) { return Object.prototype.hasOwnProperty.call(attrs, String(k)); },
-                    removeAttribute: function (k) { delete attrs[String(k)]; },
-                    hasAttributes: function () { return Object.keys(attrs).length > 0; },
-                    addEventListener: function () {},
-                    removeEventListener: function () {},
-                    dispatchEvent: function () { return true; },
-                    getElementsByTagName: function () { return []; },
-                    getElementsByClassName: function () { return []; },
-                    querySelector: function () { return null; },
-                    querySelectorAll: function () { return []; },
-                    closest: function () { return null; },
-                    matches: function () { return false; },
-                    classList: {
-                        add: function () {}, remove: function () {},
-                        toggle: function () { return false; },
-                        contains: function () { return false; },
-                        replace: function () {},
-                    },
-                    attributes: attrs,
-                };
-                Object.defineProperty(el, 'firstChild', { configurable: true, get: function () { return children[0] || null; } });
-                Object.defineProperty(el, 'lastChild', { configurable: true, get: function () { return children[children.length - 1] || null; } });
-                Object.defineProperty(el, 'firstElementChild', { configurable: true, get: function () {
-                    for (var i = 0; i < children.length; i++) if (children[i] && children[i].nodeType === 1) return children[i];
-                    return null;
-                } });
-                Object.defineProperty(el, 'lastElementChild', { configurable: true, get: function () {
-                    for (var i = children.length - 1; i >= 0; i--) if (children[i] && children[i].nodeType === 1) return children[i];
-                    return null;
-                } });
-                Object.defineProperty(el, 'nextSibling', { configurable: true, get: function () {
-                    var p = el.parentNode;
-                    if (!p || !p.childNodes) return null;
-                    var i = p.childNodes.indexOf(el);
-                    return (i >= 0 && i + 1 < p.childNodes.length) ? p.childNodes[i + 1] : null;
-                } });
-                Object.defineProperty(el, 'previousSibling', { configurable: true, get: function () {
-                    var p = el.parentNode;
-                    if (!p || !p.childNodes) return null;
-                    var i = p.childNodes.indexOf(el);
-                    return (i > 0) ? p.childNodes[i - 1] : null;
-                } });
-                Object.defineProperty(el, 'innerHTML', {
-                    configurable: true, enumerable: true,
-                    get: function () { return innerHtml; },
-                    set: function (v) {
-                        innerHtml = String(v == null ? '' : v);
-                        children.length = 0;
-                        var depth = 0;
-                        var re = /<(\/?)([\w-]+)([^>]*)>/g, m;
-                        while ((m = re.exec(innerHtml)) !== null) {
-                            if (m[1] === '/') {
-                                if (depth > 0) depth--;
-                            } else {
-                                var selfClose = m[3].slice(-1) === '/' || /^(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)$/i.test(m[2]);
-                                if (depth === 0) {
-                                    var child = stubElement(m[2]);
-                                    child.parentNode = el; child.parentElement = el;
-                                    children.push(child);
-                                }
-                                if (!selfClose) depth++;
-                            }
-                        }
-                    },
-                });
-                Object.defineProperty(el, 'textContent', {
-                    configurable: true, enumerable: true,
-                    get: function () { return textContent; },
-                    set: function (v) { textContent = String(v == null ? '' : v); children.length = 0; },
-                });
-                Object.defineProperty(el, 'outerHTML', {
-                    configurable: true, enumerable: true,
-                    get: function () { return '<' + tag + '>' + innerHtml + '</' + tag + '>'; },
-                    set: function () {},
-                });
-                return el;
-            };
-
-            var stubBody = function () { return stubElement('body'); };
-
-            var stubDocument = function (title) {
-                var docStub = {
-                    nodeType: 9,
-                    nodeName: '#document',
-                    title: title == null ? '' : String(title),
-                    contentType: 'text/html',
-                    compatMode: 'CSS1Compat',
-                    location: { href: '' },
-                    body: stubBody(),
-                    head: stubElement('head'),
-                    documentElement: stubElement('html'),
-                    createElement: function (tag) { return stubElement(tag); },
-                    createTextNode: function (t) { return { nodeType: 3, nodeValue: String(t == null ? '' : t), data: String(t == null ? '' : t) }; },
-                    createComment: function (t) { return { nodeType: 8, nodeValue: String(t == null ? '' : t), data: String(t == null ? '' : t) }; },
-                    createDocumentFragment: function () {
-                        var frag = stubElement('#document-fragment');
-                        frag.nodeType = 11; frag.nodeName = '#document-fragment'; frag.tagName = undefined;
-                        return frag;
-                    },
-                    getElementsByTagName: function () { return []; },
-                    getElementsByClassName: function () { return []; },
-                    getElementById: function () { return null; },
-                    querySelector: function () { return null; },
-                    querySelectorAll: function () { return []; },
-                    addEventListener: function () {},
-                    removeEventListener: function () {},
-                    dispatchEvent: function () { return true; },
-                };
-                docStub.implementation = {
-                    hasFeature: function () { return true; },
-                    createHTMLDocument: stubDocument,
-                    createDocument: function () { return stubDocument(''); },
-                    createDocumentType: function () { return {}; },
-                };
-                return docStub;
-            };
-
-            try {
-                Object.defineProperty(doc, 'implementation', {
-                    configurable: true, enumerable: true,
-                    get: function () {
-                        return {
-                            hasFeature: function () { return true; },
-                            createHTMLDocument: stubDocument,
-                            createDocument: function () { return stubDocument(''); },
-                            createDocumentType: function () { return {}; },
-                        };
-                    },
-                });
-            } catch (e) {}
-        }
-    }
 
     (function () {
         var doc = global.document;
@@ -9000,7 +8269,6 @@
             });
         })();
 
-        nativeize(NdRange, 'Range');
         try { Object.defineProperty(NdRange, 'length', { value: 0 }); } catch (e) {}
         global.Range = NdRange;
         global.__ndCreateRange = function (ownerDoc) {
@@ -9609,7 +8877,6 @@
                 Object.defineProperty(wrapCreate, 'length',
                     { value: 1, configurable: true });
             } catch (e) {}
-            nativeize(wrapCreate, 'createElement');
             document.createElement = wrapCreate;
         }
     })();
@@ -9777,14 +9044,13 @@
     (function () {
         if (typeof global.__ns_anim_list !== 'function') return;
         var registry = new WeakMap();
-        var timelineStart = (typeof performance !== 'undefined' && performance.now) ? 0 : 0;
         function now() {
             return (typeof performance !== 'undefined' && performance.now)
                 ? performance.now() : Date.now();
         }
         function DocumentTimeline() {}
         Object.defineProperty(DocumentTimeline.prototype, 'currentTime', {
-            get: function () { return now() - timelineStart; },
+            get: function () { return now(); },
             configurable: true
         });
         if (!global.DocumentTimeline) global.DocumentTimeline = DocumentTimeline;
@@ -9951,8 +9217,8 @@
                 }
             }
             if (frames.length > 0) {
-                if (frames[0].offset === null) frames[0].offset = 0;
                 if (frames[frames.length - 1].offset === null) frames[frames.length - 1].offset = 1;
+                if (frames[0].offset === null) frames[0].offset = 0;
                 var i0 = 0;
                 while (i0 < frames.length) {
                     if (frames[i0].offset !== null) { i0++; continue; }

@@ -192,8 +192,12 @@ css_syntax_consume_string(ns_css_syntax_parser *parser)
             gsize next = css_syntax_escape_end(parser->input, parser->length,
                                                escape);
             if (next == escape) {
-                parser->valid = FALSE;
-                break;
+                /* An escaped newline continues the string. */
+                if (parser->input[parser->offset++] == '\r' &&
+                    parser->offset < parser->length &&
+                    parser->input[parser->offset] == '\n')
+                    parser->offset++;
+                continue;
             }
             g_string_append_len(value, parser->input + escape,
                                 (gssize)(next - escape));

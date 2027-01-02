@@ -159,6 +159,7 @@ typedef struct {
     gboolean    last_was_cr;
     GString    *data;
     char       *event_type;
+    char       *id;              /* last "id" field, in force once dispatched */
     long        status;
     gboolean    opened;
     gboolean    fatal;
@@ -185,6 +186,12 @@ ns_es_cors_allows(const ns_es_parse *p)
 static void
 ns_es_dispatch_event(ns_es_parse *p)
 {
+    if (p->id) {
+        g_mutex_lock(&p->es->lock);
+        g_free(p->es->last_event_id);
+        p->es->last_event_id = g_steal_pointer(&p->id);
+        g_mutex_unlock(&p->es->lock);
+    }
     if (!p->data->len && !p->event_type) return;
     if (!p->data->len) {
         g_free(p->event_type);
@@ -234,10 +241,8 @@ ns_es_process_line(ns_es_parse *p, const char *line)
         p->event_type = *value ? g_strdup(value) : NULL;
     } else if (!strcmp(field, "id") && !strpbrk(value, "\r\n")) {
         /* The id is echoed back as a request header on reconnect. */
-        g_mutex_lock(&p->es->lock);
-        g_free(p->es->last_event_id);
-        p->es->last_event_id = g_strdup(value);
-        g_mutex_unlock(&p->es->lock);
+        g_free(p->id);
+        p->id = g_strdup(value);
     } else if (!strcmp(field, "retry")) {
         gboolean digits = *value != '\0';
         for (const char *c = value; *c; c++)
@@ -451,6 +456,7 @@ ns_es_connect_once(ns_es *es, const char *url, const char *origin,
     g_byte_array_free(p.line, TRUE);
     g_string_free(p.data, TRUE);
     g_free(p.event_type);
+    g_free(p.id);
     g_free(p.next_url);
     return !fatal;
 }

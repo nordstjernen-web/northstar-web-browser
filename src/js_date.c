@@ -13,6 +13,7 @@
 #include <glib.h>
 
 #include "datetime.h"
+#include "js_internal.h"
 
 enum {
     TK_INSTANT, TK_PLAINDATE, TK_PLAINTIME, TK_PLAINDATETIME,
@@ -273,6 +274,36 @@ tmp_append_frac(GString *str, int ms, int us, int ns)
     g_string_append_len(str, buf, len);
 }
 
+/* Parses an ISO 8601 time, HH:MM[:SS[.fraction]] to the nanosecond; NULL if not one. */
+static const char *
+tmp_parse_time(const char *p, int *h, int *mi, int *sec, int *ms, int *us, int *ns)
+{
+    *sec = *ms = *us = *ns = 0;
+    p = ns_dt_rd_digits(p, 2, 2, h);
+    if (!p || *p != ':') return NULL;
+    p = ns_dt_rd_digits(p + 1, 2, 2, mi);
+    if (!p) return NULL;
+    if (*p == ':') {
+        p = ns_dt_rd_digits(p + 1, 2, 2, sec);
+        if (!p) return NULL;
+        if (*p == '.' || *p == ',') {
+            p++;
+            int v = 0, c = 0;
+            while (*p >= '0' && *p <= '9' && c < 9) {
+                v = v * 10 + (*p - '0'); p++; c++;
+            }
+            while (c < 9) { v *= 10; c++; }
+            while (*p >= '0' && *p <= '9') p++;
+            *ms = v / 1000000;
+            *us = (v / 1000) % 1000;
+            *ns = v % 1000;
+        }
+    }
+    if (*h > 23 || *mi > 59 || *sec > 60) return NULL;
+    if (*sec == 60) *sec = 59;   /* a leap second */
+    return p;
+}
+
 /* Parses an ISO 8601 date with optional time, fraction (to ns) and Z/+-HH:MM offset. */
 static gboolean
 tmp_parse_datetime(const char *s, int *y, int *mo, int *d,
@@ -284,33 +315,9 @@ tmp_parse_datetime(const char *s, int *y, int *mo, int *d,
     const char *p = ns_dt_rd_date(s, y, mo, d);
     if (!p) return FALSE;
     if (*p == 'T' || *p == 't' || *p == ' ') {
-        p++;
-        int hh, mm, ss = 0;
-        const char *q = ns_dt_rd_digits(p, 2, 2, &hh);
-        if (!q || *q != ':') return TRUE;
-        q++;
-        q = ns_dt_rd_digits(q, 2, 2, &mm);
-        if (!q) return FALSE;
-        *h = hh; *mi = mm; *has_time = TRUE;
-        p = q;
-        if (*p == ':') {
-            p++;
-            p = ns_dt_rd_digits(p, 2, 2, &ss);
-            if (!p) return FALSE;
-            *sec = ss;
-            if (*p == '.' || *p == ',') {
-                p++;
-                int v = 0, c = 0;
-                while (*p >= '0' && *p <= '9' && c < 9) {
-                    v = v * 10 + (*p - '0'); p++; c++;
-                }
-                while (c < 9) { v *= 10; c++; }
-                while (*p >= '0' && *p <= '9') p++;
-                *ms = v / 1000000;
-                *us = (v / 1000) % 1000;
-                *ns = v % 1000;
-            }
-        }
+        p = tmp_parse_time(p + 1, h, mi, sec, ms, us, ns);
+        if (!p) return FALSE;
+        *has_time = TRUE;
     }
     if (*p == 'Z' || *p == 'z') { *has_off = TRUE; *off_min = 0; }
     else if (*p == '+' || *p == '-') {
@@ -508,6 +515,10 @@ tmp_date_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *arg
     if (argc >= 2) { int32_t v; JS_ToInt32(ctx, &v, argv[1]); mo = v; }
     if (argc >= 3) { int32_t v; JS_ToInt32(ctx, &v, argv[2]); d = v; }
     tmp_set_date_fields(t, y, mo, d);
+    if (t->month != mo || t->day != d) {
+        JS_FreeValue(ctx, out);
+        return JS_ThrowRangeError(ctx, "invalid date");
+    }
     tmp_fill(ctx, out, t);
     return out;
 }
@@ -680,20 +691,71 @@ tmp_date_toPlainDateTime(JSContext *ctx, JSValueConst this_val, int argc, JSValu
     return out;
 }
 
-/* Normalizes time-of-day fields into range, wrapping modulo 24 hours. */
-static void
-tmp_norm_time(ns_temporal *t)
+/* Sets the time of day from nanoseconds since midnight; returns the whole days
+ * that did not fit, negative before midnight. */
+static int64_t
+tmp_set_time_ns(ns_temporal *t, int64_t ns)
 {
-    int64_t ns = (int64_t)t->hour * 3600000000000LL +
-                 (int64_t)t->minute * 60000000000LL +
-                 (int64_t)t->second * 1000000000LL +
-                 (int64_t)t->ms * 1000000LL + (int64_t)t->us * 1000LL + t->ns;
-    ns = ((ns % 86400000000000LL) + 86400000000000LL) % 86400000000000LL;
+    const int64_t day = 86400000000000LL;
+    int64_t carry = ns >= 0 ? ns / day : (ns - (day - 1)) / day;
+    ns -= carry * day;
     t->hour = (int)(ns / 3600000000000LL); ns %= 3600000000000LL;
     t->minute = (int)(ns / 60000000000LL); ns %= 60000000000LL;
     t->second = (int)(ns / 1000000000LL); ns %= 1000000000LL;
     t->ms = (int)(ns / 1000000LL); ns %= 1000000LL;
     t->us = (int)(ns / 1000LL); t->ns = (int)(ns % 1000LL);
+    return carry;
+}
+
+/* Nanoseconds since midnight of t, moved by the time part of a duration. */
+static int64_t
+tmp_time_ns_after(const ns_temporal *t, const int64_t dur[10], int sign)
+{
+    int64_t ns = (int64_t)t->hour * 3600000000000LL +
+                 (int64_t)t->minute * 60000000000LL +
+                 (int64_t)t->second * 1000000000LL +
+                 (int64_t)t->ms * 1000000LL + (int64_t)t->us * 1000LL + t->ns;
+    return ns + sign * (dur[4] * 3600000000000LL + dur[5] * 60000000000LL +
+                        dur[6] * 1000000000LL + dur[7] * 1000000LL +
+                        dur[8] * 1000LL + dur[9]);
+}
+
+/* Brings each time field within its range, as from() does with a field object. */
+static void
+tmp_clamp_time(ns_temporal *t)
+{
+    t->hour = CLAMP(t->hour, 0, 23);
+    t->minute = CLAMP(t->minute, 0, 59);
+    t->second = CLAMP(t->second, 0, 59);
+    t->ms = CLAMP(t->ms, 0, 999);
+    t->us = CLAMP(t->us, 0, 999);
+    t->ns = CLAMP(t->ns, 0, 999);
+}
+
+/* Reads hour..nanosecond from an object, each within its range. */
+static void
+tmp_read_time_fields(JSContext *ctx, JSValueConst obj, ns_temporal *t)
+{
+    t->hour = ns_js_get_int_prop(ctx, obj, "hour", 0);
+    t->minute = ns_js_get_int_prop(ctx, obj, "minute", 0);
+    t->second = ns_js_get_int_prop(ctx, obj, "second", 0);
+    t->ms = ns_js_get_int_prop(ctx, obj, "millisecond", 0);
+    t->us = ns_js_get_int_prop(ctx, obj, "microsecond", 0);
+    t->ns = ns_js_get_int_prop(ctx, obj, "nanosecond", 0);
+    tmp_clamp_time(t);
+}
+
+/* Sets the time from constructor arguments; FALSE when one is out of range. */
+static gboolean
+tmp_set_time_exact(ns_temporal *t, const int v[6])
+{
+    ns_temporal want = { .hour = v[0], .minute = v[1], .second = v[2],
+                         .ms = v[3], .us = v[4], .ns = v[5] };
+    t->hour = v[0]; t->minute = v[1]; t->second = v[2];
+    t->ms = v[3]; t->us = v[4]; t->ns = v[5];
+    tmp_clamp_time(&want);
+    return want.hour == v[0] && want.minute == v[1] && want.second == v[2] &&
+           want.ms == v[3] && want.us == v[4] && want.ns == v[5];
 }
 
 /* Temporal.PlainTime constructor from up to six units, wrapped into one day. */
@@ -703,9 +765,10 @@ tmp_time_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *arg
     JSValue out; ns_temporal *t = tmp_alloc(ctx, this_val, TK_PLAINTIME, &out);
     int vals[6] = { 0, 0, 0, 0, 0, 0 };
     for (int i = 0; i < argc && i < 6; i++) { int32_t v; JS_ToInt32(ctx, &v, argv[i]); vals[i] = v; }
-    t->hour = vals[0]; t->minute = vals[1]; t->second = vals[2];
-    t->ms = vals[3]; t->us = vals[4]; t->ns = vals[5];
-    tmp_norm_time(t);
+    if (!tmp_set_time_exact(t, vals)) {
+        JS_FreeValue(ctx, out);
+        return JS_ThrowRangeError(ctx, "invalid time");
+    }
     tmp_fill(ctx, out, t);
     return out;
 }
@@ -717,30 +780,27 @@ tmp_time_from(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *arg
     JSValue out; ns_temporal *t = tmp_alloc(ctx, this_val, TK_PLAINTIME, &out);
     if (argc >= 1 && JS_IsString(argv[0])) {
         const char *s = JS_ToCString(ctx, argv[0]);
-        int ms = 0;
-        gboolean ok = s && ns_dt_rd_time(s, &ms) != NULL;
+        int y, mo, d, off; gboolean ho, ht = FALSE;
+        gboolean ok = s &&
+            (tmp_parse_time(s, &t->hour, &t->minute, &t->second,
+                            &t->ms, &t->us, &t->ns) ||
+             (tmp_parse_datetime(s, &y, &mo, &d, &t->hour, &t->minute,
+                                 &t->second, &t->ms, &t->us, &t->ns,
+                                 &off, &ho, &ht) && ht));
         if (s) JS_FreeCString(ctx, s);
         if (!ok) {
             JS_FreeValue(ctx, out);
             return JS_ThrowRangeError(ctx, "invalid PlainTime string");
         }
-        t->hour = ms / 3600000; t->minute = (ms / 60000) % 60;
-        t->second = (ms / 1000) % 60; t->ms = ms % 1000;
     } else if (argc >= 1 && JS_IsObject(argv[0])) {
         ns_temporal *src = JS_GetOpaque(argv[0], ns_temporal_class_id);
         if (src && (src->kind == TK_PLAINTIME || src->kind == TK_PLAINDATETIME)) {
             t->hour = src->hour; t->minute = src->minute; t->second = src->second;
             t->ms = src->ms; t->us = src->us; t->ns = src->ns;
         } else {
-            t->hour = ns_js_get_int_prop(ctx, argv[0], "hour", 0);
-            t->minute = ns_js_get_int_prop(ctx, argv[0], "minute", 0);
-            t->second = ns_js_get_int_prop(ctx, argv[0], "second", 0);
-            t->ms = ns_js_get_int_prop(ctx, argv[0], "millisecond", 0);
-            t->us = ns_js_get_int_prop(ctx, argv[0], "microsecond", 0);
-            t->ns = ns_js_get_int_prop(ctx, argv[0], "nanosecond", 0);
+            tmp_read_time_fields(ctx, argv[0], t);
         }
     }
-    tmp_norm_time(t);
     tmp_fill(ctx, out, t);
     return out;
 }
@@ -771,13 +831,7 @@ tmp_time_add_impl(JSContext *ctx, JSValueConst this_val, JSValueConst durv, int 
     ns_temporal *nt; JSValue out = tmp_make(ctx, proto, TK_PLAINTIME, &nt);
     JS_FreeValue(ctx, proto); JS_FreeValue(ctx, gp);
     *nt = *t; nt->tz = NULL;
-    nt->hour += (int)(sign * dur[4]);
-    nt->minute += (int)(sign * dur[5]);
-    nt->second += (int)(sign * dur[6]);
-    nt->ms += (int)(sign * dur[7]);
-    nt->us += (int)(sign * dur[8]);
-    nt->ns += (int)(sign * dur[9]);
-    tmp_norm_time(nt);
+    tmp_set_time_ns(nt, tmp_time_ns_after(nt, dur, sign));
     tmp_fill(ctx, out, nt);
     return out;
 }
@@ -811,12 +865,7 @@ tmp_datetime_from(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst 
             ns_js_get_int_prop(ctx, argv[0], "year", 1970),
             ns_js_get_int_prop(ctx, argv[0], "month", 1),
             ns_js_get_int_prop(ctx, argv[0], "day", 1));
-        t->hour = ns_js_get_int_prop(ctx, argv[0], "hour", 0);
-        t->minute = ns_js_get_int_prop(ctx, argv[0], "minute", 0);
-        t->second = ns_js_get_int_prop(ctx, argv[0], "second", 0);
-        t->ms = ns_js_get_int_prop(ctx, argv[0], "millisecond", 0);
-        t->us = ns_js_get_int_prop(ctx, argv[0], "microsecond", 0);
-        t->ns = ns_js_get_int_prop(ctx, argv[0], "nanosecond", 0);
+        tmp_read_time_fields(ctx, argv[0], t);
     }
     tmp_fill(ctx, out, t);
     return out;
@@ -830,9 +879,11 @@ tmp_datetime_ctor(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst 
     int vals[9] = { 1970, 1, 1, 0, 0, 0, 0, 0, 0 };
     for (int i = 0; i < argc && i < 9; i++) { int32_t v; JS_ToInt32(ctx, &v, argv[i]); vals[i] = v; }
     tmp_set_date_fields(t, vals[0], vals[1], vals[2]);
-    t->hour = vals[3]; t->minute = vals[4]; t->second = vals[5];
-    t->ms = vals[6]; t->us = vals[7]; t->ns = vals[8];
-    tmp_norm_time(t);
+    if (t->month != vals[1] || t->day != vals[2] ||
+        !tmp_set_time_exact(t, vals + 3)) {
+        JS_FreeValue(ctx, out);
+        return JS_ThrowRangeError(ctx, "invalid date and time");
+    }
     tmp_fill(ctx, out, t);
     return out;
 }
@@ -864,27 +915,8 @@ tmp_datetime_add_impl(JSContext *ctx, JSValueConst this_val, JSValueConst durv, 
     ns_temporal *nt; JSValue out = tmp_make(ctx, proto, TK_PLAINDATETIME, &nt);
     JS_FreeValue(ctx, proto); JS_FreeValue(ctx, gp);
     *nt = *t; nt->tz = NULL;
-    int64_t tns = (int64_t)nt->hour * 3600000000000LL + (int64_t)nt->minute * 60000000000LL +
-                  (int64_t)nt->second * 1000000000LL + (int64_t)nt->ms * 1000000LL +
-                  (int64_t)nt->us * 1000LL + nt->ns;
-    tns += sign * (dur[4] * 3600000000000LL + dur[5] * 60000000000LL +
-                   dur[6] * 1000000000LL + dur[7] * 1000000LL + dur[8] * 1000LL + dur[9]);
-    int64_t carry = tns >= 0 ? tns / 86400000000000LL : (tns - 86399999999999LL) / 86400000000000LL;
-    tns -= carry * 86400000000000LL;
-    nt->hour = (int)(tns / 3600000000000LL); tns %= 3600000000000LL;
-    nt->minute = (int)(tns / 60000000000LL); tns %= 60000000000LL;
-    nt->second = (int)(tns / 1000000000LL); tns %= 1000000000LL;
-    nt->ms = (int)(tns / 1000000LL); tns %= 1000000LL;
-    nt->us = (int)(tns / 1000LL); nt->ns = (int)(tns % 1000LL);
-    int ny = nt->year + (int)(sign * dur[0]);
-    long total_mo = (long)nt->month - 1 + sign * dur[1];
-    ny += (int)(total_mo >= 0 ? total_mo / 12 : (total_mo - 11) / 12);
-    int nmo = (int)ns_dt_floormod(total_mo, 12) + 1;
-    int dim = ns_dt_days_in_month(ny, nmo);
-    int nd = nt->day > dim ? dim : nt->day;
-    long days = ns_dt_days_from_civil(ny, nmo, nd) +
-                sign * (dur[2] * 7 + dur[3]) + carry;
-    ns_dt_civil_from_days(days, &nt->year, &nt->month, &nt->day);
+    int64_t carry = tmp_set_time_ns(nt, tmp_time_ns_after(nt, dur, sign));
+    tmp_add_date(nt, dur[0], dur[1], dur[2], dur[3] + sign * carry, sign);
     tmp_fill(ctx, out, nt);
     return out;
 }
@@ -1170,14 +1202,21 @@ tmp_duration_from(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst 
                         else if (unit == 'W' || unit == 'w') t->dur[2] = iv;
                         else if (unit == 'D' || unit == 'd') t->dur[3] = iv;
                     } else {
-                        if (unit == 'H' || unit == 'h') t->dur[4] = iv;
-                        else if (unit == 'M' || unit == 'm') t->dur[5] = iv;
-                        else if (unit == 'S' || unit == 's') {
-                            t->dur[6] = iv;
-                            double frac = sign * (val - (int64_t)val);
-                            t->dur[7] = (int64_t)(frac * 1000);
-                            t->dur[8] = (int64_t)(frac * 1000000) % 1000;
-                            t->dur[9] = (int64_t)(frac * 1000000000) % 1000;
+                        int first = unit == 'H' || unit == 'h' ? 4
+                                  : unit == 'M' || unit == 'm' ? 5
+                                  : unit == 'S' || unit == 's' ? 6 : 10;
+                        if (first < 10) t->dur[first] = iv;
+                        /* A fraction goes to the smaller units: PT1.5H is
+                         * an hour and thirty minutes. */
+                        static const int64_t unit_ns[10] = {
+                            0, 0, 0, 0, 3600000000000LL, 60000000000LL,
+                            1000000000LL, 1000000LL, 1000LL, 1LL };
+                        int64_t rest = first < 10
+                            ? llround((val - (double)(int64_t)val) *
+                                      (double)unit_ns[first]) : 0;
+                        for (int u = first + 1; u < 10 && rest; u++) {
+                            t->dur[u] += sign * (rest / unit_ns[u]);
+                            rest %= unit_ns[u];
                         }
                     }
                 }
@@ -1212,20 +1251,18 @@ tmp_duration_toString(JSContext *ctx, JSValueConst this_val, int argc, JSValueCo
     if (a[1]) g_string_append_printf(str, "%" G_GINT64_FORMAT "M", a[1]);
     if (a[2]) g_string_append_printf(str, "%" G_GINT64_FORMAT "W", a[2]);
     if (a[3]) g_string_append_printf(str, "%" G_GINT64_FORMAT "D", a[3]);
-    gint64 frac_ns = a[7] * 1000000 + a[8] * 1000 + a[9];
-    if (a[4] || a[5] || a[6] || frac_ns) {
+    /* Milliseconds and less are written as a fraction of the seconds. */
+    gint64 us = a[8] + a[9] / 1000, ms = a[7] + us / 1000;
+    a[6] += ms / 1000;
+    int fms = (int)(ms % 1000), fus = (int)(us % 1000), fns = (int)(a[9] % 1000);
+    gboolean has_frac = fms || fus || fns;
+    if (a[4] || a[5] || a[6] || has_frac) {
         g_string_append_c(str, 'T');
         if (a[4]) g_string_append_printf(str, "%" G_GINT64_FORMAT "H", a[4]);
         if (a[5]) g_string_append_printf(str, "%" G_GINT64_FORMAT "M", a[5]);
-        if (a[6] || frac_ns) {
+        if (a[6] || has_frac) {
             g_string_append_printf(str, "%" G_GINT64_FORMAT, a[6]);
-            if (frac_ns) {
-                char fb[16];
-                g_snprintf(fb, sizeof fb, "%09" G_GINT64_FORMAT, frac_ns);
-                int len = 9; while (len > 0 && fb[len - 1] == '0') len--;
-                g_string_append_c(str, '.');
-                g_string_append_len(str, fb, len);
-            }
+            tmp_append_frac(str, fms, fus, fns);
             g_string_append_c(str, 'S');
         }
     }
@@ -1324,12 +1361,6 @@ static JSValue tmp_now_tz(JSContext *ctx, JSValueConst t, int c, JSValueConst *a
 
 typedef struct { const char *name; JSCFunction *fn; int argc; } tmp_method;
 
-static void
-tmp_bind(JSContext *ctx, JSValueConst obj, const char *name, JSCFunction *fn, int argc)
-{
-    JS_SetPropertyStr(ctx, obj, name, JS_NewCFunction(ctx, fn, name, argc));
-}
-
 /* Shared toJSON method that returns this.toString(). */
 static JSValue
 tmp_make_toJSON(JSContext *ctx, JSValueConst this_val, int argc, JSValueConst *argv)
@@ -1352,12 +1383,12 @@ tmp_register(JSContext *ctx, JSValueConst temporal, const char *name,
                                     JS_CFUNC_constructor_or_func, 0);
     JSValue proto = JS_NewObject(ctx);
     for (int i = 0; i < n_methods; i++)
-        tmp_bind(ctx, proto, methods[i].name, methods[i].fn, methods[i].argc);
-    tmp_bind(ctx, proto, "toJSON", tmp_make_toJSON, 0);
+        ns_bind_fn(ctx, proto, methods[i].name, methods[i].fn, methods[i].argc);
+    ns_bind_fn(ctx, proto, "toJSON", tmp_make_toJSON, 0);
     JS_SetConstructor(ctx, func, proto);
     JS_FreeValue(ctx, proto);
     for (int i = 0; i < n_statics; i++)
-        tmp_bind(ctx, func, statics[i].name, statics[i].fn, statics[i].argc);
+        ns_bind_fn(ctx, func, statics[i].name, statics[i].fn, statics[i].argc);
     JS_SetPropertyStr(ctx, temporal, name, JS_DupValue(ctx, func));
     return func;
 }
@@ -1492,12 +1523,12 @@ ns_js_temporal_install(JSContext *ctx, JSValueConst global)
     JS_FreeValue(ctx, c);
 
     JSValue now = JS_NewObject(ctx);
-    tmp_bind(ctx, now, "instant", tmp_now_instant, 0);
-    tmp_bind(ctx, now, "zonedDateTimeISO", tmp_now_zdt, 0);
-    tmp_bind(ctx, now, "plainDateTimeISO", tmp_now_pdt, 0);
-    tmp_bind(ctx, now, "plainDateISO", tmp_now_pd, 0);
-    tmp_bind(ctx, now, "plainTimeISO", tmp_now_pt, 0);
-    tmp_bind(ctx, now, "timeZoneId", tmp_now_tz, 0);
+    ns_bind_fn(ctx, now, "instant", tmp_now_instant, 0);
+    ns_bind_fn(ctx, now, "zonedDateTimeISO", tmp_now_zdt, 0);
+    ns_bind_fn(ctx, now, "plainDateTimeISO", tmp_now_pdt, 0);
+    ns_bind_fn(ctx, now, "plainDateISO", tmp_now_pd, 0);
+    ns_bind_fn(ctx, now, "plainTimeISO", tmp_now_pt, 0);
+    ns_bind_fn(ctx, now, "timeZoneId", tmp_now_tz, 0);
     JS_SetPropertyStr(ctx, temporal, "Now", now);
 
     JS_SetPropertyStr(ctx, global, "Temporal", temporal);

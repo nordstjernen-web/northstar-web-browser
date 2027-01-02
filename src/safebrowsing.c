@@ -126,6 +126,16 @@ ensure_loaded(void)
     load_bundled();
 }
 
+/* The host in lower case without trailing dots; caller frees. */
+static char *
+normalized_host(const char *host)
+{
+    char *low = g_ascii_strdown(host, -1);
+    for (gsize ln = strlen(low); ln > 0 && low[ln - 1] == '.'; ln--)
+        low[ln - 1] = '\0';
+    return low;
+}
+
 /* Exempts a host from blocking for this session (user chose to continue). */
 void
 ns_safebrowsing_allow_host(const char *host)
@@ -134,7 +144,7 @@ ns_safebrowsing_allow_host(const char *host)
         return;
     g_mutex_lock(&g_sb_lock);
     ensure_loaded();
-    g_hash_table_add(g_allow, g_ascii_strdown(host, -1));
+    g_hash_table_add(g_allow, normalized_host(host));
     g_mutex_unlock(&g_sb_lock);
 }
 
@@ -151,9 +161,7 @@ ns_safebrowsing_blocked(const char *host)
         g_mutex_unlock(&g_sb_lock);
         return FALSE;
     }
-    char *low = g_ascii_strdown(host, -1);
-    for (gsize ln = strlen(low); ln > 0 && low[ln - 1] == '.'; ln--)
-        low[ln - 1] = '\0';
+    char *low = normalized_host(host);
     if (g_hash_table_contains(g_allow, low)) {
         g_mutex_unlock(&g_sb_lock);
         g_free(low);
@@ -177,9 +185,7 @@ ns_safebrowsing_blocked(const char *host)
 static gboolean
 ns_safebrowsing_host_allowed(const char *host)
 {
-    char *low = g_ascii_strdown(host, -1);
-    for (gsize ln = strlen(low); ln > 0 && low[ln - 1] == '.'; ln--)
-        low[ln - 1] = '\0';
+    char *low = normalized_host(host);
     g_mutex_lock(&g_sb_lock);
     ensure_loaded();
     gboolean allowed = g_hash_table_contains(g_allow, low);

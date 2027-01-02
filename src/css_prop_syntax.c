@@ -289,6 +289,33 @@ math_split_args(GPtrArray *children, GArray *ranges)
     g_array_append_val(ranges, tail);
 }
 
+/* The one term two values are made of, as a pointer into v (number, percent or
+ * one length unit); NULL when they mix terms and so cannot be compared. */
+static double *
+math_common_term(ns_math_value *v, const ns_math_value *other)
+{
+    double *term = NULL;
+    int used = 0;
+    if (v->number != 0 || other->number != 0) { term = &v->number; used++; }
+    if (v->percent != 0 || other->percent != 0) { term = &v->percent; used++; }
+    for (int i = 0; i < NS_LEN_COUNT; i++)
+        if (v->len[i] != 0 || other->len[i] != 0) { term = &v->len[i]; used++; }
+    return used == 0 ? &v->number : used == 1 ? term : NULL;
+}
+
+/* Folds the next argument of min(), max() or hypot() into acc; FALSE when
+ * their terms differ. */
+static gboolean
+math_fold(const char *name, ns_math_value *acc, ns_math_value *v)
+{
+    double *a = math_common_term(acc, v), *b = math_common_term(v, acc);
+    if (!a || !b) return FALSE;
+    if (g_ascii_strcasecmp(name, "min") == 0) *a = MIN(*a, *b);
+    else if (g_ascii_strcasecmp(name, "max") == 0) *a = MAX(*a, *b);
+    else *a = hypot(*a, *b);
+    return TRUE;
+}
+
 /* Evaluates a CSS math function for type checking; mixed lengths are not resolved. */
 static gboolean
 math_eval_function(const ns_css_component *fn, ns_math_value *out, int depth)
@@ -309,7 +336,11 @@ math_eval_function(const ns_css_component *fn, ns_math_value *out, int depth)
     } else if ((g_ascii_strcasecmp(name, "min") == 0 ||
                 g_ascii_strcasecmp(name, "max") == 0 ||
                 g_ascii_strcasecmp(name, "clamp") == 0 ||
-                g_ascii_strcasecmp(name, "hypot") == 0) && nargs >= 1) {
+                g_ascii_strcasecmp(name, "hypot") == 0) &&
+               nargs >= (g_ascii_strcasecmp(name, "clamp") == 0 ? 3u : 1u)) {
+        gboolean is_clamp = g_ascii_strcasecmp(name, "clamp") == 0;
+        ns_math_value low;
+        memset(&low, 0, sizeof(low));
         ns_math_value acc;
         memset(&acc, 0, sizeof(acc));
         gboolean first = TRUE;
@@ -323,28 +354,25 @@ math_eval_function(const ns_css_component *fn, ns_math_value *out, int depth)
                 break;
             }
             if (first) {
-                acc = v;
+                acc = low = v;
                 first = FALSE;
                 continue;
             }
             ns_math_value probe = acc;
             if (!math_add(&probe, &v, 1.0)) { ok = FALSE; break; }
             acc.kind = probe.kind;
-            if (math_has_length_terms(&v) || v.has_percent ||
-                math_has_length_terms(&acc) || acc.has_percent) {
-                for (int k = 0; k < NS_LEN_COUNT; k++)
-                    if (v.len[k] != 0) acc.len[k] = v.len[k];
-                if (v.has_percent) acc.has_percent = TRUE;
-            } else if (g_ascii_strcasecmp(name, "min") == 0) {
-                acc.number = MIN(acc.number, v.number);
-            } else if (g_ascii_strcasecmp(name, "max") == 0) {
-                acc.number = MAX(acc.number, v.number);
-            } else if (g_ascii_strcasecmp(name, "hypot") == 0) {
-                acc.number = sqrt(acc.number * acc.number +
-                                  v.number * v.number);
-            } else {
-                acc.number = v.number;
+            if (is_clamp && i == 1) {
+                acc = v;
+                acc.kind = probe.kind;
+                continue;
             }
+            if (is_clamp ? math_fold("min", &acc, &v) &&
+                               math_fold("max", &acc, &low)
+                         : math_fold(name, &acc, &v))
+                continue;
+            for (int k = 0; k < NS_LEN_COUNT; k++)
+                if (v.len[k] != 0) acc.len[k] = v.len[k];
+            if (v.has_percent) acc.has_percent = TRUE;
         }
         if (ok && !first) *out = acc;
         else ok = FALSE;
@@ -1208,9 +1236,9 @@ syn_match_component(const ns_syn_component *comp, syn_chunk chunk,
     return syn_match_single(comp->kind, comp->ident, chunk, independent, emit);
 }
 
-/* Rejects values with semicolons or !, and optionally any var()/env()/attr(). */
+/* Rejects values with semicolons, !, var(), env() or attr(). */
 static gboolean
-syn_value_tokens_ok(GPtrArray *items, gboolean allow_var)
+syn_value_tokens_ok(GPtrArray *items)
 {
     for (guint i = 0; i < items->len; i++) {
         const ns_css_component *c = g_ptr_array_index(items, i);
@@ -1218,27 +1246,24 @@ syn_value_tokens_ok(GPtrArray *items, gboolean allow_var)
         if (c->type == NS_CSS_COMPONENT_DELIM && c->delimiter == '!')
             return FALSE;
     }
-    if (!allow_var) {
-        GQueue queue = G_QUEUE_INIT;
-        g_queue_push_tail(&queue, items);
-        gboolean ok = TRUE;
-        while (!g_queue_is_empty(&queue)) {
-            GPtrArray *level = g_queue_pop_head(&queue);
-            for (guint i = 0; i < level->len && ok; i++) {
-                const ns_css_component *c = g_ptr_array_index(level, i);
-                if (c->type == NS_CSS_COMPONENT_FUNCTION && c->value &&
-                    (g_ascii_strcasecmp(c->value, "var") == 0 ||
-                     g_ascii_strcasecmp(c->value, "env") == 0 ||
-                     g_ascii_strcasecmp(c->value, "attr") == 0))
-                    ok = FALSE;
-                if (c->children) g_queue_push_tail(&queue, c->children);
-            }
-            if (!ok) break;
+    GQueue queue = G_QUEUE_INIT;
+    g_queue_push_tail(&queue, items);
+    gboolean ok = TRUE;
+    while (!g_queue_is_empty(&queue)) {
+        GPtrArray *level = g_queue_pop_head(&queue);
+        for (guint i = 0; i < level->len && ok; i++) {
+            const ns_css_component *c = g_ptr_array_index(level, i);
+            if (c->type == NS_CSS_COMPONENT_FUNCTION && c->value &&
+                (g_ascii_strcasecmp(c->value, "var") == 0 ||
+                 g_ascii_strcasecmp(c->value, "env") == 0 ||
+                 g_ascii_strcasecmp(c->value, "attr") == 0))
+                ok = FALSE;
+            if (c->children) g_queue_push_tail(&queue, c->children);
         }
-        g_queue_clear(&queue);
-        if (!ok) return FALSE;
+        if (!ok) break;
     }
-    return TRUE;
+    g_queue_clear(&queue);
+    return ok;
 }
 
 /* True if an unquoted url( contains quotes or parentheses (a bad-url token). */
@@ -1278,7 +1303,7 @@ syn_match_value(const ns_css_syntax_def *syntax, const char *value,
 
     gboolean tokens_valid = FALSE;
     GPtrArray *items = ns_css_component_values_parse(value, -1, &tokens_valid);
-    gboolean ok = tokens_valid && syn_value_tokens_ok(items, FALSE) &&
+    gboolean ok = tokens_valid && syn_value_tokens_ok(items) &&
                   !syn_bad_url(value);
 
     syn_chunk chunk = { items, 0, items->len };

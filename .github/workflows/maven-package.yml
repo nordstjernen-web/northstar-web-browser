@@ -1,0 +1,118 @@
+name: maven-package
+
+# Publishes the files of a release to GitHub Packages, as the Maven package
+# org.nordstjernen:northstar-web-browser. It holds the files attached to the
+# release, checked against the release's SHA256SUMS, and builds nothing:
+#
+#   northstar-web-browser-<version>-x86_64.AppImage   the Linux AppImage
+#   northstar-web-browser-<version>-sources.tar.gz    the source archive
+#
+# Run manually with a release tag. A published version cannot be replaced.
+
+on:
+  # Temporary: publishes 1.0.35 from this branch.
+  push:
+    branches: [claude/awesome-maxwell-msq6tv]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to publish'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    permissions:
+      contents: read    # download the release
+      packages: write   # publish to maven.pkg.github.com
+
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || '1.0.35' }}
+
+    steps:
+      - name: Download and check the release
+        run: |
+          set -euo pipefail
+          mkdir dl && cd dl
+          release="https://github.com/$GH_REPO/releases/download/$TAG"
+          curl -fsSL --retry 3 -O "$release/SHA256SUMS" \
+            -O "$release/northstar-$TAG-x86_64.AppImage"
+          curl -fsSL --retry 3 -o "northstar-web-browser-$TAG.tar.gz" \
+            "https://github.com/$GH_REPO/archive/refs/tags/$TAG.tar.gz"
+          for file in "northstar-$TAG-x86_64.AppImage" "northstar-web-browser-$TAG.tar.gz"; do
+            grep -F "  $file" SHA256SUMS | sha256sum -c -
+          done
+
+      - name: Write the POM
+        run: |
+          set -euo pipefail
+          cat > pom.xml <<POM
+          <?xml version="1.0" encoding="UTF-8"?>
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>org.nordstjernen</groupId>
+            <artifactId>northstar-web-browser</artifactId>
+            <version>$TAG</version>
+            <packaging>pom</packaging>
+            <name>Northstar Web Browser</name>
+            <description>A compact, secure web browser written in C with GTK 4: the Linux x86_64 AppImage and the source archive.</description>
+            <url>https://github.com/$GH_REPO</url>
+            <licenses>
+              <license>
+                <name>GPL-3.0-or-later</name>
+                <url>https://www.gnu.org/licenses/gpl-3.0.html</url>
+              </license>
+            </licenses>
+            <scm>
+              <connection>scm:git:https://github.com/$GH_REPO.git</connection>
+              <url>https://github.com/$GH_REPO</url>
+              <tag>$TAG</tag>
+            </scm>
+          </project>
+          POM
+          # Maven reads the token from the environment; it is not written out.
+          cat > settings.xml <<'SETTINGS'
+          <settings>
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GH_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          SETTINGS
+
+      - name: Publish
+        env:
+          REPOSITORY: https://maven.pkg.github.com/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mvn -B -ntp -s settings.xml \
+            org.apache.maven.plugins:maven-deploy-plugin:3.1.4:deploy-file \
+            -DrepositoryId=github -Durl="$REPOSITORY" -DpomFile=pom.xml \
+            -Dfile="dl/northstar-$TAG-x86_64.AppImage" \
+            -Dpackaging=AppImage -Dclassifier=x86_64 \
+            -Dfiles="dl/northstar-web-browser-$TAG.tar.gz" \
+            -Dtypes=tar.gz -Dclassifiers=sources
+
+      - name: Check the published package
+        env:
+          BASE: https://maven.pkg.github.com/${{ github.repository }}/org/nordstjernen/northstar-web-browser
+        run: |
+          set -euo pipefail
+          check() {
+            curl -fsSL --retry 5 --retry-all-errors -u "$GITHUB_ACTOR:$GH_TOKEN" \
+              -o published "$BASE/$TAG/northstar-web-browser-$TAG-$1"
+            cmp published "dl/$2"
+            echo "$1: identical to $2"
+          }
+          check x86_64.AppImage "northstar-$TAG-x86_64.AppImage"
+          check sources.tar.gz "northstar-web-browser-$TAG.tar.gz"
